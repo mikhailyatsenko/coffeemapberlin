@@ -46,7 +46,7 @@
 8. [x] Запись в production и фото в ImageKit: `import.mjs` (без флагов пробный прогон, `--write` запись **только после «да»**, `--rollback` откат; ID в `manifest.json`). Часы пишутся пустыми, их дозаполнить через Google Places API после 09:00 следующего дня.
 9. [x] Проверка (`verify.mjs`): 244 места, 488 отзывов, 712 фото проверено (обложка каждого места и последнее фото каждого отзыва), все отдаются; живой API отдаёт 634 видимых места.
 10. [x] Часы: `hours.mjs`, получены для всех 244 новых и 3 переименованных мест (24.12).
-11. [x] Квота Google `GetPlaceRequest per day` поднята с 500 до 760 (24.12, консоль, проект `berlin-coffee-f0bf8`). В `coffemap-server/docs/google-places-sync.md` ещё написано 500.
+11. [x] Квота Google `GetPlaceRequest per day` поднята с 500 до 760 (24.12, консоль, проект `berlin-coffee-f0bf8`). Документация бэкенда обновлена.
 12. [x] `fix.mjs`: Milch Halle → Symple Coffee Mitte, Happy Coffee → Domae Café, InPiazza → Bar Napoli (название, Google ID, контакты, удобства, часы). Дубль «19grams Alex» объединён в `68861721af72dc0dcf7c022c`, запись `…0176` удалена. Откат: `node fix.mjs --rollback` в `$D/work` (прежние документы в `fix-before.json`).
 13. [x] `public/sitemap.xml` обновлён (`sitemap.mjs`): 695 мест, все 633 видимых на месте. Нужен деплой фронтенда.
 14. [x] `swap.mjs`: у Domae Café и Bar Napoli старые фото и отзывы Google заменены на свежие (по 3 фото и 2 отзыва). Откат: `node swap.mjs --rollback` в `$D/work` (прежнее в `swap-before/`); если откатывать и `fix.mjs`, то сначала `swap.mjs`.
