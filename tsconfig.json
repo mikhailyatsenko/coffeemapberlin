@@ -29,6 +29,7 @@
   },
   "include": [
     "src",
+    "api",
     "lint-tests",
     "./.eslintrc.cjs",
     "./codegen.ts"

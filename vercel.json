@@ -25,8 +25,12 @@
       ],
       "destination": "/api/redirect-details"
     },
+    { "source": "/place/:id{/}?", "destination": "/api/place?id=:id" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
+  "functions": {
+    "api/place.ts": { "includeFiles": "dist/index.html" }
+  },
   "headers": [
     {
       "source": "/assets/(.*)",

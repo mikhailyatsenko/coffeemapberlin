@@ -11,6 +11,7 @@
     "lint:ts:fix": "eslint \"src/**/*.{ts,tsx}\" --fix",
     "lint:css:fix": "stylelint \"**/*.{scss, css}\" --fix",
     "preview": "vite preview",
+    "preview:functions": "node scripts/preview-with-functions.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "predeploy": "VITE_ENV=production npm run build",

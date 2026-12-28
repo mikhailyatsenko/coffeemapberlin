@@ -1,20 +1,15 @@
 import clsx from 'clsx';
 import { useMemo } from 'react';
-import { DAY_ORDER, DAY_SHORT_NAMES } from 'entities/OpeningHours/constants';
+import { DAY_SHORT_NAMES } from 'entities/OpeningHours/constants';
 import { type OpeningHoursProps } from 'entities/OpeningHours/types';
+import { getWeeklyHours } from 'shared/lib/openingHours';
 import cls from './OpeningHoursList.module.scss';
 
 export const OpeningHoursList: React.FC<{ openingHours: OpeningHoursProps['openingHours']; todayDay: string }> = ({
   openingHours,
   todayDay,
 }) => {
-  const sortedOpeningHours = useMemo(() => {
-    const hoursMap = new Map(openingHours?.map((item) => [item.day, item.hours]));
-    return DAY_ORDER.map((day) => ({
-      day,
-      hours: hoursMap.get(day) || 'Closed',
-    }));
-  }, [openingHours]);
+  const sortedOpeningHours = useMemo(() => getWeeklyHours(openingHours ?? []), [openingHours]);
 
   if (!openingHours || openingHours.length === 0) return null;
 
