@@ -2,6 +2,7 @@
 // relative imports with a .js extension, never the path aliases, and stays free of React, Apollo and browser APIs.
 export { buildArticleTags, type ArticleTagsInput } from './articleTags.js';
 export { getClosedMark, getCurrentHours, isPermanentlyClosed, type BusinessStatusValue } from './closedMark.js';
+export { buildCollectionTags, getCollectionTitle } from './collectionTags.js';
 export { buildMainTags } from './mainTags.js';
 export { getMetaTags, type MetaTag } from './metaTags.js';
 export { buildNeighborhoodTags, getNeighborhoodTitle, type NeighborhoodTagsInput } from './neighborhoodTags.js';

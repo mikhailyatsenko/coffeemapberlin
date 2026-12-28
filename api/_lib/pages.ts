@@ -1,13 +1,18 @@
+import { COLLECTION_INTROS } from '../../src/shared/constants/collectionIntros.js';
 import { AppRoutes } from '../../src/shared/constants/routes.js';
+import { findCollection } from '../../src/shared/lib/collections/index.js';
 import {
   buildArticleTags,
+  buildCollectionTags,
   buildNeighborhoodTags,
   buildPlaceTags,
   SIMPLE_PAGE_TAGS,
   type PageTags,
 } from '../../src/shared/lib/pageTags/index.js';
+import { fetchCollection } from './collectionApi.js';
 import {
   renderArticleContent,
+  renderCollectionContent,
   renderJournalContent,
   renderNeighborhoodContent,
   renderPlaceContent,
@@ -22,8 +27,8 @@ export interface Page {
   content: string;
 }
 
-/** Makes a page from the part of its address that varies, if any. Null: there is no such page. */
-type PageBuilder = (parameter: string) => Promise<Page | null>;
+/** Makes a page from the parts of its address that vary, if any. Null: there is no such page. */
+type PageBuilder = (...parameters: string[]) => Promise<Page | null>;
 
 const placePage: PageBuilder = async (id) => {
   const place = await fetchPlace(id);
@@ -38,6 +43,18 @@ const neighborhoodPage: PageBuilder = async (slug) => {
       content: renderNeighborhoodContent(neighborhood),
     }
   );
+};
+
+const collectionPage: PageBuilder = async (ortsteil, theme) => {
+  const collection = findCollection(ortsteil, theme);
+  if (!collection) return null;
+
+  const data = await fetchCollection(collection);
+  const intro = COLLECTION_INTROS[`${collection.ortsteil.slug}/${collection.theme.slug}`];
+  return {
+    tags: buildCollectionTags(collection, data.places),
+    content: renderCollectionContent(collection, data, intro),
+  };
 };
 
 const articlePage: PageBuilder = async (slug) => {
@@ -59,6 +76,7 @@ const simplePage =
 export const PAGES: Partial<Record<AppRoutes, PageBuilder>> = {
   [AppRoutes.PLACE_PAGE]: placePage,
   [AppRoutes.NEIGHBORHOOD]: neighborhoodPage,
+  [AppRoutes.COLLECTION]: collectionPage,
   [AppRoutes.JOURNAL]: journalPage,
   [AppRoutes.JOURNAL_ARTICLE]: articlePage,
   [AppRoutes.ABOUT]: simplePage(SIMPLE_PAGE_TAGS.about, 'About'),

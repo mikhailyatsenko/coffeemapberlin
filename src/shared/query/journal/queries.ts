@@ -74,3 +74,14 @@ export const GET_JOURNAL_ARTICLE = gql`
     }
   }
 `;
+
+// Only what a link to an Article needs
+export const GET_ARTICLE_LINKS = gql`
+  query GetArticleLinks($slugs: [String]!) {
+    articles(filters: { slug: { in: $slugs } }) {
+      documentId
+      title
+      slug
+    }
+  }
+`;

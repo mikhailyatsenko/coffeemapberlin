@@ -1,0 +1,22 @@
+.nav {
+  padding: 0; /* the Navbar's styles pad every nav on a phone */
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+  list-style: none;
+
+  li + li::before {
+    content: '›';
+    margin-right: 6px;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+}

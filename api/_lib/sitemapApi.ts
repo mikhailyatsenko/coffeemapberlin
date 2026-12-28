@@ -1,9 +1,11 @@
 import type { PlaceProperties } from '../../src/shared/generated/graphql.js';
+import type { CollectionTotal } from '../../src/shared/lib/collections/index.js';
+import { COLLECTION_TOTALS_FIELD } from './collectionApi.js';
 import { askApi, UNHURRIED_TIME_LIMIT_MS } from './graphql.js';
 
 // The API leaves closed Places out of every list, and doesn't say in a list which are closed.
-const PLACES_QUERY = /* GraphQL */ `
-  query SitemapPlaces {
+const SITEMAP_QUERY = /* GraphQL */ `
+  query Sitemap {
     filteredPlaces {
       places {
         id
@@ -12,21 +14,27 @@ const PLACES_QUERY = /* GraphQL */ `
         }
       }
     }
+    ${COLLECTION_TOTALS_FIELD}
   }
 `;
 
-interface SitemapPlace {
+export interface SitemapPlace {
   id: string;
   properties: Pick<PlaceProperties, 'neighborhood'>;
 }
 
-interface PlacesAnswer {
+interface SitemapAnswer {
   filteredPlaces?: { places: SitemapPlace[] } | null;
+  collections?: CollectionTotal[] | null;
 }
 
-/** All visible Places. Throws when the API doesn't answer, or has none: that is a failure too. */
-export const fetchSitemapPlaces = async () => {
-  const { filteredPlaces } = await askApi<PlacesAnswer>(PLACES_QUERY, {}, UNHURRIED_TIME_LIMIT_MS);
+/**
+ * All visible Places, and how many each Collection has. Throws when the API doesn't answer, or has no Places: that is
+ * a failure too.
+ */
+export const fetchSitemapData = async () => {
+  const { filteredPlaces, collections } = await askApi<SitemapAnswer>(SITEMAP_QUERY, {}, UNHURRIED_TIME_LIMIT_MS);
   if (!filteredPlaces?.places.length) throw new Error('The API answered without Places');
-  return filteredPlaces.places;
+  if (!collections) throw new Error('The API answered without the Collections');
+  return { places: filteredPlaces.places, collectionTotals: collections };
 };

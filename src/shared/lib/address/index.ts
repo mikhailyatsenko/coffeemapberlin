@@ -1,0 +1,1 @@
+export { shortAddress } from './shortAddress';

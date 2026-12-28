@@ -11,7 +11,7 @@ const decodeSegments = (pathname: string) => {
 };
 
 /**
- * The route of an address among `routes`, and the part of the address that varies. Reads it as React Router does, so
+ * The route of an address among `routes`, and the parts of the address that vary, in order. Reads it as React Router does, so
  * that both show the same page: any letter case, with or without slashes at the end.
  */
 export const findRoute = (pathname: string, routes: AppRoutes[]) => {
@@ -26,7 +26,7 @@ export const findRoute = (pathname: string, routes: AppRoutes[]) => {
       segments.every((segment, index) =>
         isParameter(index) ? segment !== '' : segment.toLowerCase() === pattern[index].toLowerCase(),
       );
-    if (matches) return { route, parameter: segments.find((_, index) => isParameter(index)) ?? '' };
+    if (matches) return { route, parameters: segments.filter((_, index) => isParameter(index)) };
   }
   return null;
 };

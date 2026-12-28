@@ -1020,6 +1020,13 @@ export type GetArticleQueryVariables = Exact<{
 
 export interface GetArticleQuery { __typename?: 'Query', articles: Array<{ __typename?: 'Article', documentId: string, title: string, slug: string, description: string, content: string, author?: string | null, featured?: boolean | null, tags?: Array<string | null> | null, viewCount?: number | null, publishedAt?: any | null, createdAt?: any | null, updatedAt?: any | null, coverImage?: { __typename?: 'UploadFile', url: string, formats?: any | null, width?: number | null, height?: number | null, alternativeText?: string | null } | null, gallery?: Array<{ __typename?: 'UploadFile', url: string, formats?: any | null, alternativeText?: string | null, width?: number | null, height?: number | null }> | null, seo?: { __typename?: 'ComponentSharedSeo', metaTitle?: string | null, metaDescription?: string | null, canonicalURL?: string | null, metaImage?: { __typename?: 'UploadFile', url: string } | null } | null }> }
 
+export type GetArticleLinksQueryVariables = Exact<{
+  slugs: Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export interface GetArticleLinksQuery { __typename?: 'Query', articles: Array<{ __typename?: 'Article', documentId: string, title: string, slug: string }> }
+
 export type SubmitPlaceSuggestionMutationVariables = Exact<{
   input: PlaceSuggestionInput;
   guestId?: InputMaybe<Scalars['String']['input']>;
@@ -1152,6 +1159,19 @@ export type NeighborhoodShortlistsQueryVariables = Exact<{
 
 
 export interface NeighborhoodShortlistsQuery { __typename?: 'Query', neighborhoodShortlists: Array<{ __typename?: 'Shortlist', id: ShortlistId, featureIds: string[], total: number, places: Array<{ __typename?: 'Place', id: string, type: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, instagram: string, averageRating?: number | null, ratingCount: number, favoriteCount: number, isFavorite: boolean, ownRating?: number | null, googleId?: string | null, neighborhood?: string | null, shortlistIds: ShortlistId[] } }> }> }
+
+export type CollectionQueryVariables = Exact<{
+  ortsteil: Scalars['ID']['input'];
+  theme: Scalars['ID']['input'];
+}>;
+
+
+export interface CollectionQuery { __typename?: 'Query', collection: { __typename?: 'Collection', places: Array<{ __typename?: 'Place', id: string, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, averageRating?: number | null, ratingCount: number, isFavorite: boolean, openingHours?: Array<{ __typename?: 'OpeningHour', day: string, hours: string }> | null, features?: Array<{ __typename?: 'Feature', id: string, label: string }> | null } }> } }
+
+export type CollectionTotalsQueryVariables = Exact<Record<string, never>>;
+
+
+export interface CollectionTotalsQuery { __typename?: 'Query', collections: Array<{ __typename?: 'CollectionSummary', theme: ShortlistId, total: number, ortsteil: { __typename?: 'Ortsteil', id: string } }> }
 
 export type PlaceNamesQueryVariables = Exact<Record<string, never>>;
 
@@ -1892,6 +1912,48 @@ export type GetArticleQueryHookResult = ReturnType<typeof useGetArticleQuery>;
 export type GetArticleLazyQueryHookResult = ReturnType<typeof useGetArticleLazyQuery>;
 export type GetArticleSuspenseQueryHookResult = ReturnType<typeof useGetArticleSuspenseQuery>;
 export type GetArticleQueryResult = Apollo.QueryResult<GetArticleQuery, GetArticleQueryVariables>;
+export const GetArticleLinksDocument = gql`
+    query GetArticleLinks($slugs: [String]!) {
+  articles(filters: {slug: {in: $slugs}}) {
+    documentId
+    title
+    slug
+  }
+}
+    `;
+
+/**
+ * __useGetArticleLinksQuery__
+ *
+ * To run a query within a React component, call `useGetArticleLinksQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetArticleLinksQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetArticleLinksQuery({
+ *   variables: {
+ *      slugs: // value for 'slugs'
+ *   },
+ * });
+ */
+export function useGetArticleLinksQuery(baseOptions: Apollo.QueryHookOptions<GetArticleLinksQuery, GetArticleLinksQueryVariables> & ({ variables: GetArticleLinksQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<GetArticleLinksQuery, GetArticleLinksQueryVariables>(GetArticleLinksDocument, options);
+      }
+export function useGetArticleLinksLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetArticleLinksQuery, GetArticleLinksQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<GetArticleLinksQuery, GetArticleLinksQueryVariables>(GetArticleLinksDocument, options);
+        }
+export function useGetArticleLinksSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetArticleLinksQuery, GetArticleLinksQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<GetArticleLinksQuery, GetArticleLinksQueryVariables>(GetArticleLinksDocument, options);
+        }
+export type GetArticleLinksQueryHookResult = ReturnType<typeof useGetArticleLinksQuery>;
+export type GetArticleLinksLazyQueryHookResult = ReturnType<typeof useGetArticleLinksLazyQuery>;
+export type GetArticleLinksSuspenseQueryHookResult = ReturnType<typeof useGetArticleLinksSuspenseQuery>;
+export type GetArticleLinksQueryResult = Apollo.QueryResult<GetArticleLinksQuery, GetArticleLinksQueryVariables>;
 export const SubmitPlaceSuggestionDocument = gql`
     mutation SubmitPlaceSuggestion($input: PlaceSuggestionInput!, $guestId: String, $guestSecret: String) {
   submitPlaceSuggestion(
@@ -2711,6 +2773,110 @@ export type NeighborhoodShortlistsQueryHookResult = ReturnType<typeof useNeighbo
 export type NeighborhoodShortlistsLazyQueryHookResult = ReturnType<typeof useNeighborhoodShortlistsLazyQuery>;
 export type NeighborhoodShortlistsSuspenseQueryHookResult = ReturnType<typeof useNeighborhoodShortlistsSuspenseQuery>;
 export type NeighborhoodShortlistsQueryResult = Apollo.QueryResult<NeighborhoodShortlistsQuery, NeighborhoodShortlistsQueryVariables>;
+export const CollectionDocument = gql`
+    query Collection($ortsteil: ID!, $theme: ID!) {
+  collection(ortsteil: $ortsteil, theme: $theme) {
+    places {
+      id
+      properties {
+        id
+        name
+        description
+        address
+        image
+        averageRating
+        ratingCount
+        isFavorite
+        openingHours {
+          day
+          hours
+        }
+        features {
+          id
+          label
+        }
+      }
+    }
+  }
+}
+    `;
+
+/**
+ * __useCollectionQuery__
+ *
+ * To run a query within a React component, call `useCollectionQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCollectionQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCollectionQuery({
+ *   variables: {
+ *      ortsteil: // value for 'ortsteil'
+ *      theme: // value for 'theme'
+ *   },
+ * });
+ */
+export function useCollectionQuery(baseOptions: Apollo.QueryHookOptions<CollectionQuery, CollectionQueryVariables> & ({ variables: CollectionQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<CollectionQuery, CollectionQueryVariables>(CollectionDocument, options);
+      }
+export function useCollectionLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<CollectionQuery, CollectionQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<CollectionQuery, CollectionQueryVariables>(CollectionDocument, options);
+        }
+export function useCollectionSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CollectionQuery, CollectionQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<CollectionQuery, CollectionQueryVariables>(CollectionDocument, options);
+        }
+export type CollectionQueryHookResult = ReturnType<typeof useCollectionQuery>;
+export type CollectionLazyQueryHookResult = ReturnType<typeof useCollectionLazyQuery>;
+export type CollectionSuspenseQueryHookResult = ReturnType<typeof useCollectionSuspenseQuery>;
+export type CollectionQueryResult = Apollo.QueryResult<CollectionQuery, CollectionQueryVariables>;
+export const CollectionTotalsDocument = gql`
+    query CollectionTotals {
+  collections {
+    ortsteil {
+      id
+    }
+    theme
+    total
+  }
+}
+    `;
+
+/**
+ * __useCollectionTotalsQuery__
+ *
+ * To run a query within a React component, call `useCollectionTotalsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCollectionTotalsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCollectionTotalsQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useCollectionTotalsQuery(baseOptions?: Apollo.QueryHookOptions<CollectionTotalsQuery, CollectionTotalsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<CollectionTotalsQuery, CollectionTotalsQueryVariables>(CollectionTotalsDocument, options);
+      }
+export function useCollectionTotalsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<CollectionTotalsQuery, CollectionTotalsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<CollectionTotalsQuery, CollectionTotalsQueryVariables>(CollectionTotalsDocument, options);
+        }
+export function useCollectionTotalsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CollectionTotalsQuery, CollectionTotalsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<CollectionTotalsQuery, CollectionTotalsQueryVariables>(CollectionTotalsDocument, options);
+        }
+export type CollectionTotalsQueryHookResult = ReturnType<typeof useCollectionTotalsQuery>;
+export type CollectionTotalsLazyQueryHookResult = ReturnType<typeof useCollectionTotalsLazyQuery>;
+export type CollectionTotalsSuspenseQueryHookResult = ReturnType<typeof useCollectionTotalsSuspenseQuery>;
+export type CollectionTotalsQueryResult = Apollo.QueryResult<CollectionTotalsQuery, CollectionTotalsQueryVariables>;
 export const PlaceNamesDocument = gql`
     query PlaceNames {
   places {

@@ -1,0 +1,17 @@
+.title {
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+
+.group ul {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 15px;
+  font-weight: var(--font-weight-medium);
+  list-style: none;
+
+  a:hover {
+    text-decoration: underline;
+  }
+}

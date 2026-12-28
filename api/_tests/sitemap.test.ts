@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import sitemapFunction from '../sitemap.js';
 
+vi.mock('../../src/shared/constants/collections.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  PUBLISHED_COLLECTIONS: [
+    { ortsteil: 'neukoelln', theme: 'work' },
+    { ortsteil: 'neukoelln', theme: 'dog-friendly' },
+  ],
+}));
+
 const STRAPI = 'https://cms.3welle.com/graphql';
 /** Strapi never gives more than this at once, whatever it is asked for. */
 const STRAPI_PAGE_SIZE = 10;
@@ -23,6 +31,7 @@ const strapiPage = (slugs: string[], body: string) => {
 /** What the API and Strapi hold; `api` and `strapi` answer instead of them. */
 const sourcesHave = (data: {
   places?: ReturnType<typeof places>;
+  collections?: unknown;
   articles?: string[];
   api?: Source;
   strapi?: Source;
@@ -32,7 +41,12 @@ const sourcesHave = (data: {
     if (url === STRAPI) return (await data.strapi?.()) ?? strapiPage(data.articles ?? [], init?.body as string);
     return (
       (await data.api?.()) ??
-      Response.json({ data: { filteredPlaces: { total: allPlaces.length, places: allPlaces } } })
+      Response.json({
+        data: {
+          filteredPlaces: { total: allPlaces.length, places: allPlaces },
+          collections: data.collections === undefined ? [] : data.collections,
+        },
+      })
     );
   });
 };
@@ -91,6 +105,27 @@ describe('the sitemap', () => {
     expect(addresses.filter((address) => address.includes('/place/'))).toHaveLength(24);
   });
 
+  it('lists a published Collection with 8 Places, but not one with 7 or an unpublished one', async () => {
+    const total = (ortsteil: string, theme: string, count: number) => ({
+      ortsteil: { id: ortsteil },
+      theme,
+      total: count,
+    });
+    sourcesHave({
+      collections: [
+        total('neukoelln', 'work', 8),
+        total('neukoelln', 'dogFriendly', 7),
+        total('neukoelln', 'outdoorSeating', 26),
+      ],
+    });
+
+    const addresses = addressesOf((await open()).xml);
+
+    expect(addresses.filter((address) => address.includes('/cafes/'))).toEqual([
+      'https://3welle.com/cafes/neukoelln/work',
+    ]);
+  });
+
   it('lists every Article when Strapi gives them in several pages', async () => {
     const slugs = Array.from({ length: 23 }, (_, index) => `article-${index}`);
     sourcesHave({ articles: slugs });
@@ -147,6 +182,7 @@ describe('no answer from a source', () => {
     ['the API reports an error', { api: failure }],
     ['the API cannot be reached', { api: unreachable }],
     ['the API has no Places at all', { places: [] }],
+    ['the API does not say how many Places the Collections have', { collections: null }],
     ['Strapi reports an error', { strapi: failure }],
     ['Strapi cannot be reached', { strapi: unreachable }],
   ])('answers 503, uncached, when %s', async (_, sources) => {

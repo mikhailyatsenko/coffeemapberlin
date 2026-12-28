@@ -12,3 +12,5 @@ Status: needs-triage
 **Update (collections ticket 02):** `src/app/providers/router/ui/AppRouter.test.tsx` holds two more: a Place as the `place` query returns it and one as `filteredPlaces` does.
 
 **Update (collections ticket 04):** the same file now also holds Places as the `places` query returns them, as `MainPage.test.tsx` does.
+
+**Update (collections ticket 11):** `src/pages/CollectionPage/ui/CollectionPage.test.tsx` holds a Place as the `collection` query returns it, and `api/_tests/collection.test.ts` repeats small helpers of `page.test.ts` (`open`, `rootOf`, `structuredDataOf`).

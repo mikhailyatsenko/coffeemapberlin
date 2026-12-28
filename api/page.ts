@@ -21,7 +21,7 @@ export default {
 
     const found = findRoute(pathname, PAGE_ROUTES);
     try {
-      const page = found && (await PAGES[found.route]?.(found.parameter));
+      const page = found && (await PAGES[found.route]?.(...found.parameters));
       return page ? foundPage(template, page.tags, page.content) : notFoundPage(template);
     } catch (error) {
       console.error(`Page ${found?.route} answered with the plain index.html:`, error);

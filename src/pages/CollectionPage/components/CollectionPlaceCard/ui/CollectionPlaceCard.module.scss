@@ -1,0 +1,128 @@
+.card {
+  position: relative; /* for the name's link, which covers it */
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 260px auto;
+  align-items: start;
+  gap: 8px 16px;
+  padding: 12px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+  @media (max-width: 767px) {
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+}
+
+.photo {
+  position: relative; /* ImgWithLoader centers its spinner in the nearest positioned box */
+  display: block;
+  height: 112px;
+  overflow: hidden;
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+
+  @media (max-width: 767px) {
+    height: 104px;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.info {
+  display: grid;
+  gap: 2px;
+}
+
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.3;
+  color: #111111;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+
+  /* Over the photo too, which ImgWithLoader raises to 2. */
+  a::after {
+    z-index: 2;
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+}
+
+.hours {
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+}
+
+.closed {
+  color: var(--text-secondary);
+}
+
+.address {
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  color: #8c4c17;
+}
+
+.favorite {
+  position: relative;
+  z-index: 3; /* above the name's link */
+  grid-column: -2;
+  grid-row: 1;
+}
+
+.more {
+  display: grid;
+  gap: 8px;
+  grid-column: 3;
+  grid-row: 1;
+
+  @media (max-width: 767px) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+.description {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+
+  li {
+    padding: 3px 8px;
+    border: 1px solid var(--border-secondary);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+.nameSkeleton {
+  width: 60%;
+  height: 21px;
+}
+
+.lineSkeleton {
+  width: 80%;
+  height: 17px;
+  margin-top: 10px;
+}

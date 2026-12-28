@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { AboutPage } from 'pages/AboutPage';
 import { AccountSettingsPage } from 'pages/AccountSettingsPage';
+import { CollectionPage } from 'pages/CollectionPage';
 import { ConfirmEmailPage } from 'pages/ConfirmEmailPage';
 import { ContactPage } from 'pages/ContactPage';
 import { DisclaimerPage } from 'pages/DisclaimerPage';
@@ -89,6 +90,10 @@ export const routeConfig: Partial<Record<AppRoutes, AppRouteConfig>> = {
   [AppRoutes.NEIGHBORHOOD]: {
     path: RoutePaths.neighborhood,
     element: <NeighborhoodPage notFound={<NotFoundPage />} />,
+  },
+  [AppRoutes.COLLECTION]: {
+    path: RoutePaths.collection,
+    element: <CollectionPage notFound={<NotFoundPage />} />,
   },
   [AppRoutes.SUGGEST_PLACE]: {
     path: RoutePaths.suggestPlace,

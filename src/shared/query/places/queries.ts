@@ -204,6 +204,48 @@ export const GET_NEIGHBORHOOD_SHORTLISTS = gql`
   }
 `;
 
+// Every Place of one Collection, with its hours and Features
+export const GET_COLLECTION = gql`
+  query Collection($ortsteil: ID!, $theme: ID!) {
+    collection(ortsteil: $ortsteil, theme: $theme) {
+      places {
+        id
+        properties {
+          id
+          name
+          description
+          address
+          image
+          averageRating
+          ratingCount
+          isFavorite
+          openingHours {
+            day
+            hours
+          }
+          features {
+            id
+            label
+          }
+        }
+      }
+    }
+  }
+`;
+
+// How many Places each of the 28 Collections has, published or not
+export const GET_COLLECTION_TOTALS = gql`
+  query CollectionTotals {
+    collections {
+      ortsteil {
+        id
+      }
+      theme
+      total
+    }
+  }
+`;
+
 // Every Place's name, for matching a name against the map
 export const PLACE_NAMES = gql`
   query PlaceNames {

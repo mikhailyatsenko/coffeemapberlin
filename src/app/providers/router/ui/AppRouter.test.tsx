@@ -647,3 +647,9 @@ it('leaves one set of tags after every move between pages', async () => {
     });
   }
 });
+
+it.each(['/cafes/kreuzberg', '/cafes', '/cafes/kreuzberg/matcha'])('shows Not found at %s', async (path) => {
+  open(path);
+
+  await screen.findByRole('heading', { name: /page not found/i });
+});
