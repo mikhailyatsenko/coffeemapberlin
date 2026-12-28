@@ -11,5 +11,4 @@ export { buildPlaceTags, type PlaceTagsInput } from './placeTags.js';
 export { PRIVATE_PAGE_TAGS } from './privatePageTags.js';
 export { getRatingText } from './ratingText.js';
 export { SIMPLE_PAGE_TAGS } from './simplePageTags.js';
-export { serializeStructuredData } from './structuredData.js';
 export type { PageTags } from './types.js';

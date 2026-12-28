@@ -1,20 +1,30 @@
-import type { PlaceProperties } from '../../src/shared/generated/graphql.js';
-import type { Collection, CollectionTotal } from '../../src/shared/lib/collections/index.js';
+import type { AnonymousPlace, Collection, CollectionTotal } from '../../src/shared/lib/collections/index.js';
 import { askApi } from './graphql.js';
 
 /** Part of a query: how many Places each of the 28 Collections has. */
 export const COLLECTION_TOTALS_FIELD = 'collections { ortsteil { id } theme total }';
 
+/** All that React asks for but the visitor's own Favorites: the page starts from these Places. A test compares the two. */
 const COLLECTION_QUERY = /* GraphQL */ `
   query CollectionHtml($ortsteil: ID!, $theme: ID!) {
     collection(ortsteil: $ortsteil, theme: $theme) {
       places {
         id
         properties {
+          id
           name
+          description
           address
+          image
+          averageRating
+          ratingCount
+          openingHours {
+            day
+            hours
+          }
           features {
             id
+            label
           }
         }
       }
@@ -23,20 +33,15 @@ const COLLECTION_QUERY = /* GraphQL */ `
   }
 `;
 
-interface CollectionPlace {
-  id: string;
-  properties: Pick<PlaceProperties, 'name' | 'address'> & { features?: Array<{ id: string }> | null };
-}
-
 export interface CollectionData {
   /** All of them, best Average rating first. */
-  places: CollectionPlace[];
+  places: AnonymousPlace[];
   /** How many Places each of the 28 Collections has, for the links. */
   totals: CollectionTotal[];
 }
 
 interface CollectionAnswer {
-  collection?: { places: CollectionPlace[] } | null;
+  collection?: { places: AnonymousPlace[] } | null;
   collections?: CollectionTotal[] | null;
 }
 

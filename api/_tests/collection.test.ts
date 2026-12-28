@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
+import { type FieldNode, Kind, type OperationDefinitionNode, parse, type SelectionSetNode } from 'graphql';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CollectionDocument } from '../../src/shared/generated/graphql.js';
 import pageFunction from '../page.js';
 
 // Only a build makes dist/index.html, so the source index.html stands in for it.
@@ -56,7 +58,26 @@ const open = async (path = '/cafes/kreuzberg/work') => {
   return { response, html: await response.text() };
 };
 
-const rootOf = (html: string) => html.slice(html.indexOf('<div id="root">'), html.indexOf('<script type="module"'));
+const rootOf = (html: string) => html.slice(html.indexOf('<div id="root">'), html.indexOf('</main></div>'));
+
+/** What React reads: the text of the element, up to the first thing that ends a script. */
+const embeddedDataOf = (html: string) =>
+  JSON.parse(/<script type="application\/json" id="collection-data">(.*?)<\/script>/s.exec(html)?.[1] ?? 'null');
+
+/** The paths of the fields asked for under `collection`, such as places.properties.name. */
+const collectionFieldsOf = (document: ReturnType<typeof parse>) => {
+  const fieldsOf = (selectionSet?: SelectionSetNode) =>
+    (selectionSet?.selections ?? []).filter((selection): selection is FieldNode => selection.kind === Kind.FIELD);
+  const pathsOf = (field: FieldNode, parent = ''): string[] => {
+    const path = `${parent}${field.name.value}`;
+    return field.selectionSet ? fieldsOf(field.selectionSet).flatMap((child) => pathsOf(child, `${path}.`)) : [path];
+  };
+  const operation = document.definitions[0] as OperationDefinitionNode;
+  return fieldsOf(operation.selectionSet)
+    .filter(({ name }) => name.value === 'collection')
+    .flatMap((field) => pathsOf(field))
+    .sort();
+};
 
 const structuredDataOf = (html: string) =>
   [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(([, json]) => JSON.parse(json));
@@ -182,6 +203,41 @@ describe('a published Collection', () => {
   });
 });
 
+describe("the Collection's data for React", () => {
+  it('holds every Place as the API gave it, and which Collection it is', async () => {
+    const places = [place('b', { openingHours: [{ day: 'Monday', hours: '9 AM to 6 PM' }] }), place('a')];
+    apiHasCollection(places);
+
+    const { html } = await open('/cafes/Kreuzberg/WORK');
+
+    expect(embeddedDataOf(html)).toEqual({ path: '/cafes/kreuzberg/work', places });
+  });
+
+  it("isn't ended or changed by what a name holds", async () => {
+    const name = 'Q "$&" <!-- <script> </script><script>alert(1)</script>';
+    apiHasCollection([place('a', { name })]);
+
+    const { html } = await open();
+
+    expect(embeddedDataOf(html).places[0].properties.name).toBe(name);
+    expect(html).not.toContain('<script>alert');
+    expect(html).not.toContain('<!-- <script>');
+  });
+
+  it("has all that React asks for, but for the visitor's own Favorites", async () => {
+    apiHasCollection(placesOf(8));
+    await open();
+
+    const { query } = JSON.parse(fetchMock.mock.calls[0][1]?.body as string) as { query: string };
+
+    const askedByReact = collectionFieldsOf(CollectionDocument);
+    expect(askedByReact).toContain('collection.places.properties.isFavorite');
+    expect(collectionFieldsOf(parse(query))).toEqual(
+      askedByReact.filter((field) => field !== 'collection.places.properties.isFavorite'),
+    );
+  });
+});
+
 describe('no such Collection', () => {
   it.each([
     ['an unpublished one', '/cafes/mitte/work'],
@@ -194,6 +250,7 @@ describe('no such Collection', () => {
 
     expect(response.status).toBe(404);
     expect(html).toContain('<h1>Page not found</h1>');
+    expect(embeddedDataOf(html)).toBeNull();
     expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
     expect(fetchMock).not.toHaveBeenCalled();
   });

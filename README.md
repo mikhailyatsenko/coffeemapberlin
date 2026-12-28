@@ -56,6 +56,8 @@ Files in `api/` and what they import from `src/` are built without Vite: use rel
 ### Collections
 `src/shared/constants/collections.ts` lists the Ortsteile, the themes, the published Collections (`/cafes/<ortsteil>/<theme>`) and the popular ones. To publish one, add it there and its intro of 60–100 words to `collectionIntros.ts` next to it; a test checks that the two match. Any other address under `/cafes/` answers 404. A published Collection with fewer than 8 Places keeps its page, but gets `noindex` and leaves the links and the sitemap until it has 8 again.
 
+The function also puts the Collection's Places into the page as JSON (`<script id="collection-data">`), and React starts from them, then refreshes them from the API. They know nothing of the visitor, so Favorites come only from the refresh. `GET_COLLECTION` and the query in `api/_lib/collectionApi.ts` ask for the same fields, except `isFavorite`; a test compares the two.
+
 ### Backend:
 [![berlin-coffee-backend](https://github-readme-stats.vercel.app/api/pin/?username=mikhailyatsenko&repo=berlin-coffee-backend&theme=transparent&show_icons=true)](https://github.com/mikhailyatsenko/berlin-coffee-backend)
 

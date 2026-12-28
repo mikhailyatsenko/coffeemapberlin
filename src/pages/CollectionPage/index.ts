@@ -1,1 +1,1 @@
-export { CollectionPageLazy as CollectionPage } from './ui/CollectionPageLazy';
+export { CollectionPageLazy as CollectionPage, preloadCollectionPage } from './ui/CollectionPageLazy';

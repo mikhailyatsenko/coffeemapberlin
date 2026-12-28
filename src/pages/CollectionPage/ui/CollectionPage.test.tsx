@@ -1,5 +1,5 @@
 import { type MockedResponse, MockedProvider } from '@apollo/client/testing';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +11,8 @@ import {
   ShortlistId,
 } from 'shared/generated/graphql';
 import { trackEvent } from 'shared/lib/analytics';
-import { setUser } from 'shared/stores/auth';
+import { setUser, useAuthStore } from 'shared/stores/auth';
+import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
 import { CollectionPage } from './CollectionPage';
 
 // "From the Journal" asks Strapi through a client of its own; here both answer from the same mocks.
@@ -111,6 +112,21 @@ const articlesMock: MockedResponse = {
   },
 };
 
+/** A Place as the HTML function embeds it: it knows nothing of the visitor. */
+const anonymous = ({ id, properties: { isFavorite, ...properties } }: Place) => ({ id, properties });
+
+/** The page's HTML arrives with this inside its data element. */
+const arriveWithData = (text: string) => {
+  const script = document.createElement('script');
+  script.type = 'application/json';
+  script.id = 'collection-data';
+  script.textContent = text;
+  document.body.append(script);
+};
+const arriveWithPlaces = (places: Place[], path = '/cafes/kreuzberg/work') => {
+  arriveWithData(JSON.stringify({ path, places: places.map(anonymous) }));
+};
+
 const PlacePageStub = () => {
   const navigate = useNavigate();
   return (
@@ -158,7 +174,7 @@ const open = ({
   );
 
 const card = async (name: string) => await screen.findByRole('article', { name });
-const cards = () => screen.getAllByRole('article').map((article) => within(article).getByRole('heading').textContent);
+const cards = () => screen.queryAllByRole('article').map((article) => within(article).getByRole('heading').textContent);
 const linksIn = (name: string) =>
   within(screen.getByRole('region', { name }))
     .getAllByRole('link')
@@ -167,6 +183,8 @@ const trackedEvents = (name: string) => vi.mocked(trackEvent).mock.calls.filter(
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', () => {});
+  // The app has asked who the visitor is: a Guest.
+  setUser(null);
 });
 
 afterEach(() => {
@@ -176,6 +194,8 @@ afterEach(() => {
   vi.mocked(trackEvent).mockClear();
   setUser(null);
   document.head.innerHTML = '';
+  document.getElementById('collection-data')?.remove();
+  useGuestFavoritesStore.setState({ ids: [] });
 });
 
 describe('the Collection page', () => {
@@ -287,6 +307,162 @@ describe('the Collection page', () => {
 
     expect(await screen.findByText('Couldn’t load the Places. Please try again later.')).toBeInTheDocument();
     expect(trackEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Collection page with data in its HTML', () => {
+  const USER = { id: 'u' } as unknown as Parameters<typeof setUser>[0];
+  const answer = (places: Place[], delay = 0): MockedResponse => ({
+    ...collectionMock('kreuzberg', 'work', places),
+    delay,
+  });
+  const refreshing = (response: MockedResponse) => [response, totalsMock, articlesMock];
+  const FAILED: MockedResponse = {
+    request: collectionMock('kreuzberg', 'work', []).request,
+    error: new Error('down'),
+  };
+
+  it('has every Place on the first render, without a skeleton', () => {
+    arriveWithPlaces([place('b', { featureIds: ['wifi'] }), place('a')]);
+    const { container } = open({ mocks: refreshing(answer([], Infinity)) });
+
+    // Nothing is awaited: this is the first render.
+    expect(cards()).toEqual(['Place b', 'Place a']);
+    expect(screen.getByText('2 places rated 4.0 or higher, 1 also has Wi-Fi')).toBeInTheDocument();
+    expect(within(screen.getByRole('article', { name: 'Place b' })).getByText('Wi-Fi')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(container.querySelector('.skeleton')).toBeNull();
+    expect(document.title).toBe('Laptop-friendly cafes in Kreuzberg, Berlin | Berlin Coffee Map');
+  });
+
+  it('takes the list and Favorites from the refresh, and claims nothing about Favorites before it', async () => {
+    setUser(USER);
+    arriveWithPlaces([place('a'), place('b')]);
+    open({ mocks: refreshing(answer([place('new'), place('a', { isFavorite: true })], 20)) });
+
+    expect(cards()).toEqual(['Place a', 'Place b']);
+    expect(screen.queryByTitle(/favorites/)).not.toBeInTheDocument();
+
+    const known = within(await card('Place new'));
+    expect(cards()).toEqual(['Place new', 'Place a']);
+    expect(known.getByTitle('Add this place to favorites')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('article', { name: 'Place a' })).getByTitle('Remove this place from favorites'),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a Guest's Favorites after the refresh too", async () => {
+    useGuestFavoritesStore.setState({ ids: ['a'] });
+    arriveWithPlaces([place('a')]);
+    open({ mocks: refreshing(answer([place('a')], 20)) });
+
+    expect(screen.queryByTitle(/favorites/)).not.toBeInTheDocument();
+    expect(await screen.findByTitle('Remove this place from favorites')).toBeInTheDocument();
+  });
+
+  it("claims nothing about Favorites while it isn't known who the visitor is", async () => {
+    useAuthStore.setState({ user: null, isAuthLoading: true });
+    open({ places: [place('a', { isFavorite: true })] });
+    await card('Place a');
+    expect(screen.queryByTitle(/favorites/)).not.toBeInTheDocument();
+
+    act(() => {
+      setUser(USER);
+    });
+
+    expect(screen.getByTitle('Remove this place from favorites')).toBeInTheDocument();
+  });
+
+  it('keeps the list when the refresh fails', async () => {
+    arriveWithPlaces([place('a')]);
+    open({ mocks: refreshing(FAILED) });
+
+    await waitFor(() => {
+      expect(trackedEvents('collection_view')).toHaveLength(1);
+    });
+
+    expect(cards()).toEqual(['Place a']);
+    expect(screen.queryByText(/Couldn’t load/)).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/favorites/)).not.toBeInTheDocument();
+  });
+
+  it('sends one view, with the count of the refresh', async () => {
+    arriveWithPlaces(placesOf(8));
+    open({ mocks: refreshing(answer(placesOf(9), 20)) });
+    expect(trackedEvents('collection_view')).toEqual([]);
+
+    await card('Place p8');
+
+    expect(trackedEvents('collection_view').map(([, params]) => params?.count)).toEqual([9]);
+  });
+
+  it('sends the view before the opening of a Place that comes ahead of the refresh', async () => {
+    arriveWithPlaces(placesOf(8));
+    open({ mocks: refreshing(answer(placesOf(9), Infinity)) });
+
+    await userEvent.click(screen.getByRole('link', { name: 'Place p0' }));
+
+    expect(vi.mocked(trackEvent).mock.calls.map(([event, params]) => [event, params?.count])).toEqual([
+      ['collection_view', 8],
+      ['collection_card_click', undefined],
+    ]);
+  });
+
+  it('stays where people have scrolled its HTML to, and starts at the top after a move', async () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    arriveWithPlaces(placesOf(8));
+    open({ mocks: [...refreshing(answer(placesOf(8))), collectionMock('neukoelln', 'work', [place('n')])] });
+    const link = await screen.findByRole('link', { name: 'Neukölln 19' });
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await userEvent.click(link);
+
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+  });
+
+  it('uses the data once: a return from another page loads the Places anew', async () => {
+    arriveWithPlaces([place('a')]);
+    open({ mocks: [FAILED, { ...answer([place('new')]), delay: 50 }, totalsMock, articlesMock] });
+    await userEvent.click(screen.getByRole('link', { name: 'Place a' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(cards()).toEqual([]);
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    await card('Place new');
+  });
+
+  it('loads another Collection itself, with a skeleton', async () => {
+    arriveWithPlaces(placesOf(8));
+    open({
+      mocks: [...refreshing(answer(placesOf(8))), { ...collectionMock('neukoelln', 'work', [place('n')]), delay: 50 }],
+    });
+    await userEvent.click(await screen.findByRole('link', { name: 'Neukölln 19' }));
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Laptop-friendly cafes in Neukölln');
+    expect(cards()).toEqual([]);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the Places…');
+
+    await card('Place n');
+    expect(cards()).toEqual(['Place n']);
+  });
+
+  it.each([
+    ['of another Collection', JSON.stringify({ path: '/cafes/neukoelln/work', places: [anonymous(place('n'))] })],
+    ['cut short', '{"path":"/cafes/kreuzberg/work","places":[{"id":"n"'],
+    ['empty', ''],
+    ['null', 'null'],
+    ['without Places', '{"path":"/cafes/kreuzberg/work"}'],
+    ['with a Place that lacks its details', '{"path":"/cafes/kreuzberg/work","places":[{"id":"n"}, null]}'],
+  ])('loads the Places itself when the data is %s', async (_, text) => {
+    arriveWithData(text);
+    open({ places: [place('a')] });
+
+    expect(cards()).toEqual([]);
+    expect(screen.getByRole('status')).toBeInTheDocument();
+
+    await card('Place a');
+    expect(cards()).toEqual(['Place a']);
   });
 });
 

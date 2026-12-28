@@ -13,9 +13,6 @@ export const buildStructuredData = (type: string, properties: Record<string, unk
   ...properties,
 });
 
-/** The JSON for inside a <script>, where a `</script>` or `<!--` in a name would otherwise end or change it. */
-export const serializeStructuredData = (data: StructuredData) => JSON.stringify(data).replace(/</g, '\\u003c');
-
 interface Crumb {
   name: string;
   /** Without the site's address. */

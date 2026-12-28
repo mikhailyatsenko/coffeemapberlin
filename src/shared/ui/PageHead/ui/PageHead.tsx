@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react';
 import { removeHtmlTags } from 'shared/lib/htmlTags';
-import { getMetaTags, serializeStructuredData, type PageTags } from 'shared/lib/pageTags';
+import { getMetaTags, type PageTags } from 'shared/lib/pageTags';
+import { toScriptJson } from 'shared/lib/scriptJson';
 
 /**
  * A page's head tags, which React puts into <head>, and its structured data, which stays where the page renders this.
@@ -19,7 +20,7 @@ export const PageHead = ({ tags }: { tags: PageTags }) => {
       ))}
       {tags.structuredData?.map((data) => (
         <script key={data['@type']} type="application/ld+json">
-          {serializeStructuredData(data)}
+          {toScriptJson(data)}
         </script>
       ))}
     </>

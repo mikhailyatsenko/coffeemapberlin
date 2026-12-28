@@ -1,6 +1,10 @@
 import { COLLECTION_INTROS } from '../../src/shared/constants/collectionIntros.js';
 import { AppRoutes } from '../../src/shared/constants/routes.js';
-import { findCollection } from '../../src/shared/lib/collections/index.js';
+import {
+  EMBEDDED_COLLECTION_ID,
+  findCollection,
+  type EmbeddedCollection,
+} from '../../src/shared/lib/collections/index.js';
 import {
   buildArticleTags,
   buildCollectionTags,
@@ -18,6 +22,7 @@ import {
   renderPlaceContent,
   renderSimpleContent,
 } from './content.js';
+import { renderEmbeddedData } from './html.js';
 import { fetchArticle, fetchArticles } from './journalApi.js';
 import { fetchNeighborhood } from './neighborhoodApi.js';
 import { fetchPlace } from './placeApi.js';
@@ -25,6 +30,8 @@ import { fetchPlace } from './placeApi.js';
 export interface Page {
   tags: PageTags;
   content: string;
+  /** The element with the data React starts from, for a page that has it. */
+  embeddedDataHtml?: string;
 }
 
 /** Makes a page from the parts of its address that vary, if any. Null: there is no such page. */
@@ -51,9 +58,11 @@ const collectionPage: PageBuilder = async (ortsteil, theme) => {
 
   const data = await fetchCollection(collection);
   const intro = COLLECTION_INTROS[`${collection.ortsteil.slug}/${collection.theme.slug}`];
+  const embedded: EmbeddedCollection = { path: collection.path, places: data.places };
   return {
     tags: buildCollectionTags(collection, data.places),
     content: renderCollectionContent(collection, data, intro),
+    embeddedDataHtml: renderEmbeddedData(EMBEDDED_COLLECTION_ID, embedded),
   };
 };
 

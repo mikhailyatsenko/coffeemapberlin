@@ -81,6 +81,7 @@
   position: relative;
   z-index: 3; /* above the name's link */
   grid-column: -2;
+  min-width: 28px; /* the button's, which comes later than the card */
   grid-row: 1;
 }
 

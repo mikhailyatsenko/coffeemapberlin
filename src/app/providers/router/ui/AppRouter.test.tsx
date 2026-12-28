@@ -8,10 +8,15 @@ import { markHtmlTags } from 'shared/lib/htmlTags';
 import { setUser } from 'shared/stores/auth';
 import { setSearchQuery } from 'shared/stores/filters';
 import { usePlacesStore } from 'shared/stores/places';
+import { preloadPage } from '../lib/preloadPage/preloadPage';
 import { AppRouter } from './AppRouter';
 
 vi.mock('widgets/Map', () => ({ MainMapLazy: () => null }));
 vi.mock('widgets/PlacesList', () => ({ PlacesList: () => null }));
+vi.mock('shared/constants/collections', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  PUBLISHED_COLLECTIONS: [{ ortsteil: 'kreuzberg', theme: 'work' }],
+}));
 
 type Answer = { data: unknown; errors?: unknown[] } | 'fails' | 'hangs';
 
@@ -270,6 +275,23 @@ it("takes the last page's tags away while the next page's code loads", async () 
 
   await screen.findByRole('heading', { level: 1, name: 'Suggest a Place' });
   expect(head().titles).toEqual(['Suggest a Place | Berlin Coffee Map']);
+});
+
+// Before any other test opens a Collection's address and so loads its code.
+it('has a Collection on the first render when its code is loaded ahead', async () => {
+  const place = { id: 'a', properties: { id: 'a', name: 'Bonanza', averageRating: 4.6, ratingCount: 12 } };
+  const data = document.createElement('script');
+  data.type = 'application/json';
+  data.id = 'collection-data';
+  data.textContent = JSON.stringify({ path: '/cafes/kreuzberg/work', places: [place] });
+  document.body.append(data);
+
+  await preloadPage('/Cafes/kreuzberg/work/');
+  open('/Cafes/kreuzberg/work/');
+
+  // Nothing is awaited: this is the first render.
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Laptop-friendly cafes in Kreuzberg');
+  expect(screen.getByRole('article', { name: 'Bonanza' })).toBeInTheDocument();
 });
 
 describe('head tags of a Place page', () => {

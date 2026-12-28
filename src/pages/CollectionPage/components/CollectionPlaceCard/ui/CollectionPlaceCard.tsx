@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { IMAGEKIT_CDN_URL } from 'shared/constants';
 import { shortAddress } from 'shared/lib/address';
 import { getPlacePath } from 'shared/lib/paths';
+import { useAuthStore } from 'shared/stores/auth';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
 import { RatingSummary } from 'shared/ui/RatingSummary';
@@ -24,6 +25,8 @@ interface CollectionPlaceCardProps {
 export const CollectionPlaceCard = ({ place, featureIds, onOpen }: CollectionPlaceCardProps) => {
   const { id, name, description, address, image, averageRating, ratingCount, isFavorite, openingHours, features } =
     place.properties;
+  // Until it is known who the visitor is, a User would see their Favorites as a Guest: not marked.
+  const isVisitorKnown = useAuthStore((s) => !s.isAuthLoading);
   const path = getPlacePath(id);
   const titleId = `collection-place-${id}`;
   const todayHours = getTodayHoursText(openingHours, new Date());
@@ -51,7 +54,9 @@ export const CollectionPlaceCard = ({ place, featureIds, onOpen }: CollectionPla
         {address && <p className={cls.address}>{shortAddress(address)}</p>}
       </div>
       <div className={cls.favorite}>
-        <AddToFavButton theme="circle" placeName={name} placeId={id} isFavorite={isFavorite} />
+        {isVisitorKnown && isFavorite !== undefined && (
+          <AddToFavButton theme="circle" placeName={name} placeId={id} isFavorite={isFavorite} />
+        )}
       </div>
       {(description || shownFeatures.length > 0) && (
         <div className={cls.more}>
