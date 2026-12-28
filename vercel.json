@@ -25,6 +25,7 @@
       ],
       "destination": "/api/redirect-details"
     },
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/login{/}?", "destination": "/index.html" },
     { "source": "/confirm-email{/}?", "destination": "/index.html" },
     { "source": "/reset-password{/}?", "destination": "/index.html" },

@@ -6,10 +6,12 @@ const FOUND_CDN_CACHE = 'max-age=3600, stale-while-revalidate=86400';
 /** Shorter, so that a new page doesn't stay missing. */
 const NOT_FOUND_CDN_CACHE = 'max-age=300';
 
+const UNCACHED = { 'cache-control': 'no-store' };
+
 const htmlResponse = (html: string, status: number, cacheHeaders: Record<string, string>) =>
   new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', ...cacheHeaders } });
 
-/** Vercel's CDN keeps the page; the browser asks again each time, so it never mixes two deployments. */
+/** Vercel's CDN keeps the answer; the browser asks again each time, so it never mixes two deployments. */
 const cachedByCdn = (cdnCache: string) => ({
   'cache-control': 'public, max-age=0, must-revalidate',
   'vercel-cdn-cache-control': cdnCache,
@@ -22,4 +24,16 @@ export const notFoundPage = (template: string) =>
   htmlResponse(fillTemplate(template, NOT_FOUND_TAGS, NOT_FOUND_CONTENT), 404, cachedByCdn(NOT_FOUND_CDN_CACHE));
 
 /** The page as it was before the function: React does all the work. */
-export const plainPage = (template: string) => htmlResponse(template, 200, { 'cache-control': 'no-store' });
+export const plainPage = (template: string) => htmlResponse(template, 200, UNCACHED);
+
+export const foundSitemap = (xml: string) =>
+  new Response(xml, {
+    headers: { 'content-type': 'application/xml; charset=utf-8', ...cachedByCdn(FOUND_CDN_CACHE) },
+  });
+
+/** Search engines keep the last sitemap they got and ask again later. */
+export const unavailableSitemap = () =>
+  new Response('The sitemap is not available right now.\n', {
+    status: 503,
+    headers: { 'content-type': 'text/plain; charset=utf-8', ...UNCACHED },
+  });

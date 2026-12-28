@@ -1,4 +1,4 @@
-// Serves the built site with the public pages and unknown addresses answered by the function, as on Vercel.
+// Serves the built site with the sitemap, the public pages and unknown addresses answered by functions, as on Vercel.
 // See README.md.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +14,7 @@ if (!existsSync('dist/index.html')) {
 
 process.env.HTML_API_URL ??= process.env.VITE_API_URL;
 
-// Compiles the function on the fly. Without vite.config.ts there are no path aliases, as on Vercel.
+// Compiles the functions on the fly. Without vite.config.ts there are no path aliases, as on Vercel.
 const functions = await createServer({
   configFile: false,
   appType: 'custom',
@@ -37,7 +37,7 @@ const site = await preview({
   preview: { port: 4173, strictPort: true },
   plugins: [
     {
-      name: 'page-function',
+      name: 'functions',
       configurePreviewServer({ middlewares }) {
         middlewares.use((req, res, next) => {
           const url = new URL(req.url, 'http://localhost:4173');
@@ -46,7 +46,7 @@ const site = await preview({
             return;
           }
           functions
-            .ssrLoadModule('/api/page.ts')
+            .ssrLoadModule(url.pathname === '/sitemap.xml' ? '/api/sitemap.ts' : '/api/page.ts')
             .then(async (module) => await module.default.fetch(new Request(url, { headers: req.headers })))
             .then(async (response) => {
               res.writeHead(response.status, Object.fromEntries(response.headers));
@@ -60,4 +60,4 @@ const site = await preview({
 });
 
 site.printUrls();
-console.log(`  The function asks ${process.env.HTML_API_URL ?? 'the production API'}`);
+console.log(`  The functions ask ${process.env.HTML_API_URL ?? 'the production API'}`);
