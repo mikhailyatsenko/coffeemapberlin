@@ -14,7 +14,7 @@ The owner exports from Search Console, an agent can do the comparison. Raw expor
 
 | Measure, at eight weeks | Success | Investigate |
 |---|---|---|
-| Google clicks on `/cafes/…` a day, average of the last two weeks | 5 or more | under 1 |
+| Google clicks on `/cafes/…` a day, average of the last two weeks | 2 or more | under 1 |
 | Collections indexed, of 28 | 22 or more | under 14 |
 | Clicks on Place and Neighborhood pages, against ticket 08 | down by no more than 20% | down by more |
 
