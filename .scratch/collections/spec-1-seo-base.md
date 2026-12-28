@@ -147,7 +147,7 @@ People using the site see the same pages as before, plus the closed marks and a 
 
 1. The backend field is deployed.
 2. The owner exports 28 days of Search Console data: clicks and impressions by page and by query. The export stays out of the public repo.
-3. The frontend is checked on `dev`, then deployed from `main`.
+3. The function is checked on `dev` with `curl`. React can't load data there, because the production API accepts browser requests only from `https://3welle.com`; React together with the function is checked locally against the local API. Then everything is deployed from `main` at once and checked in a browser straight away.
 4. The owner submits the sitemap in Search Console.
 5. For a week, watch Search Console's page report and the function's errors. Stage 2 is deployed after that.
 

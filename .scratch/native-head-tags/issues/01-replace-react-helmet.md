@@ -44,3 +44,7 @@ Helmet deduplicates: the deepest `<Helmet>` wins. The app relies on that. React 
 
 - SSR, prerendering or Server Components for SEO; this ticket doesn't change what crawlers without JS see.
 - New meta tags (OG for neighborhoods and similar).
+
+## Comments
+
+**2026-12-28.** Taken into [Collections, ticket 02](../../collections/issues/02-native-head-tags.md), which changes one decision: `main.tsx` no longer removes the static tags before the first render. Do it there, not from this file alone.
