@@ -58,7 +58,7 @@ Places with an Average rating ≥ 4.0, by the official Ortsteil boundaries:
 
     | Measure | Success | Investigate |
     |---|---|---|
-    | Google clicks on `/cafes/...` per day, average of the last two weeks | ≥ 5 | < 1 |
+    | Google clicks on `/cafes/...` per day, average of the last two weeks | ≥ 2 | < 1 |
     | Collections indexed, of 28 | ≥ 22 | < 14 |
     | Clicks on Place and Neighborhood pages | down by no more than 20% | down by more |
 
