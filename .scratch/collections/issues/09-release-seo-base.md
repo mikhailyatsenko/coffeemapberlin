@@ -23,3 +23,9 @@ The owner agrees to the push and works in Search Console; an agent can do the re
 **2026-12-28.** Deployed as `adea734`. A script checked every page type with `curl` and an agent checked the site in a browser at 1440 and 390 px: one title through navigation, map, Filters, the sign-in window. A Place page on a phone-sized screen, one computer, median of 3 loads: before LCP 924 ms, CLS 0, after LCP 1176 ms, CLS 0. Left for the owner: Rich Results Test, submitting the sitemap, signing in and resetting a password for real, the week of watching.
 
 **2026-12-28, sitemap.** Submitted again in Search Console with the owner's consent; it was accepted. The new one lists 650 pages, the one read on 2026-12-24 had 698.
+
+**2026-12-28, the owner's decisions for the second launch** (they override the spec and the tickets).
+
+- Collections don't wait for the week after the SEO base: tickets 11–18 start now. This ticket stays open. Signing in and resetting a password for real, and the week of watching, remain the owner's.
+- Pushing to `main` and deploying is allowed within this launch.
+- After Collections are published, the sitemap is submitted again in Search Console and the Rich Results Test is run; nothing else is changed there.

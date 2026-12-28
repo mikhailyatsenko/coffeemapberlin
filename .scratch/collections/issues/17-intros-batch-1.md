@@ -18,3 +18,11 @@ A draft uses only what the site's data holds. It must not claim a visit, an atmo
 - [ ] The six popular Collections are chosen by the owner; those not yet published stay hidden
 - [ ] Published on `main` with the owner's consent
 - [ ] In production: `curl` of all 8, the sitemap has them, the counts on Neighborhood pages match, Favorites and the map work, Rich Results Test passes on one
+
+## Comments
+
+**2026-12-28, the owner's decisions** (they override the spec and this ticket).
+
+- The agent writes, checks and publishes the texts of all 28 Collections; the owner's approval of each one isn't needed. A separate session compares every fact with the public API and looks for repeats, then the command of ticket 16 runs. A Collection with a doubtful text isn't published; the others are.
+- The agent chooses the six popular Collections by the Places' data, the number of Places and the variety of themes and areas, and writes the reasons here.
+- Pushing to `main` and deploying is allowed within this launch.
