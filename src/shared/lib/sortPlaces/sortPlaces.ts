@@ -1,9 +1,13 @@
-import { type NeighborhoodPlace } from '../types';
+import type { PlaceProperties } from '../../generated/graphql.js';
 
-const isRated = (place: NeighborhoodPlace) => Number(place.properties.ratingCount > 0);
+export interface RatedPlace {
+  properties: Pick<PlaceProperties, 'name' | 'averageRating' | 'ratingCount'>;
+}
+
+const isRated = (place: RatedPlace) => Number(place.properties.ratingCount > 0);
 
 /** Best Average rating first, then more Ratings, then by name; Places without a Rating last. */
-export const sortPlaces = (places: readonly NeighborhoodPlace[]) =>
+export const sortPlaces = <Place extends RatedPlace>(places: readonly Place[]) =>
   [...places].sort(
     (a, b) =>
       isRated(b) - isRated(a) ||

@@ -1,4 +1,5 @@
-import { Helmet } from 'react-helmet';
+import { SIMPLE_PAGE_TAGS } from 'shared/lib/pageTags';
+import { PageHead } from 'shared/ui/PageHead';
 import { SuggestionThanks } from '../components/SuggestionThanks';
 import { SuggestPlaceForm } from '../components/SuggestPlaceForm';
 import { useSubmitPlaceSuggestion } from '../model/useSubmitPlaceSuggestion';
@@ -9,9 +10,7 @@ export const SuggestPlacePage = () => {
 
   return (
     <main className={cls.SuggestPlacePage}>
-      <Helmet>
-        <title>Suggest a Place | Berlin Coffee Map</title>
-      </Helmet>
+      <PageHead tags={SIMPLE_PAGE_TAGS.suggest} />
       <div className={cls.photoPanel}>
         <div>
           <h1>Suggest a Place</h1>

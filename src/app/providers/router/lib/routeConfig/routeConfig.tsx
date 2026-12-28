@@ -40,7 +40,7 @@ export const routeConfig: Partial<Record<AppRoutes, AppRouteConfig>> = {
   },
   [AppRoutes.JOURNAL_ARTICLE]: {
     path: RoutePaths.journalArticle,
-    element: <JournalArticlePage />,
+    element: <JournalArticlePage notFound={<NotFoundPage />} />,
   },
   [AppRoutes.CONTACTS]: {
     path: RoutePaths.contacts,
@@ -84,7 +84,7 @@ export const routeConfig: Partial<Record<AppRoutes, AppRouteConfig>> = {
   },
   [AppRoutes.PLACE_DETAILS]: {
     path: RoutePaths.placePage,
-    element: <PlacePage />,
+    element: <PlacePage notFound={<NotFoundPage />} />,
   },
   [AppRoutes.NEIGHBORHOOD]: {
     path: RoutePaths.neighborhood,

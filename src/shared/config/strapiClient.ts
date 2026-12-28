@@ -1,7 +1,8 @@
 import { createHttpLink, ApolloClient, InMemoryCache } from '@apollo/client';
+import { STRAPI_URL } from 'shared/constants';
 
 const httpLink = createHttpLink({
-  uri: 'https://cms.3welle.com/graphql',
+  uri: STRAPI_URL,
   fetchOptions: {
     credentials: 'omit',
   },

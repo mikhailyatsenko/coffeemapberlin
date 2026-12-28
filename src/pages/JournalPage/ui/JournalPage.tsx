@@ -1,7 +1,8 @@
-import { Helmet } from 'react-helmet';
 import { JournalArticleCard } from 'entities/JournalArticle';
 import { strapiClient } from 'shared/config/strapiClient';
 import { useGetArticlesQuery } from 'shared/generated/graphql';
+import { SIMPLE_PAGE_TAGS } from 'shared/lib/pageTags';
+import { PageHead } from 'shared/ui/PageHead';
 import { JournalSkeleton } from '../components';
 import cls from './JournalPage.module.scss';
 
@@ -40,13 +41,7 @@ export const JournalPage = () => {
 
   return (
     <main className={`${cls.JournalPage} container`}>
-      <Helmet>
-        <title>Journal | Berlin Coffee Map</title>
-        <meta
-          name="description"
-          content="Stories, insights, brewing tips, café discoveries, and everything related to the world of coffee."
-        />
-      </Helmet>
+      <PageHead tags={SIMPLE_PAGE_TAGS.journal} />
       <section className={cls.hero}>
         <h1 className={cls.kicker}>Journal</h1>
         {/* <h1>Stories from Berlin&apos;s specialty coffee scene</h1>

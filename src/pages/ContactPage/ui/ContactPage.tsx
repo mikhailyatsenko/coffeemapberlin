@@ -1,13 +1,12 @@
-import { Helmet } from 'react-helmet';
 import { SendContactForm } from 'features/SendContactForm/';
+import { SIMPLE_PAGE_TAGS } from 'shared/lib/pageTags';
+import { PageHead } from 'shared/ui/PageHead';
 import cls from './ContactPage.module.scss';
 
 const ContactPage = () => {
   return (
     <div className={cls.ContactPage}>
-      <Helmet>
-        <title>Contact | Berlin Coffee Map</title>
-      </Helmet>
+      <PageHead tags={SIMPLE_PAGE_TAGS.contacts} />
       <div className={cls.textContainer}>
         <div>
           <h1>Let&apos;s get in touch!</h1>

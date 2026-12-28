@@ -3,14 +3,16 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useWithGoogle } from 'features/ContinueWithGoogle';
 import { SignInWithEmail } from 'features/SignInWithEmail';
 import { SignUpWithEmail } from 'features/SignUpWithEmail';
+import { PRIVATE_PAGE_TAGS } from 'shared/lib/pageTags';
 import { useAuthStore } from 'shared/stores/auth';
 
 import { showConfirmEmail } from 'shared/stores/modal';
 import { GOOGLE_LOGIN_BUTTON_KEY, GoogleLoginButton } from 'shared/ui/GoogleLoginButton';
+import { PageHead } from 'shared/ui/PageHead';
 import cls from './LoginPage.module.scss';
 
 export const LoginPage = () => {
-  const { user } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
   const [error, setError] = useState<Error | null>(null);
   const { continueWithGoogle } = useWithGoogle({ setError });
   const navigate = useNavigate();
@@ -33,6 +35,7 @@ export const LoginPage = () => {
 
   return (
     <div className={cls.LoginPage}>
+      <PageHead tags={PRIVATE_PAGE_TAGS.login} />
       <div className={cls.loginFormWrapper}>
         {isSignIn ? (
           <SignInWithEmail

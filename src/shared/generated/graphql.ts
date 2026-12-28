@@ -92,6 +92,13 @@ export interface BooleanFilterInput {
   ne?: InputMaybe<Scalars['Boolean']['input']>;
 }
 
+/** Whether a Place is open for business, as Google reports it. */
+export enum BusinessStatus {
+  CLOSED_PERMANENTLY = 'CLOSED_PERMANENTLY',
+  CLOSED_TEMPORARILY = 'CLOSED_TEMPORARILY',
+  OPERATIONAL = 'OPERATIONAL'
+}
+
 export enum Characteristic {
   affordablePrices = 'affordablePrices',
   deliciousFilterCoffee = 'deliciousFilterCoffee',
@@ -129,6 +136,22 @@ export interface ClaimGuestReviewsResponse {
    * place. They stay anonymous rather than overwriting anything.
    */
   conflictedCount: Scalars['Int']['output'];
+}
+
+/** Every visible Place in one Ortsteil that suits a theme and has an Average rating of at least 4.0. */
+export interface Collection {
+  __typename?: 'Collection';
+  /** All of them, by Average rating, then Rating count, then name; with openingHours and features. */
+  places: Place[];
+  total: Scalars['Int']['output'];
+}
+
+export interface CollectionSummary {
+  __typename?: 'CollectionSummary';
+  ortsteil: Ortsteil;
+  theme: ShortlistId;
+  /** As many as collection returns for them. */
+  total: Scalars['Int']['output'];
 }
 
 export interface ComponentSharedSeo {
@@ -501,6 +524,16 @@ export interface OpeningHour {
   hours: Scalars['String']['output'];
 }
 
+/** One of the seven Ortsteile we have boundaries for, e.g. Kreuzberg. Smaller than a Neighborhood. */
+export interface Ortsteil {
+  __typename?: 'Ortsteil';
+  /** Also its slug, e.g. prenzlauer-berg. */
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  /** The Neighborhood it is part of. */
+  neighborhood: Scalars['String']['output'];
+}
+
 export interface PaginationArg {
   limit?: InputMaybe<Scalars['Int']['input']>;
   page?: InputMaybe<Scalars['Int']['input']>;
@@ -521,11 +554,13 @@ export interface PlaceProperties {
   additionalInfo?: Maybe<Scalars['JSON']['output']>;
   address: Scalars['String']['output'];
   averageRating?: Maybe<Scalars['Float']['output']>;
+  /** OPERATIONAL when no status is stored. Filled by place only, null elsewhere: lists leave closed Places out. */
+  businessStatus?: Maybe<BusinessStatus>;
   /** How many Reviews marked each Characteristic. Filled by place only, null elsewhere. */
   characteristicCounts?: Maybe<CharacteristicCounts>;
   description: Scalars['String']['output'];
   favoriteCount: Scalars['Int']['output'];
-  /** The Place's Features, in catalogue order. Filled by place only, null elsewhere. */
+  /** The Place's Features, in catalogue order. Filled by place and collection only, null elsewhere. */
   features?: Maybe<Feature[]>;
   googleId?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
@@ -535,14 +570,17 @@ export interface PlaceProperties {
   isFavorite: Scalars['Boolean']['output'];
   name: Scalars['String']['output'];
   neighborhood?: Maybe<Scalars['String']['output']>;
+  /** Weekly. Filled by place and collection only, null elsewhere. */
   openingHours?: Maybe<OpeningHour[]>;
-  /** The Characteristics the caller marked in their own Review. Filled by filteredPlaces and neighborhoodShortlists only, null elsewhere. */
+  /** The Ortsteil the Place's coordinates are in, null outside the seven. Filled by place only, null elsewhere. */
+  ortsteil?: Maybe<Ortsteil>;
+  /** The Characteristics the caller marked in their own Review. Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere. */
   ownCharacteristics?: Maybe<Characteristic[]>;
-  /** The caller's own Rating (User or Guest). Filled by filteredPlaces and neighborhoodShortlists only, null elsewhere. */
+  /** The caller's own Rating (User or Guest). Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere. */
   ownRating?: Maybe<Scalars['Int']['output']>;
   phone?: Maybe<Scalars['String']['output']>;
   ratingCount: Scalars['Int']['output'];
-  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by filteredPlaces and neighborhoodShortlists only, empty elsewhere. */
+  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by filteredPlaces, neighborhoodShortlists and collection only, empty elsewhere. */
   shortlistIds: ShortlistId[];
   website?: Maybe<Scalars['String']['output']>;
 }
@@ -653,6 +691,16 @@ export interface Query {
   articles: Article[];
   availableAdditionalInfoTags: AdditionalInfoTagsResponse;
   availableNeighborhoods: AvailableNeighborhoodsResponse;
+  /**
+   * One Collection by its Ortsteil's id and its theme, a ShortlistId. An unknown
+   * one of either is a BAD_USER_INPUT error.
+   */
+  collection: Collection;
+  /**
+   * How many Places each Collection has: every Ortsteil with every theme, those
+   * without Places too. May be a few minutes old.
+   */
+  collections: CollectionSummary[];
   currentUser?: Maybe<User>;
   favoritePlaces: FavoritePlace[];
   /** Every Feature, by group, in display order. */
@@ -685,6 +733,12 @@ export interface QueryarticlesArgs {
   filters?: InputMaybe<ArticleFiltersInput>;
   pagination?: InputMaybe<PaginationArg>;
   sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+}
+
+
+export interface QuerycollectionArgs {
+  ortsteil: Scalars['ID']['input'];
+  theme: Scalars['ID']['input'];
 }
 
 
@@ -1071,7 +1125,7 @@ export type PlaceQueryVariables = Exact<{
 }>;
 
 
-export interface PlaceQuery { __typename?: 'Query', place: { __typename?: 'Place', id: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, images?: string[] | null, instagram: string, averageRating?: number | null, isFavorite: boolean, neighborhood?: string | null, ratingCount: number, googleId?: string | null, additionalInfo?: any | null, phone?: string | null, website?: string | null, openingHours?: Array<{ __typename?: 'OpeningHour', day: string, hours: string }> | null, features?: Array<{ __typename?: 'Feature', id: string, label: string }> | null, characteristicCounts?: { __typename?: 'CharacteristicCounts', deliciousFilterCoffee: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, pleasantAtmosphere: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, friendlyStaff: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, freeWifi: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, yummyEats: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, affordablePrices: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, petFriendly: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, outdoorSeating: { __typename?: 'CharacteristicData', pressed: boolean, count: number } } | null } } }
+export interface PlaceQuery { __typename?: 'Query', place: { __typename?: 'Place', id: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, images?: string[] | null, instagram: string, averageRating?: number | null, isFavorite: boolean, neighborhood?: string | null, ratingCount: number, googleId?: string | null, businessStatus?: BusinessStatus | null, additionalInfo?: any | null, phone?: string | null, website?: string | null, openingHours?: Array<{ __typename?: 'OpeningHour', day: string, hours: string }> | null, features?: Array<{ __typename?: 'Feature', id: string, label: string }> | null, characteristicCounts?: { __typename?: 'CharacteristicCounts', deliciousFilterCoffee: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, pleasantAtmosphere: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, friendlyStaff: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, freeWifi: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, yummyEats: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, affordablePrices: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, petFriendly: { __typename?: 'CharacteristicData', pressed: boolean, count: number }, outdoorSeating: { __typename?: 'CharacteristicData', pressed: boolean, count: number } } | null } } }
 
 export type FilteredPlacesQueryVariables = Exact<{
   neighborhood?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
@@ -2354,6 +2408,7 @@ export const PlaceDocument = gql`
       neighborhood
       ratingCount
       googleId
+      businessStatus
       openingHours {
         day
         hours

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
+import { sortPlaces } from 'shared/lib/sortPlaces';
 import { TOP_RATED_ANCHOR, TOP_RATED_MIN_RATING } from '../../../constants';
-import { sortPlaces } from '../../../lib/sortPlaces';
 import { showNeighborhoodOnMap } from '../../../model/showNeighborhoodOnMap';
 import { type NeighborhoodPlace } from '../../../types';
 import { Shelf } from '../../Shelf';

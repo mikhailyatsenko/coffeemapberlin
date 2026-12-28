@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Why
 
@@ -31,14 +31,14 @@ Helmet deduplicates: the deepest `<Helmet>` wins. The app relies on that. React 
 
 ## Acceptance
 
-- [ ] No import of `react-helmet` remains in `src/`; `react-helmet` and `@types/react-helmet` are removed from `package.json` and the lockfile.
-- [ ] `App.tsx` renders no head tags.
-- [ ] `MainPage`, `LoginPage`, `ConfirmEmailPage` and `ResetPasswordPage` render the default title; `MainPage` also renders the default description.
+- [x] No import of `react-helmet` remains in `src/`; `react-helmet` and `@types/react-helmet` are removed from `package.json` and the lockfile.
+- [x] `App.tsx` renders no head tags.
+- [x] `MainPage`, `LoginPage`, `ConfirmEmailPage` and `ResetPasswordPage` render the default title; `MainPage` also renders the default description.
 - [ ] `main.tsx` removes the static `<title>` and `<meta name="description">` from `index.html`'s `<head>` before `createRoot(...).render`; `index.html` itself keeps them.
-- [ ] Conditional tags keep their conditions: `JournalArticlePage`'s SEO fields, `NotFoundPage`'s and `SuggestionReviewPage`'s `robots` and `prerender-status-code` metas.
-- [ ] A test renders a page (for example `NeighborhoodPage` with a loaded neighborhood) and asserts `document.title`, plus that `document.head` has exactly one `<title>`.
-- [ ] Checked in a browser on `/`, a neighborhood page, a Place page, a Journal article and a 404: the tab title is right, and `<head>` has exactly one `<title>` and at most one `description`, including after client-side navigation between them.
-- [ ] `npm run lint:ts`, `npm test` and `npm run build` pass.
+- [x] Conditional tags keep their conditions: `JournalArticlePage`'s SEO fields, `NotFoundPage`'s and `SuggestionReviewPage`'s `robots` and `prerender-status-code` metas.
+- [x] A test renders a page (for example `NeighborhoodPage` with a loaded neighborhood) and asserts `document.title`, plus that `document.head` has exactly one `<title>`.
+- [x] Checked in a browser on `/`, a neighborhood page, a Place page, a Journal article and a 404: the tab title is right, and `<head>` has exactly one `<title>` and at most one `description`, including after client-side navigation between them.
+- [x] `npm run lint:ts`, `npm test` and `npm run build` pass.
 
 ## Out of scope
 
@@ -48,3 +48,5 @@ Helmet deduplicates: the deepest `<Helmet>` wins. The app relies on that. React 
 ## Comments
 
 **2026-12-28.** Taken into [Collections, ticket 02](../../collections/issues/02-native-head-tags.md), which changes one decision: `main.tsx` no longer removes the static tags before the first render. Do it there, not from this file alone.
+
+**2026-12-28.** Done in Collections ticket 02. The open box is the decision it replaced: the tags from the HTML stay until the page renders its own.

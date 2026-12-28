@@ -44,6 +44,23 @@
       margin: 0;
     }
 
+    .closedMark {
+      display: block;
+      margin-top: 8px;
+      font-size: 18px;
+      font-weight: var(--font-weight-medium);
+      color: var(--accent-primary-active);
+    }
+
+    .neighborhoodLink {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      text-align: center;
+      text-decoration: underline;
+      color: var(--text-primary);
+    }
+
     .description {
       text-align: center;
       text-wrap: balance;

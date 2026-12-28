@@ -9,8 +9,7 @@ type Status = 'loading' | 'error' | 'notFound' | 'loaded';
  * is `notFound` when there is no Neighborhood in the URL or it has no Places at all.
  * Shortlists that fail to load are left out rather than failing the page.
  */
-export const useNeighborhoodPlaces = (slug: string | undefined) => {
-  const neighborhood = slug ? decodeURIComponent(slug) : undefined;
+export const useNeighborhoodPlaces = (neighborhood: string | undefined) => {
   const topRatedQuery = useFilteredPlacesQuery({
     variables: { neighborhood, minRating: TOP_RATED_MIN_RATING },
     fetchPolicy: 'cache-and-network',
@@ -42,7 +41,8 @@ export const useNeighborhoodPlaces = (slug: string | undefined) => {
 
   return {
     status: getStatus(),
-    displayNeighborhood: all?.places[0]?.properties.neighborhood ?? (slug ? normalizeNeighborhoodName(slug) : ''),
+    displayNeighborhood:
+      all?.places[0]?.properties.neighborhood ?? (neighborhood ? normalizeNeighborhoodName(neighborhood) : ''),
     topRated: topRated?.places ?? [],
     shortlists: shortlists?.filter((shortlist) => shortlist.total >= SHORTLIST_MIN_PLACES) ?? [],
     all: all?.places ?? [],

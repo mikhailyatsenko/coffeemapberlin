@@ -1,7 +1,8 @@
 import clsx from 'clsx';
 import { useEffect } from 'react';
-import { Helmet } from 'react-helmet';
 import { useParams } from 'react-router-dom';
+import { buildNeighborhoodTags, getNeighborhoodTitle } from 'shared/lib/pageTags';
+import { PageHead, PendingPageHead } from 'shared/ui/PageHead';
 import { AllPlaces } from '../components/AllPlaces';
 import { NeighborhoodHeader, NeighborhoodSummary, NeighborhoodSummarySkeleton } from '../components/NeighborhoodHeader';
 import { SectionSwitcher, SectionSwitcherSkeleton } from '../components/SectionSwitcher';
@@ -39,9 +40,11 @@ export const NeighborhoodPage = ({ notFound }: NeighborhoodPageProps) => {
 
   return (
     <main className={clsx(cls.NeighborhoodPage, (hasSwitcher || isLoading) && cls.withSwitcher, 'container')}>
-      <Helmet>
-        <title>{`Best Coffee Places in ${displayNeighborhood} | Berlin Coffee Map`}</title>
-      </Helmet>
+      {status === 'loaded' ? (
+        <PageHead tags={buildNeighborhoodTags({ neighborhood: displayNeighborhood, places: all })} />
+      ) : (
+        <PendingPageHead title={getNeighborhoodTitle(displayNeighborhood)} />
+      )}
       <NeighborhoodHeader neighborhood={displayNeighborhood}>
         {isLoading && <NeighborhoodSummarySkeleton />}
         {status === 'loaded' && (

@@ -39,15 +39,17 @@ The backend is built with Express and Mongoose for MongoDB integration.
 
 
 ### HTML for search engines
-On Vercel `/place/:id` is answered by the function `api/place.ts`: it takes the `index.html` of the same build and adds the Place's own tags and content ([ADR 0003](docs/adr/0003-crawler-html-from-a-vercel-function.md)). `npm run dev` and `npm run preview` don't run it. To see the built site through the function, with the backend running locally:
+On Vercel every address that isn't a file is answered by the function `api/page.ts`: it takes the `index.html` of the same build and adds the page's own tags and content, or answers 404 ([ADR 0003](docs/adr/0003-crawler-html-from-a-vercel-function.md)). The exceptions are the main page and the app pages (sign-in, password reset and so on). Their addresses can carry tokens, so `vercel.json` lists them and serves the static `index.html`, as it does for any address with `?token=`: add a new one there and to `PLAIN_PAGES` in `api/_lib/pages.ts`. A new public page goes to `PAGES` in the same file, or it will answer 404. `/sitemap.xml` is a function too, `api/sitemap.ts`: it lists the open Places, the Neighborhoods with 8 or more of them, the Articles and the main simple pages, so there is no file to update; a new simple page worth finding goes to `SIMPLE_PAGES` there. `npm run dev` and `npm run preview` don't run the functions. To see the built site through them, with the backend running locally:
 
 ```bash
 npm run build                 # with VITE_ENV=development in .env, so that React asks the local API too
 npm run preview:functions     # http://localhost:4173, the API is VITE_API_URL from .env
 curl -i http://localhost:4173/place/<id>
+curl -i http://localhost:4173/neighborhood/mitte
+curl -i http://localhost:4173/sitemap.xml
 ```
 
-`PLACE_API_URL=https://api.3welle.com/coffee npm run preview:functions` points the function at another API. The CDN cache and the other rules of `vercel.json` exist only on Vercel.
+`HTML_API_URL=https://api.3welle.com/coffee npm run preview:functions` points the functions at another API. The Journal always comes from the public Strapi. The CDN cache and the other rules of `vercel.json` exist only on Vercel.
 
 Files in `api/` and what they import from `src/` are built without Vite: use relative imports with a `.js` extension, not the path aliases. A file in `api/` becomes a function unless its name or folder starts with `_`.
 
