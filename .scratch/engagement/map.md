@@ -4,12 +4,12 @@ Label: wayfinder:map
 
 ## Destination
 
-A ranked list of 3–5 features that grow contribution (Ratings, Reviews, Characteristics, photos) first and return visits second, for locals, tourists and coffee enthusiasts alike, at today's ~30–40 visitors a day. Each feature comes with a rationale and a rough cost. Picking which one to build is the user's call after the map is done.
+A ranked list of 3–5 features that grow contribution (Ratings, Reviews, Characteristics, photos) first and return visits second, for locals, tourists and coffee enthusiasts alike, at today's traffic (see Notes). Each feature comes with a rationale and a rough cost. Picking which one to build is the user's call after the map is done.
 
 ## Notes
 
 - Domain: `CONTEXT.md`; backend in `../coffemap-server` (see `CLAUDE.md`).
-- Traffic is ~30–40 people/day, almost all from search, landing mostly on Place and Neighborhood pages. Ratings and Favorites run at about 1–2 per month each (~0.1–0.2% of visits).
+- Traffic is ~7 users a day in Analytics (196 users, 220 sessions, 29 Nov – 26 Dec 2026). About 2 sessions a day come from search and hold most of the engaged visits; the rest is mostly Direct with 16% engagement, probably largely bots. Ratings and Favorites run at about 1–2 per month each. Corrected on 2026-12-28: this map was decided on an estimate of ~30–40 people a day, almost all from search, which Analytics doesn't confirm for any period checked since June 2026.
 - So: features must live on Place/Neighborhood pages and work for one visitor alone. Anything that needs critical mass (feeds, leaderboards, badges, comments) will look empty. Shareability and search value are a tiebreaker, not a goal.
 - Constraints: no new paid APIs, no manual moderation (except approving Place suggestions), each feature buildable by one person in 1–2 weeks, frontend + backend. MailerSend is already wired up (admin emails from the contact form).
 - Candidates in play: a "which Place suits you" quiz, Visits ("been there", progress per Neighborhood), one-tap micro-contributions on the Place page, "best in Neighborhood by Characteristic" lists.

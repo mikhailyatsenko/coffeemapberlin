@@ -4,7 +4,7 @@ Grilling session, 2026-12-28. Terms: `CONTEXT.md` (Collection, Ortsteil, Shortli
 
 ## Goal
 
-More people from search; today ~30–40 visitors a day.
+More people from search. Today: 59 Google clicks in 28 days (29 Nov – 26 Dec 2026), about 2 a day; Analytics counts ~7 users a day in all, probably many of them bots. Corrected on 2026-12-28: the decisions below were made on an estimate of ~30–40 visitors a day.
 
 ## Facts checked
 
