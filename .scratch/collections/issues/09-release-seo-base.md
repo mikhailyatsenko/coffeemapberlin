@@ -10,10 +10,14 @@
 
 The owner agrees to the push and works in Search Console; an agent can do the rest. This is the first time React and the function run together against the production API, so check at once. To undo it, promote the previous deployment in Vercel.
 
-- [ ] Stage 1 (`feat/seo-base`) is merged to `main` and deployed with the owner's consent
-- [ ] `curl` of a Place, a Neighborhood, an Article, a simple page, a closed Place, an unknown address and the sitemap gives the right status and tags
+- [x] Stage 1 (`feat/seo-base`) is merged to `main` and deployed with the owner's consent
+- [x] `curl` of a Place, a Neighborhood, an Article, a simple page, a closed Place, an unknown address and the sitemap gives the right status and tags
 - [ ] In a browser: the title doesn't flicker, navigation keeps one title, sign-in and password reset work, the second visit comes from the cache
 - [ ] Rich Results Test passes on a Place, a Neighborhood and an Article
 - [ ] LCP and CLS of a Place page are no worse than before the deploy
 - [ ] The owner has submitted the sitemap in Search Console
 - [ ] After a week: no rise in errors of the function, and nothing unexpected in Search Console's page report; the result is noted in Comments
+
+## Comments
+
+**2026-12-28.** Deployed as `adea734`. A script checked every page type with `curl` and an agent checked the site in a browser at 1440 and 390 px: one title through navigation, map, Filters, the sign-in window. A Place page on a phone-sized screen, one computer, median of 3 loads: before LCP 924 ms, CLS 0, after LCP 1176 ms, CLS 0. Left for the owner: Rich Results Test, submitting the sitemap, signing in and resetting a password for real, the week of watching.
