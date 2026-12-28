@@ -14,7 +14,7 @@ The first end-to-end path, and the proof of two things nobody has tried yet: tha
 
 Structured data comes in 04, the closed mark in 05. Work on the stage 1 branch, `feat/seo-base`; it reaches `main` only in ticket 09, because a push to `main` deploys.
 
-- [ ] On Preview, `curl` of a Place's address shows its own title, description, canonical and Open Graph tags, `<h1>`, address, Average rating, Features, weekly hours and a link to its Neighborhood
+- [x] On Preview, `curl` of a Place's address shows its own title, description, canonical and Open Graph tags, `<h1>`, address, Average rating, Features, weekly hours and a link to its Neighborhood
 - [ ] The HTML loads the scripts and styles of its own deployment
 - [x] Tags are built by one pure module in `shared/`, imported by the function and usable by React, with no path aliases in what it imports
 - [x] The Place's title is the same as today; its description is built from data only
@@ -47,3 +47,5 @@ Decisions made on the way:
 - `react-helmet` still adds its own description next to the function's, as it did next to the static one, until ticket 02.
 - The week's hours moved to `shared/lib/openingHours`, so that the page and the function list the same days.
 - Local run: `npm run build && npm run preview:functions`, see README. Checked in a browser against the local API: React replaces the content, with one title and one `<h1>`.
+
+**2026-12-28.** Checked on Preview by a script with `curl`.

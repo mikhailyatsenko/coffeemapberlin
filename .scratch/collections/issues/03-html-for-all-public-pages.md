@@ -22,7 +22,7 @@ Work on the stage 1 branch, `feat/seo-base`; it reaches `main` only in ticket 09
 - [x] App pages are an explicit list served as the static `index.html`
 - [x] A Strapi failure behaves like an API failure: plain `index.html`, 200, uncached, never a 404
 - [x] Assets, `robots.txt`, `/details` and the 404 for old ids work as before
-- [ ] Handler tests cover each page type and each kind of 404; checked with `curl` on Preview
+- [x] Handler tests cover each page type and each kind of 404; checked with `curl` on Preview
 
 ## Comments
 
@@ -45,3 +45,5 @@ Decisions made on the way:
 - A missing Place still shows "Something went wrong" in React until ticket 05.
 
 Checked locally: `vercel build` in a copy of the repo (nothing deployed) and the compiled function run in Node; the built site with the function against the local API, with `curl` and in a browser.
+
+**2026-12-28.** Checked on Preview by a script with `curl`.

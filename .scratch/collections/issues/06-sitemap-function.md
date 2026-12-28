@@ -19,7 +19,7 @@ Work on the stage 1 branch, `feat/seo-base`; it reaches `main` only in ticket 09
 - [x] If the API or Strapi fails, the answer is 503, uncached
 - [x] Cached for an hour like the pages
 - [x] The static file is gone and `robots.txt` still points at the address
-- [ ] Handler tests cover 7 and 8 Places, more Articles than one Strapi page, both failures and special characters; checked with `curl` on Preview
+- [x] Handler tests cover 7 and 8 Places, more Articles than one Strapi page, both failures and special characters; checked with `curl` on Preview
 
 ## Comments
 
@@ -39,3 +39,5 @@ Decisions made on the way:
 - The Journal page itself, in React and in the function's HTML, still shows only Strapi's first page of Articles. That is not part of this ticket; there are 3 Articles now.
 
 Checked locally on the built site with the functions, against the local API and the public Strapi: valid XML, Eight is listed and Seven is not, `robots.txt` still points at the address. With the API unreachable the answer is 503, uncached.
+
+**2026-12-28.** Checked on Preview by a script with `curl`.
