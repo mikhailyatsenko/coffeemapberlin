@@ -17,7 +17,7 @@ import { passwordValidationSchema, personalDataValidationSchema } from '../lib/v
 import cls from './AccountSettings.module.scss';
 
 export const AccountSettings = () => {
-  const { user } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
   const [isPendingEmailModalOpen, setIsPendingEmailModalOpen] = useState(false);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
@@ -25,6 +25,11 @@ export const AccountSettings = () => {
     mode: 'onChange',
     resolver: yupResolver(passwordValidationSchema),
     context: { isGoogleUserUserWithoutPassword: user?.isGoogleUserUserWithoutPassword },
+    defaultValues: {
+      oldPassword: '',
+      newPassword: '',
+      repeatPassword: '',
+    },
   });
 
   const personalDataForm = useForm<PersonalDataFormData>({
@@ -38,7 +43,7 @@ export const AccountSettings = () => {
 
   const { reset: resetPasswordValues } = passwordForm;
 
-  const { reset: resetPersonalData, watch: watchPersonalData } = personalDataForm;
+  const { reset: resetPersonalData } = personalDataForm;
 
   const [setNewPassword, { loading: loadingPassword, error: errorSettingPassword }] = useSetNewPasswordMutation();
   const [updatePersonalData, { loading: loadingPersonalData, error: errorUpdatingPersonalData }] =
@@ -51,17 +56,12 @@ export const AccountSettings = () => {
         email: user.email,
       });
     }
-  }, [user, resetPersonalData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed the form once on mount; re-running on user change would wipe unsaved edits
+  }, []);
 
   if (!user) {
     return <p>Please log in to view your profile.</p>;
   }
-
-  const isDisplayNameChanged = watchPersonalData('displayName').trim() !== user?.displayName;
-
-  const isEmailChanged = watchPersonalData('email').trim() !== user?.email;
-
-  const isButtonPersonalFormDisabled = !isDisplayNameChanged && !isEmailChanged;
 
   const onUpdatePersonalDataSubmit: SubmitHandler<PersonalDataFormData> = async (data) => {
     try {
@@ -120,10 +120,11 @@ export const AccountSettings = () => {
         />
       ) : null}
       <PersonalSettingsForm
-        isButtonPersonalFormDisabled={isButtonPersonalFormDisabled}
         onUpdatePersonalDataSubmit={onUpdatePersonalDataSubmit}
         personalDataForm={personalDataForm}
         errorUpdatingPersonalData={errorUpdatingPersonalData}
+        initialDisplayName={user.displayName ?? ''}
+        initialEmail={user.email ?? ''}
       />
       <PasswordSettingsForm
         isGoogleUserUserWithoutPassword={user.isGoogleUserUserWithoutPassword}

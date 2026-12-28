@@ -1,0 +1,47 @@
+.filterSection {
+  margin-bottom: 32px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  @media (max-width: 900px) {
+    margin-bottom: 24px;
+  }
+}
+
+.sectionTitle {
+  font-size: 16px;
+  font-weight: var(--font-weight-medium);
+  margin: 0 0 12px 0;
+  color: var(--text-primary);
+}
+
+.group + .group {
+  margin-top: 16px;
+}
+
+.groupTitle {
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+}
+
+.features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.featureButton {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.2s;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+}

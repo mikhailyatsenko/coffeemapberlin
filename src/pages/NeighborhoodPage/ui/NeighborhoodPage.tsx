@@ -1,87 +1,114 @@
+import clsx from 'clsx';
 import { useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { NeighborhoodPlaceCard } from 'entities/NeighborhoodPlaceCard';
-import { useFilteredPlacesQuery } from 'shared/generated/graphql';
-import { Spinner } from 'shared/ui/Loader';
+import { Helmet } from 'react-helmet';
+import { useParams } from 'react-router-dom';
+import { AllPlaces } from '../components/AllPlaces';
+import { NeighborhoodHeader, NeighborhoodSummary, NeighborhoodSummarySkeleton } from '../components/NeighborhoodHeader';
+import { SectionSwitcher, SectionSwitcherSkeleton } from '../components/SectionSwitcher';
+import { ShortlistBlock, ShortlistBlockSkeleton } from '../components/ShortlistBlock';
+import { TopRatedPlaces, TopRatedPlacesSkeleton } from '../components/TopRatedPlaces';
+import { SWITCHER_MIN_SECTIONS } from '../constants';
+import { useScrollToHash } from '../hooks/useScrollToHash';
+import { switcherSections } from '../lib/switcherSections';
+import { useNeighborhoodAnalytics } from '../model/useNeighborhoodAnalytics';
+import { useNeighborhoodPlaces } from '../model/useNeighborhoodPlaces';
+import { type NeighborhoodPageProps } from '../types';
 import cls from './NeighborhoodPage.module.scss';
 
-export const NeighborhoodPage = () => {
-  const { neighborhood } = useParams<{ neighborhood: string }>();
-  const navigate = useNavigate();
-
-  // Apollo хук нового запроса
-  const { data, loading } = useFilteredPlacesQuery({
-    variables: {
-      neighborhood: neighborhood ? decodeURIComponent(neighborhood) : undefined,
-      minRating: 4.5,
-    },
-    fetchPolicy: 'cache-and-network',
-  });
-
-  const normalizeNeighborhoodName = (name: string) => {
-    if (!name) return '';
-    const decoded = decodeURIComponent(name);
-    return decoded.charAt(0).toUpperCase() + decoded.slice(1).toLowerCase();
-  };
-
-  const displayNeighborhood =
-    data?.filteredPlaces?.places?.[0]?.properties.neighborhood ||
-    (neighborhood ? normalizeNeighborhoodName(neighborhood) : '');
-  const places = data?.filteredPlaces?.places
-    ? [...data.filteredPlaces.places].sort((a, b) => {
-        const ratingA = a.properties.averageRating ?? -Infinity;
-        const ratingB = b.properties.averageRating ?? -Infinity;
-        return ratingB - ratingA;
-      })
-    : [];
-
-  useEffect(() => {
-    if (!loading && data && places.length === 0 && neighborhood) {
-      const timer = setTimeout(() => {
-        navigate('/');
-      }, 2000);
-      return () => {
-        clearTimeout(timer);
-      };
-    }
-    return undefined;
-  }, [loading, data, places.length, neighborhood, navigate]);
+export const NeighborhoodPage = ({ notFound }: NeighborhoodPageProps) => {
+  const { neighborhood: slug } = useParams<{ neighborhood: string }>();
+  const { status, displayNeighborhood, topRated, shortlists, all, total } = useNeighborhoodPlaces(slug);
+  const { trackShortlistView, trackShortlistMapOpen, trackCardOpen, trackNeighborhoodMapOpen, trackNavClick } =
+    useNeighborhoodAnalytics({
+      slug,
+      neighborhood: displayNeighborhood,
+      shortlistsShown: shortlists.length,
+      placesTotal: total,
+      isLoaded: status === 'loaded',
+    });
+  useScrollToHash(status === 'loaded');
+  const sections = switcherSections({ hasTopRated: topRated.length > 0, shortlists, placesTotal: total });
+  const hasSwitcher = status === 'loaded' && sections.length >= SWITCHER_MIN_SECTIONS;
+  const isLoading = status === 'loading';
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [neighborhood]);
+  }, [slug]);
 
-  if (!neighborhood) {
-    return (
-      <main className={`${cls.NeighborhoodPage} container`}>
-        <h1>Neighborhood not specified</h1>
-      </main>
-    );
-  }
+  if (status === 'notFound') return notFound;
 
   return (
-    <main className={`${cls.NeighborhoodPage} container`}>
-      <div className={cls.header}>
-        <h1>Best Coffee Places in {displayNeighborhood}</h1>
-        <p className={cls.subtitle}>
-          Places with a rating of 4.5 or higher ({places.length} {places.length === 1 ? 'place' : 'places'})
-        </p>
-      </div>
-      {loading ? (
-        <div className={cls.loadingState}>
-          <Spinner size="lg" />
-          <p>Loading places...</p>
-        </div>
-      ) : places.length === 0 ? (
+    <main className={clsx(cls.NeighborhoodPage, (hasSwitcher || isLoading) && cls.withSwitcher, 'container')}>
+      <Helmet>
+        <title>{`Best Coffee Places in ${displayNeighborhood} | Berlin Coffee Map`}</title>
+      </Helmet>
+      <NeighborhoodHeader neighborhood={displayNeighborhood}>
+        {isLoading && <NeighborhoodSummarySkeleton />}
+        {status === 'loaded' && (
+          <NeighborhoodSummary
+            neighborhood={displayNeighborhood}
+            numbers={{ placesTotal: total, topRatedTotal: topRated.length }}
+            onMapOpen={trackNeighborhoodMapOpen}
+          />
+        )}
+      </NeighborhoodHeader>
+      {isLoading && (
+        <>
+          <p role="status" className="sr-only">
+            Loading the Places…
+          </p>
+          {/* The page's shape in grey, so nothing jumps when the Places arrive: the usual switcher, Top rated and a Shortlist. */}
+          <div aria-hidden="true">
+            <SectionSwitcherSkeleton />
+            <TopRatedPlacesSkeleton />
+            <ShortlistBlockSkeleton />
+          </div>
+        </>
+      )}
+      {status === 'error' && (
         <div className={cls.emptyState}>
-          <p>No places with a rating of 4.5 or higher found in this neighborhood yet.</p>
+          <p>Couldn’t load the Places. Please try again later.</p>
         </div>
-      ) : (
-        <div className={cls.placesList}>
-          {places.map((place) => (
-            <NeighborhoodPlaceCard key={place.id} place={place} />
+      )}
+      {status === 'loaded' && (
+        <>
+          {hasSwitcher && <SectionSwitcher sections={sections} onNavigate={trackNavClick} />}
+          <TopRatedPlaces
+            places={topRated}
+            neighborhood={displayNeighborhood}
+            onCardOpen={() => {
+              trackCardOpen('top_rated');
+            }}
+            onMapOpen={() => {
+              trackShortlistMapOpen('top_rated', topRated.length);
+            }}
+          />
+          {shortlists.map((shortlist) => (
+            <ShortlistBlock
+              key={`${slug}-${shortlist.id}`}
+              shortlist={shortlist}
+              neighborhood={displayNeighborhood}
+              onView={() => {
+                trackShortlistView(shortlist.id);
+              }}
+              onCardOpen={() => {
+                trackCardOpen(shortlist.id);
+              }}
+              onMapOpen={() => {
+                trackShortlistMapOpen(shortlist.id, shortlist.total);
+              }}
+            />
           ))}
-        </div>
+          <AllPlaces
+            key={slug}
+            neighborhood={displayNeighborhood}
+            places={all}
+            total={total}
+            onCardOpen={() => {
+              trackCardOpen('all');
+            }}
+          />
+        </>
       )}
     </main>
   );

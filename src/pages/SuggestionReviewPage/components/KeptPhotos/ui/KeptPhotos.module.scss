@@ -1,0 +1,33 @@
+.KeptPhotos {
+  width: 100%;
+  padding: 10px 0;
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #a6a6a6;
+}
+
+.note {
+  font-size: 13px;
+  color: #919191;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.error {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #fd5353;
+}
+
+.add {
+  margin-top: 8px;
+}

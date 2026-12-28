@@ -1,2 +1,3 @@
 export { NeighborhoodPlaceCard } from './ui/NeighborhoodPlaceCard';
-export type { NeighborhoodPlaceCardProps } from './types';
+export { NeighborhoodPlaceCardSkeleton } from './ui/NeighborhoodPlaceCardSkeleton';
+export { NeighborhoodPlaceRow } from './ui/NeighborhoodPlaceRow';

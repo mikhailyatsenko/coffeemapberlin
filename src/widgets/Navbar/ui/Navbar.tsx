@@ -1,28 +1,25 @@
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
-import { NavLink, useLocation, useNavigate, generatePath } from 'react-router-dom';
-// eslint-disable-next-line boundaries/element-types
-import { AuthModal } from 'widgets/AuthModal'; // TODO: fix import according to feature-sliced design
+import { NavLink, useNavigate, generatePath } from 'react-router-dom';
+// eslint-disable-next-line boundaries/element-types -- where AuthModal lives is a design question, see .scratch/architecture-debt/issues/01-authmodal-placement.md
+import { AuthModal } from 'widgets/AuthModal';
 import { AuthIndicator } from 'features/AuthIndicator';
 import { NeighborhoodDropdown } from 'features/NeighborhoodDropdown';
-import { SearchPlaces } from 'features/SearchPlaces';
 import { RoutePaths } from 'shared/constants';
 import { Logo } from 'shared/ui/Logo';
 import cls from './Navbar.module.scss';
 export const Navbar = () => {
   const [isBurgerActive, setIsBurgerActive] = useState(false);
-  const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    window.addEventListener('scroll', () => {
+    const handleScroll = () => {
       setIsBurgerActive(false);
-    });
+    };
+    window.addEventListener('scroll', handleScroll);
 
     return () => {
-      window.removeEventListener('scroll', () => {
-        setIsBurgerActive(false);
-      });
+      window.removeEventListener('scroll', handleScroll);
     };
   }, []);
 
@@ -53,7 +50,6 @@ export const Navbar = () => {
       </NavLink>
 
       <div className={cls.buttonsRight}>
-        {location.pathname === '/' && !isBurgerActive && <SearchPlaces />}
         <ul className={`${cls.navMenu} ${isBurgerActive ? `${cls.active}` : ''}`}>
           <li className={cls.navItem}>
             <NavLink
@@ -67,7 +63,29 @@ export const Navbar = () => {
             </NavLink>
           </li>
           <li className={cls.navItem}>
-            <NeighborhoodDropdown onSelect={handleNeighborhoodSelect} />
+            <NeighborhoodDropdown onSelect={handleNeighborhoodSelect} isMobileMenuOpen={isBurgerActive} />
+          </li>
+          <li className={cls.navItem}>
+            <NavLink
+              onClick={() => {
+                setIsBurgerActive(false);
+              }}
+              className={({ isActive }) => (isActive ? `${cls.active} ${cls.navLink}` : '')}
+              to={`/${RoutePaths.suggestPlace}`}
+            >
+              Suggest a Place
+            </NavLink>
+          </li>
+          <li className={cls.navItem}>
+            <NavLink
+              onClick={() => {
+                setIsBurgerActive(false);
+              }}
+              className={({ isActive }) => (isActive ? `${cls.active} ${cls.navLink}` : '')}
+              to={'journal'}
+            >
+              Journal
+            </NavLink>
           </li>
           <li className={cls.navItem}>
             <NavLink
@@ -94,16 +112,19 @@ export const Navbar = () => {
         </ul>
         <AuthIndicator />
         <AuthModal />
-        <div
+        <button
+          type="button"
           onClick={() => {
             setIsBurgerActive((prevState) => !prevState);
           }}
           className={clsx(cls.hamburger, isBurgerActive && cls.active)}
+          aria-expanded={isBurgerActive}
+          aria-label={isBurgerActive ? 'Close menu' : 'Open menu'}
         >
           <span className={cls.bar}></span>
           <span className={cls.bar}></span>
           <span className={cls.bar}></span>
-        </div>
+        </button>
       </div>
     </nav>
   );

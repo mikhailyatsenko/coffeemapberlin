@@ -19,8 +19,9 @@ interface ReviewCardProps {
   rating?: number;
   reviewImages: number;
   isOwnReview?: boolean;
+  /** Whether the viewer proved ownership (signed-in User or stored Guest identity). */
+  canDelete?: boolean;
   handleDeleteReview?: (id: string) => void;
-  setShowRateNow: React.Dispatch<React.SetStateAction<boolean>>;
   createdAt: string;
   onEditReview?: (reviewText: string) => void;
   isGoogleReview: boolean;
@@ -37,8 +38,8 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
   rating,
   reviewImages,
   isOwnReview,
+  canDelete,
   handleDeleteReview,
-  setShowRateNow,
   createdAt,
   onEditReview,
   characteristics,
@@ -51,7 +52,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
     [placeId, reviewId, reviewImages],
   );
   return (
-    reviewText && (
+    (reviewText || reviewImages > 0) && (
       <div className={`${cls.reviewCard} ${isOwnReview ? cls.ownReview : ''}`}>
         {isGoogleReview && <div className={cls.googleReviewInfo}>This review was imported from Google Maps.</div>}
         <div className={cls.userInfo}>
@@ -112,26 +113,27 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
         </div>
         <div className={cls.dateAndButtons}>
           <p className={cls.createdAt}>{formatDistanceToNow(new Date(createdAt), { addSuffix: true })}</p>
-          {isOwnReview && handleDeleteReview && (
+          {isOwnReview && (
             <div className={cls.buttons}>
               <EditIcon
                 onClick={() => {
-                  if (onEditReview) onEditReview(reviewText || '');
-                  else setShowRateNow(true);
+                  onEditReview?.(reviewText || '');
                 }}
                 className={cls.buttonIcon}
                 title="Edit my feedback"
               />
 
-              <DeleteIcon
-                onClick={() => {
-                  const isConfirmed = window.confirm('Deleting review. Continue?');
-                  if (!isConfirmed) return;
-                  handleDeleteReview(reviewId);
-                }}
-                className={cls.buttonIcon}
-                title="Delete my review"
-              />
+              {canDelete && handleDeleteReview && (
+                <DeleteIcon
+                  onClick={() => {
+                    const isConfirmed = window.confirm('Deleting review. Continue?');
+                    if (!isConfirmed) return;
+                    handleDeleteReview(reviewId);
+                  }}
+                  className={cls.buttonIcon}
+                  title="Delete my review"
+                />
+              )}
             </div>
           )}
         </div>

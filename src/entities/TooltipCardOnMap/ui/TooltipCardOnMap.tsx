@@ -1,7 +1,7 @@
 import { type Position } from 'geojson';
 import { NavLink, generatePath } from 'react-router-dom';
 import instagramIcon from 'shared/assets/instagram.svg';
-import routeToIcon from 'shared/assets/route-to.svg';
+// import routeToIcon from 'shared/assets/route-to.svg';
 import { IMAGEKIT_CDN_URL, RoutePaths } from 'shared/constants';
 import { type GetPlacesQuery } from 'shared/generated/graphql';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
@@ -16,12 +16,8 @@ interface TooltipCardOnMapProps {
   coordinates: Position;
 }
 
-export const TooltipCardOnMap = ({ properties, coordinates }: TooltipCardOnMapProps) => {
-  const { averageRating, name, address, instagram, image } = properties;
-
-  const imageSrc = image
-    ? `${IMAGEKIT_CDN_URL}/places-main-img/${properties.id}/main.jpg?tr=if-ar_gt_1,w-320,if-else,h-320,if-end`
-    : 'places-images/default-tooltip-img.jpg';
+export const TooltipCardOnMap = ({ properties }: TooltipCardOnMapProps) => {
+  const { averageRating, name, address, instagram } = properties;
 
   const placePath = generatePath(`/${RoutePaths.placePage}`, { id: properties.id });
 
@@ -35,7 +31,7 @@ export const TooltipCardOnMap = ({ properties, coordinates }: TooltipCardOnMapPr
         <div className={cls.image}>
           <ImgWithLoader
             errorFallbackUrl="/places-images/default-tooltip-img.jpg"
-            src={imageSrc}
+            src={`${IMAGEKIT_CDN_URL}/places-main-img/${properties.id}/main.jpg?tr=if-ar_gt_1,w-320,if-else,h-320,if-end`}
             alt=""
             className={cls.imageContent}
           />
@@ -84,7 +80,7 @@ export const TooltipCardOnMap = ({ properties, coordinates }: TooltipCardOnMapPr
               <img className={cls.icon} src={instagramIcon} alt="" />
             </a>
           )}
-          <a
+          {/* <a
             className={cls.iconWrapper}
             onClick={(e) => {
               e.stopPropagation();
@@ -95,7 +91,7 @@ export const TooltipCardOnMap = ({ properties, coordinates }: TooltipCardOnMapPr
             title="Get directions on Google Maps"
           >
             <img className={cls.icon} src={routeToIcon} alt="" />
-          </a>
+          </a> */}
 
           <AddToFavButton
             theme="circle"

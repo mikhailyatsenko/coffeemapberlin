@@ -1,0 +1,24 @@
+.filterSection {
+  margin-bottom: 32px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  @media (max-width: 900px) {
+    margin-bottom: 24px;
+  }
+}
+
+.sectionTitle {
+  font-size: 16px;
+  font-weight: var(--font-weight-medium);
+  margin: 0 0 12px 0;
+  color: var(--text-primary);
+}
+
+.status {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}

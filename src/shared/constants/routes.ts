@@ -1,7 +1,8 @@
 export enum AppRoutes {
   MAIN = 'main',
   PLACE_DETAILS = 'details',
-  BLOG = 'blog',
+  JOURNAL = 'journal',
+  JOURNAL_ARTICLE = 'journalArticle',
   ABOUT = 'about',
   CONTACTS = 'contacts',
   PROFILE = 'profile',
@@ -14,13 +15,16 @@ export enum AppRoutes {
   DISCLAIMER = 'disclaimer',
   PLACE_PAGE = 'placePage',
   NEIGHBORHOOD = 'neighborhood',
+  SUGGEST_PLACE = 'suggestPlace',
+  SUGGESTION_REVIEW = 'suggestionReview',
 }
 
 export const RoutePaths: Record<AppRoutes, string> = {
   [AppRoutes.MAIN]: '/',
   [AppRoutes.PLACE_DETAILS]: '/details',
   [AppRoutes.PLACE_PAGE]: 'place/:id',
-  [AppRoutes.BLOG]: 'blog',
+  [AppRoutes.JOURNAL]: 'journal',
+  [AppRoutes.JOURNAL_ARTICLE]: 'journal/:slug',
   [AppRoutes.ABOUT]: 'about',
   [AppRoutes.CONTACTS]: 'contacts',
   [AppRoutes.MY_REVIEWS]: 'my-reviews',
@@ -32,4 +36,6 @@ export const RoutePaths: Record<AppRoutes, string> = {
   [AppRoutes.PRIVACY]: 'privacy-policy',
   [AppRoutes.DISCLAIMER]: 'disclaimer',
   [AppRoutes.NEIGHBORHOOD]: 'neighborhood/:neighborhood',
+  [AppRoutes.SUGGEST_PLACE]: 'suggest',
+  [AppRoutes.SUGGESTION_REVIEW]: 'suggestions/:id/review',
 };

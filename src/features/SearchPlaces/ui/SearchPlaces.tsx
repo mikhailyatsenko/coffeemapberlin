@@ -1,84 +1,79 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { generatePath, useNavigate } from 'react-router-dom';
-import { RatingFilter } from 'entities/RatingFilter';
-import { SearchPlacesInput } from 'entities/SearchPlacesInput';
-import { SearchResultsTab } from 'entities/SearchResultsTab';
-import { RoutePaths } from 'shared/constants';
-import { setFilteredPlaces, usePlacesStore } from 'shared/stores/places';
+import { memo, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { setSearchQuery, useFiltersStore } from 'shared/stores/filters';
+import { useKeyboardInset } from '../lib/useKeyboardInset';
 import cls from './SearchPlaces.module.scss';
 
-export const SearchPlaces = () => {
-  const [minRating, setMinRating] = useState(0);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [isActive, setIsActive] = useState<boolean>(false);
-  const SearchPlacesRef = useRef<HTMLInputElement>(null);
-  const filteredPlaces = usePlacesStore((state) => state.filteredPlaces);
+interface SearchPlacesProps {
+  resultsCount: number;
+  /** Rendered to the right of the input, e.g. the filters button */
+  addon?: ReactNode;
+}
 
-  const navigate = useNavigate();
+const SearchPlacesComponent = ({ resultsCount, addon }: SearchPlacesProps) => {
+  const searchQuery = useFiltersStore((state) => state.searchQuery);
+  const isSearching = searchQuery.trim().length > 0;
+  const [isFocused, setIsFocused] = useState(false);
 
-  useEffect(() => {
-    if (isActive) {
-      setFilteredPlaces({ searchTerm: searchTerm.trim().toLowerCase(), minRating });
-    } else {
-      setFilteredPlaces(null);
+  // Keep the results list visible above the mobile keyboard while typing
+  useKeyboardInset(isFocused);
+
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      setSearchQuery('');
     }
-  }, [searchTerm, minRating, isActive]);
-
-  useEffect(() => {
-    if (isActive) {
-      SearchPlacesRef.current?.focus();
-    }
-
-    const handleEscKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsActive(false);
-        setSearchTerm('');
-      }
-    };
-
-    const handleClickOutside = (event: MouseEvent) => {
-      if (SearchPlacesRef.current && !SearchPlacesRef.current.contains(event.target as Node)) {
-        setIsActive(false);
-        setSearchTerm('');
-      }
-    };
-
-    document.addEventListener('keydown', handleEscKey);
-    document.addEventListener('mouseup', handleClickOutside);
-    return () => {
-      document.removeEventListener('keydown', handleEscKey);
-      document.removeEventListener('mouseup', handleClickOutside);
-    };
-  }, [isActive, setSearchTerm]);
-
-  const onResultSelectHandler = useCallback(
-    (placeId: string) => {
-      setIsActive(false);
-      setSearchTerm('');
-      const path = generatePath(`/${RoutePaths.placePage}`, { id: placeId });
-      navigate({ pathname: path });
-    },
-    [navigate],
-  );
+  };
 
   return (
-    <div
-      onClick={() => {
-        setIsActive(true);
-        setSearchTerm('');
-      }}
-      className={`${cls.SearchPlaces} ${isActive ? cls.smallScreensSearch : ''}`}
-      ref={SearchPlacesRef}
-    >
-      <SearchPlacesInput searchValue={searchTerm} setValueHandler={setSearchTerm} isActive={isActive} />
-      {isActive && (
-        <div className={cls.filter}>
-          <RatingFilter filterRating={minRating} setFilterRating={setMinRating} />
-        </div>
-      )}
-      {isActive && filteredPlaces && filteredPlaces.length > 0 && (
-        <SearchResultsTab filteredPlaces={filteredPlaces} onSelect={onResultSelectHandler} />
-      )}
+    <div className={cls.searchPlaces} role="search">
+      <div className={cls.field}>
+        <svg className={cls.searchIcon} viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-4-4" />
+        </svg>
+        <input
+          className={cls.input}
+          type="search"
+          value={searchQuery}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+          onFocus={() => {
+            setIsFocused(true);
+          }}
+          onBlur={() => {
+            setIsFocused(false);
+          }}
+          placeholder="Search coffee shops by name"
+          aria-label="Search coffee shops by name"
+          autoComplete="off"
+          enterKeyHint="search"
+        />
+        {isSearching && (
+          <span className={cls.resultsCount} aria-live="polite">
+            {resultsCount} found
+          </span>
+        )}
+        {searchQuery && (
+          <button
+            className={cls.clearButton}
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+            }}
+            aria-label="Clear search"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        )}
+      </div>
+      {addon}
     </div>
   );
 };
+
+export const SearchPlaces = memo(SearchPlacesComponent);

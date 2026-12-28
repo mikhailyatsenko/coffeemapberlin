@@ -1,16 +1,13 @@
-import { useCallback, useMemo, Suspense, useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useCallback, useMemo, Suspense } from 'react';
+import { FloatingButtons } from 'widgets/FloatingButtons';
 import { MainMapLazy } from 'widgets/Map';
 import { PlacesList } from 'widgets/PlacesList';
-import { ShowFavoritePlaces } from 'features/ShowFavoritePlaces';
-import {
-  type GetOnlyGeoPlacesQuery,
-  useGetOnlyGeoPlacesQuery,
-  useGetPlacesQuery,
-  useGetPlacesLazyQuery,
-} from 'shared/generated/graphql';
-import { useEmailConfirmation } from 'shared/hooks/useEmailConfirmation';
+import { EmptyFilterResults, FilterPanel } from 'features/FilterPanel';
+import { FloatingFilterButton } from 'features/FloatingFilterButton';
+import { EmptySearchResults, SearchPlaces, filterPlacesByName } from 'features/SearchPlaces';
+import { useGetPlacesQuery, useFilteredPlacesLazyQuery } from 'shared/generated/graphql';
 import { useAuthStore } from 'shared/stores/auth';
+import { toFilteredPlacesVariables, useFiltersStore } from 'shared/stores/filters';
 import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
 
 import {
@@ -24,23 +21,32 @@ import {
   type Place,
 } from 'shared/stores/places';
 import { Loader } from 'shared/ui/Loader';
+import { ErrorLoadingPlaces } from '../components/ErrorLoadingPlaces/ui/ErrorLoadingPlaces';
+import { useApplyFiltersOnArrival } from '../hooks/useApplyFiltersOnArrival';
 
 export const MainPage = () => {
-  const location = useLocation();
   const places = usePlacesStore((state) => state.places);
   const filteredPlaces = usePlacesStore((state) => state.filteredPlaces);
   const showFavorites = usePlacesStore((state) => state.showFavorites);
   const hasInitialBatchLoaded = usePlacesStore((state) => state.hasInitialBatchLoaded);
   const hasMoreBatchLoaded = usePlacesStore((state) => state.hasMoreBatchLoaded);
-  const { user } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
   const guestFavIds = useGuestFavoritesStore((s) => s.ids);
 
-  const [onlyCoordinates, setOnlyCoordinates] = useState<GetOnlyGeoPlacesQuery['places']['places']>();
+  // Use separate selectors to avoid creating new objects on each render
+  const minRating = useFiltersStore((state) => state.minRating);
+  const neighborhood = useFiltersStore((state) => state.neighborhood);
+  const selectedFeatureIds = useFiltersStore((state) => state.selectedFeatureIds);
+  const searchQuery = useFiltersStore((state) => state.searchQuery);
 
-  // Handle email confirmation from location state
-  const token = location.state?.token as string | null | undefined;
-  const email = location.state?.email as string | null | undefined;
-  useEmailConfirmation(email, token);
+  // Check if filters are active
+  const hasActiveFilters = useMemo(
+    () => minRating > 0 || neighborhood.length > 0 || selectedFeatureIds.length > 0,
+    [minRating, neighborhood, selectedFeatureIds],
+  );
+  // Counts kinds of Filters, not selected values, so the badge stays short however many Features are chosen
+  const activeFilterCount =
+    (minRating > 0 ? 1 : 0) + (neighborhood.length > 0 ? 1 : 0) + (selectedFeatureIds.length > 0 ? 1 : 0);
 
   // Indicate loading only for initial data loading. More data is loading in the background.
   const appendUniquePlaces = useCallback((incomingPlaces?: Place[] | null, isInitial?: boolean) => {
@@ -65,7 +71,7 @@ export const MainPage = () => {
     });
   }, []);
 
-  const { loading: initialLoading } = useGetPlacesQuery({
+  const { loading: initialLoading, error: initialError } = useGetPlacesQuery({
     skip: hasInitialBatchLoaded,
     variables: { limit: PAGE_SIZE, offset: INITIAL_OFFSET },
     onCompleted: (data) => {
@@ -74,29 +80,46 @@ export const MainPage = () => {
     },
   });
 
-  const [getPlaces, { data }] = useGetPlacesLazyQuery({ variables: { offset: PAGE_SIZE } });
-
-  useEffect(() => {
-    if (hasInitialBatchLoaded && !hasMoreBatchLoaded) {
-      getPlaces();
+  const { error: moreBatchError } = useGetPlacesQuery({
+    skip: hasMoreBatchLoaded,
+    variables: { offset: PAGE_SIZE },
+    onCompleted: (data) => {
+      appendUniquePlaces(data?.places.places);
       setMoreBatchLoaded(true);
-    }
-  }, [getPlaces, hasInitialBatchLoaded, hasMoreBatchLoaded]);
+    },
+  });
 
-  useEffect(() => {
-    if (hasMoreBatchLoaded && data?.places.places) {
-      appendUniquePlaces(data.places.places);
-      setOnlyCoordinates([]);
+  // Show error if initial query fails
+  const hasError = initialError || moreBatchError;
+
+  // Filtered places query - using lazy query to control when it executes
+  const [fetchFilteredPlaces, { loading: filteredLoading }] = useFilteredPlacesLazyQuery({
+    onCompleted: (data) => {
+      // Always set filteredPlaces, even if empty array, to distinguish from "no filters applied"
+      usePlacesStore.setState({ filteredPlaces: data?.filteredPlaces.places || [] });
+    },
+  });
+
+  const handleApplyFilters = useCallback(() => {
+    if (hasActiveFilters) {
+      fetchFilteredPlaces({ variables: toFilteredPlacesVariables({ minRating, neighborhood, selectedFeatureIds }) });
+    } else {
+      // Clear filtered places if no active filters
+      usePlacesStore.setState({ filteredPlaces: null });
     }
-  }, [appendUniquePlaces, data?.places.places, hasMoreBatchLoaded]);
-  // useGetPlacesQuery({
-  //   skip: hasMoreBatchLoaded,
-  //   variables: { offset: PAGE_SIZE },
-  //   onCompleted: (data) => {
-  //     appendUniquePlaces(data?.places.places);
-  //     setMoreBatchLoaded(true);
-  //   },
-  // });
+  }, [hasActiveFilters, minRating, neighborhood, selectedFeatureIds, fetchFilteredPlaces]);
+
+  const applyFiltersOnArrival = useCallback(() => {
+    // Results of the Filters from an earlier visit would show until the current ones load.
+    usePlacesStore.setState({ filteredPlaces: null });
+    handleApplyFilters();
+  }, [handleApplyFilters]);
+  useApplyFiltersOnArrival(applyFiltersOnArrival);
+
+  const handleResetFilters = useCallback(() => {
+    // Clear filtered places when filters are reset
+    usePlacesStore.setState({ filteredPlaces: null });
+  }, []);
 
   const favoritePlaces = useMemo(() => {
     return places.filter((place) => place.properties.isFavorite);
@@ -113,46 +136,63 @@ export const MainPage = () => {
       }
       setShowFavorites(false);
     }
-    return filteredPlaces?.length ? filteredPlaces : places;
-  }, [showFavorites, filteredPlaces, places, user, favoritePlaces, guestFavIds]);
+    // If filters are active and filteredPlaces is an empty array, return empty array
+    // If filters are active and filteredPlaces has items, return filteredPlaces
+    // If no filters are active (filteredPlaces is null), return all places
+    if (hasActiveFilters && filteredPlaces !== null) {
+      return filteredPlaces || [];
+    }
+    return places;
+  }, [showFavorites, filteredPlaces, places, user, favoritePlaces, guestFavIds, hasActiveFilters]);
+
+  const searchedPlaces = useMemo(
+    () => filterPlacesByName(placesToDisplay, searchQuery),
+    [placesToDisplay, searchQuery],
+  );
+
+  // Check if we should show empty results message
+  const showEmptyResults = hasActiveFilters && filteredPlaces !== null && filteredPlaces.length === 0;
+  const showEmptySearchResults = !showEmptyResults && places.length > 0 && searchedPlaces.length === 0;
 
   const placesGeo = {
     type: 'FeatureCollection' as const,
-    features: placesToDisplay ?? [],
+    features: showEmptyResults ? [] : searchedPlaces,
   };
 
-  useGetOnlyGeoPlacesQuery({
-    skip: hasMoreBatchLoaded,
-    variables: { offset: PAGE_SIZE },
-    onCompleted: (data) => {
-      if (data?.places.places) {
-        console.log(data.places.places);
-        setOnlyCoordinates(data?.places?.places);
-        // const withGeo = createPlacesGeo(data.places.places);
-        // setOnlyGeoPlaces(withGeo);
-      }
-      // setMoreBatchLoaded(true);
-    },
-  });
+  // Like the old dot, the count shows only once the Filters' results have loaded
+  const filterButton = !showFavorites && (
+    <FloatingFilterButton activeFilterCount={filteredPlaces !== null ? activeFilterCount : 0} inline />
+  );
+
+  if (hasError) {
+    return <ErrorLoadingPlaces error={initialError || moreBatchError} />;
+  }
 
   return (
     <>
       <main>
-        {initialLoading && <Loader />}
-        <PlacesList places={placesToDisplay} />
-
+        {(initialLoading || filteredLoading) && <Loader />}
+        <SearchPlaces resultsCount={searchedPlaces.length} addon={filterButton} />
+        {showEmptyResults ? (
+          <EmptyFilterResults onResetFilters={handleResetFilters} />
+        ) : (
+          <>
+            {showEmptySearchResults && <EmptySearchResults query={searchQuery} />}
+            <PlacesList places={searchedPlaces} />
+          </>
+        )}
         <Suspense fallback={null}>
-          <MainMapLazy
-            placesGeo={{
-              ...placesGeo,
-              features: [...placesGeo.features, ...(onlyCoordinates?.length ? onlyCoordinates : [])],
-            }}
-          />
+          <MainMapLazy placesGeo={placesGeo} />
         </Suspense>
       </main>
-      <ShowFavoritePlaces
+      <FloatingButtons
         showFavorites={showFavorites}
         favoritesQuantity={favoritePlaces.length || (!user ? guestFavIds.length : 0)}
+      />
+      <FilterPanel
+        hasActiveFilters={hasActiveFilters}
+        onApplyFilters={handleApplyFilters}
+        onResetFilters={handleResetFilters}
       />
     </>
   );

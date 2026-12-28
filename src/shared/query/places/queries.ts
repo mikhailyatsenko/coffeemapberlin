@@ -18,49 +18,7 @@ export const GET_PLACES = gql`
           image
           instagram
           averageRating
-          isFavorite
-          neighborhood
-          googleId
-        }
-      }
-      total
-    }
-  }
-`;
-
-export const GET_ONLY_GEO_PLACES = gql`
-  query GetOnlyGeoPlaces($limit: Int, $offset: Int) {
-    places(limit: $limit, offset: $offset) {
-      places {
-        id
-        type
-        properties {
-          id
-          name
-        }
-        geometry {
-          type
-          coordinates
-        }
-      }
-    }
-  }
-`;
-
-export const GET_PLACES_ONLY_WITH_PROPERTIES = gql`
-  query GetPlacesOnlyWithProperties($limit: Int, $offset: Int) {
-    places(limit: $limit, offset: $offset) {
-      places {
-        id
-        type
-        properties {
-          id
-          name
-          description
-          address
-          image
-          instagram
-          averageRating
+          ratingCount
           isFavorite
           neighborhood
           googleId
@@ -112,6 +70,10 @@ export const GET_PLACE = gql`
           hours
         }
         additionalInfo
+        features {
+          id
+          label
+        }
         phone
         website
         characteristicCounts {
@@ -154,8 +116,8 @@ export const GET_PLACE = gql`
 `;
 
 export const GET_FILTERED_PLACES = gql`
-  query FilteredPlaces($neighborhood: String, $minRating: Float) {
-    filteredPlaces(neighborhood: $neighborhood, minRating: $minRating) {
+  query FilteredPlaces($neighborhood: [String], $minRating: Float, $featureIds: [ID!]) {
+    filteredPlaces(neighborhood: $neighborhood, minRating: $minRating, featureIds: $featureIds) {
       places {
         id
         type
@@ -174,10 +136,91 @@ export const GET_FILTERED_PLACES = gql`
           ratingCount
           favoriteCount
           isFavorite
+          ownRating
           googleId
           neighborhood
+          shortlistIds
         }
       }
+      total
+    }
+  }
+`;
+
+export const GET_AVAILABLE_NEIGHBORHOODS = gql`
+  query AvailableNeighborhoods {
+    availableNeighborhoods {
+      neighborhoods
+      total
+    }
+  }
+`;
+
+export const GET_FEATURE_GROUPS = gql`
+  query FeatureGroups {
+    featureGroups {
+      id
+      label
+      features {
+        id
+        label
+      }
+    }
+  }
+`;
+
+export const GET_NEIGHBORHOOD_SHORTLISTS = gql`
+  query NeighborhoodShortlists($neighborhood: String!) {
+    neighborhoodShortlists(neighborhood: $neighborhood) {
+      id
+      featureIds
+      places {
+        id
+        type
+        geometry {
+          type
+          coordinates
+        }
+        properties {
+          id
+          name
+          description
+          address
+          image
+          instagram
+          averageRating
+          ratingCount
+          favoriteCount
+          isFavorite
+          ownRating
+          googleId
+          neighborhood
+          shortlistIds
+        }
+      }
+      total
+    }
+  }
+`;
+
+// Every Place's name, for matching a name against the map
+export const PLACE_NAMES = gql`
+  query PlaceNames {
+    places {
+      places {
+        id
+        properties {
+          id
+          name
+        }
+      }
+    }
+  }
+`;
+
+export const GET_FILTERED_PLACES_COUNT = gql`
+  query FilteredPlacesCount($neighborhood: [String], $minRating: Float, $featureIds: [ID!]) {
+    filteredPlaces(neighborhood: $neighborhood, minRating: $minRating, featureIds: $featureIds) {
       total
     }
   }

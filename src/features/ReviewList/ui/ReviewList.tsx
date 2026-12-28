@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { useDeleteReview } from 'shared/api';
+import { useHasProvenIdentity } from 'shared/hooks';
 import { ReviewCard } from 'shared/ui/ReviewCard';
 import { sortReviews } from '../lib/sortReviews';
 import { type ReviewListProps } from '../types';
@@ -10,28 +11,24 @@ const ReviewListComponent = ({
   placeId,
   isCompactView,
   setCompactView,
-  setShowRateNow = () => {},
-  showRateNow = false,
   onEditReview,
+  onWriteReview,
 }: ReviewListProps) => {
   const { handleDeleteReview } = useDeleteReview(placeId);
-
-  if (showRateNow) return null;
+  const canDelete = useHasProvenIdentity();
 
   if (reviews.length === 0)
     return (
       <div className={cls.noReviews}>
         <p>There are no reviews yet.</p>
-        <p>
-          Be first to{' '}
-          <span
-            onClick={() => {
-              setShowRateNow(true);
-            }}
-          >
-            write one
-          </span>
-        </p>
+        {onWriteReview && (
+          <p>
+            Be first to{' '}
+            <button type="button" className={cls.writeOne} onClick={onWriteReview}>
+              write one
+            </button>
+          </p>
+        )}
       </div>
     );
 
@@ -61,8 +58,8 @@ const ReviewListComponent = ({
             reviewText={review.text ?? undefined}
             userName={review.userName}
             isOwnReview={review.isOwnReview}
+            canDelete={canDelete}
             userAvatar={review.userAvatar ?? undefined}
-            setShowRateNow={setShowRateNow}
             handleDeleteReview={handleDeleteReview}
             createdAt={review.createdAt}
             reviewImages={review.reviewImages}
@@ -79,6 +76,6 @@ export const ReviewList = memo(
   ReviewListComponent,
   (prevProps, nextProps) =>
     prevProps.reviews === nextProps.reviews &&
-    prevProps.showRateNow === nextProps.showRateNow &&
+    prevProps.onWriteReview === nextProps.onWriteReview &&
     prevProps.isCompactView === nextProps.isCompactView,
 );
