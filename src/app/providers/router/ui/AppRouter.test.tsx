@@ -372,6 +372,40 @@ describe('head tags of an Article', () => {
   });
 });
 
+describe('an address with nothing behind it shows the Not found page', () => {
+  const NOT_FOUND_HEAD = {
+    ...DEFAULT_HEAD,
+    titles: ['404 — Page not found | Berlin Coffee Map'],
+    robots: ['noindex, nofollow'],
+  };
+
+  it('for a missing Article', async () => {
+    answers = { 'GetArticle nope': { data: { articles: [] } } };
+    open('/journal/nope');
+
+    await screen.findByRole('heading', { level: 1, name: 'Page not found' });
+
+    expect(head()).toEqual(NOT_FOUND_HEAD);
+  });
+
+  it.each([
+    ['without Places', '/neighborhood/atlantis', 'atlantis'],
+    ['with a percent sign in its name', '/neighborhood/100%25', '100%'],
+  ])('for a Neighborhood %s', async (_, path, slug) => {
+    answers = {
+      [`FilteredPlaces ${slug}`]: {
+        data: { filteredPlaces: { __typename: 'FilteredPlacesResult', places: [], total: 0 } },
+      },
+      [`NeighborhoodShortlists ${slug}`]: { data: { neighborhoodShortlists: [] } },
+    };
+    open(path);
+
+    await screen.findByRole('heading', { level: 1, name: 'Page not found' });
+
+    expect(head()).toEqual(NOT_FOUND_HEAD);
+  });
+});
+
 describe('head tags of the other pages', () => {
   it.each([
     ['/', 'Berlin Coffee Map', 'https://3welle.com'],

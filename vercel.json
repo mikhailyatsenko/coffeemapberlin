@@ -25,11 +25,26 @@
       ],
       "destination": "/api/redirect-details"
     },
-    { "source": "/place/:id{/}?", "destination": "/api/place?id=:id" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/login{/}?", "destination": "/index.html" },
+    { "source": "/confirm-email{/}?", "destination": "/index.html" },
+    { "source": "/reset-password{/}?", "destination": "/index.html" },
+    { "source": "/profile{/}?", "destination": "/index.html" },
+    { "source": "/my-reviews{/}?", "destination": "/index.html" },
+    { "source": "/suggestions/:id/review{/}?", "destination": "/index.html" },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "query",
+          "key": "token"
+        }
+      ],
+      "destination": "/index.html"
+    },
+    { "source": "/(.*)", "destination": "/api/page?path=/$1" }
   ],
   "functions": {
-    "api/place.ts": { "includeFiles": "dist/index.html" }
+    "api/page.ts": { "includeFiles": "dist/index.html" }
   },
   "headers": [
     {

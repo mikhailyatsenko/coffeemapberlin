@@ -1,5 +1,7 @@
-// Serves the built site with /place/:id answered by the function, as on Vercel. See README.md.
-import { existsSync } from 'node:fs';
+// Serves the built site with the public pages and unknown addresses answered by the function, as on Vercel.
+// See README.md.
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import dotenv from 'dotenv';
 import { createServer, preview } from 'vite';
 
@@ -10,7 +12,7 @@ if (!existsSync('dist/index.html')) {
   process.exit(1);
 }
 
-process.env.PLACE_API_URL ??= process.env.VITE_API_URL;
+process.env.HTML_API_URL ??= process.env.VITE_API_URL;
 
 // Compiles the function on the fly. Without vite.config.ts there are no path aliases, as on Vercel.
 const functions = await createServer({
@@ -20,20 +22,31 @@ const functions = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 
+/** The app pages, which vercel.json sends to the static index.html. */
+const appPages = JSON.parse(readFileSync('vercel.json', 'utf8'))
+  .rewrites.filter(({ destination, has }) => destination === '/index.html' && !has)
+  .map(({ source }) => new RegExp(`^${source.replace('{/}?', '/?').replace(/:\w+/g, '[^/]+')}$`));
+
+const isStatic = ({ pathname, searchParams }) =>
+  searchParams.has('token') ||
+  pathname === '/' ||
+  appPages.some((page) => page.test(pathname)) ||
+  statSync(join('dist', pathname), { throwIfNoEntry: false })?.isFile();
+
 const site = await preview({
   preview: { port: 4173, strictPort: true },
   plugins: [
     {
-      name: 'place-function',
+      name: 'page-function',
       configurePreviewServer({ middlewares }) {
         middlewares.use((req, res, next) => {
           const url = new URL(req.url, 'http://localhost:4173');
-          if (!/^\/place\/[^/]+\/?$/.test(url.pathname)) {
+          if (isStatic(url)) {
             next();
             return;
           }
           functions
-            .ssrLoadModule('/api/place.ts')
+            .ssrLoadModule('/api/page.ts')
             .then(async (module) => await module.default.fetch(new Request(url, { headers: req.headers })))
             .then(async (response) => {
               res.writeHead(response.status, Object.fromEntries(response.headers));
@@ -47,4 +60,4 @@ const site = await preview({
 });
 
 site.printUrls();
-console.log(`  The function asks ${process.env.PLACE_API_URL ?? 'the production API'}`);
+console.log(`  The function asks ${process.env.HTML_API_URL ?? 'the production API'}`);

@@ -40,7 +40,7 @@ export const routeConfig: Partial<Record<AppRoutes, AppRouteConfig>> = {
   },
   [AppRoutes.JOURNAL_ARTICLE]: {
     path: RoutePaths.journalArticle,
-    element: <JournalArticlePage />,
+    element: <JournalArticlePage notFound={<NotFoundPage />} />,
   },
   [AppRoutes.CONTACTS]: {
     path: RoutePaths.contacts,
