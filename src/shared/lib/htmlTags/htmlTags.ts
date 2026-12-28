@@ -3,7 +3,9 @@
 const MARK = 'data-from-html';
 
 /** Every tag of `PageTags`, as the function and index.html write them. */
-const PAGE_TAGS = 'title, meta[name="description"], meta[name="robots"], link[rel="canonical"], meta[property^="og:"]';
+const PAGE_TAGS =
+  'title, meta[name="description"], meta[name="robots"], link[rel="canonical"], meta[property^="og:"], ' +
+  'script[type="application/ld+json"]';
 
 /** Marks the tags as the ones of `pathname`. Call it before React renders anything. */
 export const markHtmlTags = (pathname: string) => {

@@ -1,6 +1,6 @@
 import type { PlaceProperties } from '../../generated/graphql.js';
 
-interface RatedPlace {
+export interface RatedPlace {
   properties: Pick<PlaceProperties, 'name' | 'averageRating' | 'ratingCount'>;
 }
 

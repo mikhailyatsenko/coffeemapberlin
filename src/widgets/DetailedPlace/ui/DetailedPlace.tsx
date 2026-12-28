@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useRef, useState, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RateBlock, type RateBlockHandle, RateButton } from 'features/RateNow';
 import { SendReportInaccuracyForm } from 'features/SendReportInaccuracyForm';
-import { IMAGEKIT_CDN_URL, ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
+import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
 import { usePlaceQuery } from 'shared/generated/graphql';
 import { type Characteristic } from 'shared/generated/graphql';
 import { buildPlaceTags } from 'shared/lib/pageTags';
@@ -13,7 +13,6 @@ import { characteristicsMap } from 'shared/ui/CharacteristicCountsIcon';
 import { Modal } from 'shared/ui/Modal';
 import { PageHead, PendingPageHead } from 'shared/ui/PageHead';
 import { usePlaceReviews } from '../api/usePlaceReviews';
-import { CoffeeShopSchema } from '../components/CoffeeShopSchema';
 import { ErrorPlace } from '../components/ErrorPlace';
 import { Header } from '../components/Header';
 import { NewDetailedPlaceCardSkeleton } from '../components/NewDetailedPlaceCardSkeleton';
@@ -200,7 +199,13 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
   const characteristicCounts = rawCharacteristicCounts ?? ZERO_CHARACTERISTIC_COUNTS;
   return (
     <div className={cls.page}>
-      <PageHead tags={buildPlaceTags({ ...placeData.place.properties, id: placeData.place.id })} />
+      <PageHead
+        tags={buildPlaceTags({
+          ...placeData.place.properties,
+          id: placeData.place.id,
+          coordinates: placeData.place.geometry.coordinates,
+        })}
+      />
       <Header
         name={name}
         description={description}
@@ -290,15 +295,6 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
           <span>Back to map</span>
         </a>
       </div>
-
-      <CoffeeShopSchema
-        address={address}
-        averageRating={averageRating || 0}
-        reviewCount={ratingCount}
-        name={name}
-        phone={phone}
-        image={images?.length ? `${IMAGEKIT_CDN_URL}/${images[0]}` : undefined}
-      />
 
       {showReportInaccuracyModal && placeId && (
         <Modal

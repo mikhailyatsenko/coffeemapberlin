@@ -1,3 +1,5 @@
+import type { StructuredData } from './structuredData.js';
+
 /** Everything a page puts in the document head, for the HTML function and React alike. */
 export interface PageTags {
   title: string;
@@ -7,4 +9,6 @@ export interface PageTags {
   robots?: string;
   /** Full address of the picture in share previews. */
   image?: string;
+  /** What the page tells search engines about itself, each piece in a script of its own. */
+  structuredData?: StructuredData[];
 }

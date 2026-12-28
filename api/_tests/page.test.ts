@@ -22,6 +22,8 @@ const properties = {
   averageRating: 4.6,
   ratingCount: 12,
   neighborhood: 'Tempelhof-Schöneberg',
+  phone: '+49 30 12345678',
+  website: 'https://kaffeekirsche.test/',
   openingHours: EVERY_DAY.map((day) => ({ day, hours: day === 'Saturday' ? '9 AM to 6 PM' : '8 AM to 5 PM' })),
   features: [
     { id: 'wifi', label: 'Wi-Fi' },
@@ -31,13 +33,16 @@ const properties = {
   ],
 };
 
+/** Longitude first, as in GeoJSON. */
+const GEOMETRY = { coordinates: [13.42, 52.5] };
+
 const fetchMock = vi.fn<typeof fetch>();
 
 const apiAnswers = (body: unknown, status = 200) => {
   fetchMock.mockImplementation(async () => Response.json(body, { status }));
 };
 const apiHasPlace = (overrides: Partial<Record<keyof typeof properties, unknown>> = {}) => {
-  apiAnswers({ data: { place: { id: PLACE_ID, properties: { ...properties, ...overrides } } } });
+  apiAnswers({ data: { place: { id: PLACE_ID, geometry: GEOMETRY, properties: { ...properties, ...overrides } } } });
 };
 const apiHasNeighborhood = (places: Array<{ id: string; properties: Record<string, unknown> }>) => {
   apiAnswers({ data: { filteredPlaces: { total: places.length, places } } });
@@ -79,6 +84,22 @@ const expectNotFoundPage = ({ response, html }: Awaited<ReturnType<typeof open>>
   expect(response.headers.get('vercel-cdn-cache-control')).toBe('max-age=300');
   expect(response.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
 };
+
+/** What the HTML's JSON-LD scripts say, by type. Fails when a type comes twice or a script can't be parsed. */
+const structuredDataOf = (html: string): Record<string, Record<string, unknown>> => {
+  const scripts = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)];
+  const pieces = scripts.map(([, json]) => JSON.parse(json) as Record<string, unknown>);
+  const types = pieces.map((piece) => piece['@type'] as string);
+  expect(types).toEqual([...new Set(types)]);
+  return Object.fromEntries(pieces.map((piece, index) => [types[index], piece]));
+};
+
+const breadcrumbs = (...steps: Array<[name: string, item: string]>) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: steps.map(([name, item], index) => ({ '@type': 'ListItem', position: index + 1, name, item })),
+});
+const HOME: [string, string] = ['Berlin Coffee Map', 'https://3welle.com'];
 
 const count = (html: string, part: string | RegExp) => html.split(part).length - 1;
 
@@ -242,6 +263,116 @@ describe('a Place that exists', () => {
   });
 });
 
+describe("a Place's structured data", () => {
+  const openPlace = async (overrides?: Parameters<typeof apiHasPlace>[0]) => {
+    apiHasPlace(overrides);
+    const { html } = await open();
+    return { html, data: structuredDataOf(html) };
+  };
+
+  it('says what a search engine needs to know, without a rating', async () => {
+    const { html, data } = await openPlace({
+      openingHours: [
+        { day: 'Monday', hours: '9 AM to 12 PM, 1 to 6 PM' },
+        { day: 'Tuesday', hours: 'Closed' },
+        { day: 'Wednesday', hours: 'By appointment' },
+      ],
+    });
+
+    expect(data.CafeOrCoffeeShop).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'CafeOrCoffeeShop',
+      '@id': `https://3welle.com/place/${PLACE_ID}`,
+      name: 'Kaffee Kirsche',
+      url: `https://3welle.com/place/${PLACE_ID}`,
+      image: 'https://ik.imagekit.io/bdga8gpws/places-main-img/6b2d/main.jpg',
+      telephone: '+49 30 12345678',
+      sameAs: 'https://kaffeekirsche.test/',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'Adalbertstraße 23',
+        postalCode: '10997',
+        addressLocality: 'Berlin',
+        addressCountry: 'DE',
+      },
+      geo: { '@type': 'GeoCoordinates', latitude: 52.5, longitude: 13.42 },
+      openingHoursSpecification: [
+        { '@type': 'OpeningHoursSpecification', dayOfWeek: 'Monday', opens: '09:00', closes: '12:00' },
+        { '@type': 'OpeningHoursSpecification', dayOfWeek: 'Monday', opens: '13:00', closes: '18:00' },
+        // Google's way to say "closed all day".
+        { '@type': 'OpeningHoursSpecification', dayOfWeek: 'Tuesday', opens: '00:00', closes: '00:00' },
+      ],
+    });
+    expect(html).not.toContain('aggregateRating');
+  });
+
+  it('leaves out what the Place lacks', async () => {
+    const { data } = await openPlace({ address: '', images: [], phone: null, website: '', openingHours: [] });
+
+    expect(Object.keys(data.CafeOrCoffeeShop)).toEqual(['@context', '@type', '@id', 'name', 'url', 'geo']);
+  });
+
+  it('leaves the hours out when no day can be read', async () => {
+    const { data } = await openPlace({ openingHours: [{ day: 'Monday', hours: 'Ask us' }] });
+
+    expect(data.CafeOrCoffeeShop).not.toHaveProperty('openingHoursSpecification');
+  });
+
+  it('leaves out a website that is no web address', async () => {
+    const { data } = await openPlace({ website: 'javascript:alert(1)' });
+
+    expect(data.CafeOrCoffeeShop).not.toHaveProperty('sameAs');
+  });
+
+  it.each([
+    [
+      'c/o St. Agnes, Alexandrinenstraße 118-121, 10969',
+      {
+        streetAddress: 'c/o St. Agnes, Alexandrinenstraße 118-121',
+        postalCode: '10969',
+        addressLocality: 'Berlin',
+      },
+    ],
+    [
+      'Waldstraße 10, 15366 Hoppegarten, Germany',
+      { streetAddress: 'Waldstraße 10', postalCode: '15366', addressLocality: 'Hoppegarten' },
+    ],
+    ['Teststr. 1, Berlin', { streetAddress: 'Teststr. 1, Berlin' }],
+  ])('reads the address "%s"', async (address, expected) => {
+    const { data } = await openPlace({ address });
+
+    expect(data.CafeOrCoffeeShop.address).toEqual({ '@type': 'PostalAddress', ...expected, addressCountry: 'DE' });
+  });
+
+  it('has breadcrumbs through the Neighborhood', async () => {
+    const { data } = await openPlace();
+
+    expect(data.BreadcrumbList).toEqual(
+      breadcrumbs(
+        HOME,
+        ['Tempelhof-Schöneberg', 'https://3welle.com/neighborhood/tempelhof-sch%C3%B6neberg'],
+        ['Kaffee Kirsche', `https://3welle.com/place/${PLACE_ID}`],
+      ),
+    );
+  });
+
+  it('has breadcrumbs without that step when the Place has no Neighborhood', async () => {
+    const { data } = await openPlace({ neighborhood: null });
+
+    expect(data.BreadcrumbList).toEqual(breadcrumbs(HOME, ['Kaffee Kirsche', `https://3welle.com/place/${PLACE_ID}`]));
+  });
+
+  it('keeps a name that would end the script as it is, harmless', async () => {
+    const name = `"Q" & <b>'s $& $' </script><script>alert(1)</script><!--`;
+
+    const { html, data } = await openPlace({ name });
+
+    expect(data.CafeOrCoffeeShop.name).toBe(name);
+    expect(count(html, '</script>')).toBe(count(SOURCE_HTML, '</script>') + 2);
+    expect(html).not.toContain('<script>alert');
+  });
+});
+
 describe('a Place that does not exist', () => {
   it.each([
     ['an unknown id', 'NOT_FOUND', `/place/${PLACE_ID}`],
@@ -283,7 +414,7 @@ describe('no answer about the Place', () => {
       'the API answers with only a part of the Place',
       () => {
         apiAnswers({
-          data: { place: { id: PLACE_ID, properties: { ...properties, openingHours: null } } },
+          data: { place: { id: PLACE_ID, geometry: GEOMETRY, properties: { ...properties, openingHours: null } } },
           errors: [{ message: 'Failed', extensions: { code: 'INTERNAL_SERVER_ERROR' } }],
         });
       },
@@ -359,6 +490,38 @@ describe('a Neighborhood', () => {
     ]);
   });
 
+  it('lists every Place in its structured data in the same order, after its breadcrumbs', async () => {
+    apiHasNeighborhood([
+      neighborhoodPlace('b', 'Good', 4.2, 9),
+      neighborhoodPlace('c', 'Best </script><script>alert(1)</script>', 4.9, 3),
+    ]);
+
+    const { html } = await open('/neighborhood/TEMPELHOF-sch%C3%B6neberg');
+
+    expect(structuredDataOf(html)).toEqual({
+      BreadcrumbList: breadcrumbs(HOME, [
+        'Tempelhof-Schöneberg',
+        'https://3welle.com/neighborhood/tempelhof-sch%C3%B6neberg',
+      ]),
+      ItemList: {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: 'Best Coffee Places in Tempelhof-Schöneberg',
+        numberOfItems: 2,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Best </script><script>alert(1)</script>',
+            url: 'https://3welle.com/place/c',
+          },
+          { '@type': 'ListItem', position: 2, name: 'Good', url: 'https://3welle.com/place/b' },
+        ],
+      },
+    });
+    expect(html).not.toContain('<script>alert');
+  });
+
   it.each(['/neighborhood/Tempelhof-SCH%C3%96NEBERG', '/Neighborhood/tempelhof-sch%C3%B6neberg/?sort=x'])(
     'has one lowercase canonical at %s',
     async (path) => {
@@ -395,6 +558,7 @@ const article = {
     '## Taste\n\nA **bold** [link](https://example.com/a) and <script>alert(1)</script> [bad](javascript:alert(1)).\n\n' +
     '| Bean | Caffeine |\n| --- | --- |\n| Robusta | 2.5% |\n\n![A cup](https://images.test/cup.webp)',
   coverImage: { url: 'https://images.test/cover.webp' },
+  publishedAt: '2026-01-02T10:00:00.000Z',
   seo: null,
 };
 
@@ -440,6 +604,41 @@ describe('an Article', () => {
     expect(html).toContain('<meta name="description" content="Origins and taste.">');
     expect(html).toContain('<link rel="canonical" href="https://elsewhere.test/original">');
     expect(html).toContain('<meta property="og:image" content="https://images.test/seo.webp">');
+  });
+
+  it('describes itself in its structured data, on this site even when its canonical address is elsewhere', async () => {
+    strapiHasArticles([{ ...article, seo: { canonicalURL: 'https://elsewhere.test/original' } }]);
+
+    const { html } = await open('/journal/arabica-robusta');
+
+    const url = 'https://3welle.com/journal/arabica-robusta';
+    expect(structuredDataOf(html)).toEqual({
+      BreadcrumbList: breadcrumbs(HOME, ['Journal', 'https://3welle.com/journal'], ['Arabica & Robusta', url]),
+      Article: {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: 'Arabica & Robusta',
+        description: 'Why one stays in the shadow.',
+        image: 'https://images.test/cover.webp',
+        datePublished: '2026-01-02T10:00:00.000Z',
+        mainEntityOfPage: url,
+        publisher: { '@type': 'Organization', name: 'Berlin Coffee Map', url: 'https://3welle.com' },
+      },
+    });
+  });
+
+  it('leaves out of its structured data what it lacks', async () => {
+    strapiHasArticles([{ ...article, description: '', coverImage: null, publishedAt: null }]);
+
+    const { html } = await open('/journal/arabica-robusta');
+
+    expect(Object.keys(structuredDataOf(html).Article)).toEqual([
+      '@context',
+      '@type',
+      'headline',
+      'mainEntityOfPage',
+      'publisher',
+    ]);
   });
 
   it('answers 404 when there is none', async () => {
@@ -494,6 +693,7 @@ describe('a page that needs no data', () => {
     expect(html).toMatch(/<meta name="description" content="(?!Discover top)[^"]{40,}">/);
     expect(html).toContain(`<link rel="canonical" href="https://3welle.com${path}">`);
     expect(rootOf(html)).toContain(`<h1>${heading}</h1>`);
+    expect(structuredDataOf(html)).toEqual({});
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

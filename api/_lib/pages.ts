@@ -34,7 +34,7 @@ const neighborhoodPage: PageBuilder = async (slug) => {
   const neighborhood = await fetchNeighborhood(slug);
   return (
     neighborhood && {
-      tags: buildNeighborhoodTags({ neighborhood: neighborhood.name, total: neighborhood.places.length }),
+      tags: buildNeighborhoodTags({ neighborhood: neighborhood.name, places: neighborhood.places }),
       content: renderNeighborhoodContent(neighborhood),
     }
   );

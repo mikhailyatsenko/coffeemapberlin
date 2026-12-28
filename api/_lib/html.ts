@@ -1,4 +1,9 @@
-import { getMetaTags, type MetaTag, type PageTags } from '../../src/shared/lib/pageTags/index.js';
+import {
+  getMetaTags,
+  serializeStructuredData,
+  type MetaTag,
+  type PageTags,
+} from '../../src/shared/lib/pageTags/index.js';
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -15,4 +20,7 @@ export const renderHeadTags = (tags: PageTags) =>
     `<title>${escapeHtml(tags.title)}</title>`,
     ...(tags.canonical ? [`<link rel="canonical" href="${escapeHtml(tags.canonical)}">`] : []),
     ...getMetaTags(tags).map((meta) => `<meta ${renderAttributes(meta)}>`),
+    ...(tags.structuredData ?? []).map(
+      (data) => `<script type="application/ld+json">${serializeStructuredData(data)}</script>`,
+    ),
   ].join('\n  ');

@@ -41,7 +41,7 @@ export const NeighborhoodPage = ({ notFound }: NeighborhoodPageProps) => {
   return (
     <main className={clsx(cls.NeighborhoodPage, (hasSwitcher || isLoading) && cls.withSwitcher, 'container')}>
       {status === 'loaded' ? (
-        <PageHead tags={buildNeighborhoodTags({ neighborhood: displayNeighborhood, total })} />
+        <PageHead tags={buildNeighborhoodTags({ neighborhood: displayNeighborhood, places: all })} />
       ) : (
         <PendingPageHead title={getNeighborhoodTitle(displayNeighborhood)} />
       )}

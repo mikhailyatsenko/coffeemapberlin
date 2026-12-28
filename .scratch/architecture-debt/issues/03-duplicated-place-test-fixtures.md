@@ -10,3 +10,5 @@ Status: needs-triage
 - **Why it wasn't fixed in place:** sharing them means a new cross-slice test helper (e.g. under `shared/lib` or a `test/` folder) and a decision on where test utilities live in the FSD layout; that is past the blast radius of ticket 07 (`.scratch/one-tap-contributions/issues/07-rate-block-waits-per-place.md`), which only touches `widgets/DetailedPlace`.
 
 **Update (collections ticket 02):** `src/app/providers/router/ui/AppRouter.test.tsx` holds two more: a Place as the `place` query returns it and one as `filteredPlaces` does.
+
+**Update (collections ticket 04):** the same file now also holds Places as the `places` query returns them, as `MainPage.test.tsx` does.

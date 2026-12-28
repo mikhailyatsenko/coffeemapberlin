@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { strapiClient } from 'shared/config/strapiClient';
 import { markHtmlTags } from 'shared/lib/htmlTags';
 import { setUser } from 'shared/stores/auth';
+import { setSearchQuery } from 'shared/stores/filters';
+import { usePlacesStore } from 'shared/stores/places';
 import { AppRouter } from './AppRouter';
 
 vi.mock('widgets/Map', () => ({ MainMapLazy: () => null }));
@@ -83,7 +85,7 @@ const neighborhoodAnswers = (slug: string, name: string): Record<string, Answer>
   ];
   return {
     [`FilteredPlaces ${slug}`]: {
-      data: { filteredPlaces: { __typename: 'FilteredPlacesResult', places, total: 43 } },
+      data: { filteredPlaces: { __typename: 'FilteredPlacesResult', places, total: places.length } },
     },
     [`NeighborhoodShortlists ${slug}`]: { data: { neighborhoodShortlists: [] } },
   };
@@ -128,6 +130,40 @@ const articleAnswer = (seo: Record<string, unknown> | null): Answer => ({
   },
 });
 
+const mainPageAnswers: Record<string, Answer> = {
+  GetPlaces: {
+    data: {
+      places: {
+        __typename: 'PlacesResult',
+        total: 2,
+        places: [
+          ['a', 'Bonanza'],
+          ['b', 'Five Elephant'],
+        ].map(([id, name]) => ({
+          __typename: 'Place',
+          id,
+          type: 'Feature',
+          geometry: { __typename: 'Geometry', type: 'Point', coordinates: [13.4, 52.5] },
+          properties: {
+            __typename: 'PlaceProperties',
+            id,
+            name,
+            description: '',
+            address: '',
+            image: '',
+            instagram: '',
+            averageRating: 4.6,
+            ratingCount: 12,
+            isFavorite: false,
+            neighborhood: 'Neukölln',
+            googleId: null,
+          },
+        })),
+      },
+    },
+  },
+};
+
 /** The head a page arrives with: the function's tags on a Place's address, else those of index.html. */
 const arriveWith = (path: string, tags: string) => {
   document.head.innerHTML = tags;
@@ -136,7 +172,8 @@ const arriveWith = (path: string, tags: string) => {
 const PLAIN_TAGS = '<title>Berlin Coffee Map</title><meta name="description" content="From index.html">';
 const PLACE_TAGS =
   '<title>From the function</title><meta name="description" content="From the function">' +
-  '<link rel="canonical" href="https://3welle.com/place/a"><meta property="og:title" content="From the function">';
+  '<link rel="canonical" href="https://3welle.com/place/a"><meta property="og:title" content="From the function">' +
+  '<script type="application/ld+json">{"@type":"BreadcrumbList","name":"From the function"}</script>';
 
 let navigate: NavigateFunction;
 const CaptureNavigate = () => {
@@ -176,6 +213,13 @@ const head = () => ({
   robots: all('meta[name="robots"]', 'content'),
 });
 
+/** The page's structured data, wherever it stands, so that a second copy of a piece shows. */
+const structuredData = () =>
+  [...document.querySelectorAll('script[type="application/ld+json"]')].map((script) =>
+    JSON.parse(script.textContent ?? ''),
+  );
+const structuredTypes = () => structuredData().map((piece) => piece['@type']);
+
 const HEAD_OF_PLACE = (id: string, name: string) => ({
   titles: [`${name} | Reviews, Photos, Contacts`],
   descriptions: [`${name} in Neukölln. Average rating 4.6 from 12 ratings. Wi-Fi. Address: Weserstraße 1, 12047.`],
@@ -210,6 +254,8 @@ afterEach(async () => {
   cleanup();
   vi.unstubAllGlobals();
   setUser(null);
+  setSearchQuery('');
+  usePlacesStore.setState({ places: [], hasInitialBatchLoaded: false, hasMoreBatchLoaded: false });
   await strapiClient.clearStore();
   document.head.innerHTML = '';
 });
@@ -237,6 +283,12 @@ describe('head tags of a Place page', () => {
     expect(all('meta[property="og:image"]', 'content')).toEqual([
       'https://ik.imagekit.io/bdga8gpws/places-main-img/main.jpg',
     ]);
+    expect(structuredTypes()).toEqual(['BreadcrumbList', 'CafeOrCoffeeShop']);
+    expect(structuredData()[1]).toMatchObject({
+      name: 'Bonanza',
+      geo: { latitude: 52.5, longitude: 13.4 },
+    });
+    expect(document.documentElement.innerHTML).not.toContain('aggregateRating');
   });
 
   it('keeps the tags that came with the HTML while the Place loads', async () => {
@@ -248,6 +300,7 @@ describe('head tags of a Place page', () => {
     });
 
     expect(head()).toEqual(HEAD_FROM_FUNCTION);
+    expect(structuredData()).toEqual([{ '@type': 'BreadcrumbList', name: 'From the function' }]);
   });
 
   it('keeps them when the request fails', async () => {
@@ -257,6 +310,18 @@ describe('head tags of a Place page', () => {
     await screen.findByRole('heading', { name: 'Something went wrong' });
 
     expect(head()).toEqual(HEAD_FROM_FUNCTION);
+    expect(structuredTypes()).toEqual(['BreadcrumbList']);
+  });
+
+  it("isn't broken by a name that would end a script", async () => {
+    const name = 'Q </script><script>alert(1)</script>';
+    answers = { 'Place a': placeAnswer('a', name) };
+    open('/place/a', PLACE_TAGS);
+
+    await screen.findByRole('heading', { level: 1, name });
+
+    expect(structuredTypes()).toEqual(['BreadcrumbList', 'CafeOrCoffeeShop']);
+    expect(structuredData()[1].name).toBe(name);
   });
 
   it('follows people from Place to Place', async () => {
@@ -266,9 +331,18 @@ describe('head tags of a Place page', () => {
 
     goTo('/place/b');
     expect(head()).toEqual(DEFAULT_HEAD);
+    expect(structuredTypes()).toEqual([]);
     await screen.findByRole('heading', { level: 1, name: 'Five Elephant' });
 
     expect(head()).toEqual(HEAD_OF_PLACE('b', 'Five Elephant'));
+    expect(structuredTypes()).toEqual(['BreadcrumbList', 'CafeOrCoffeeShop']);
+    expect(structuredData()[1].name).toBe('Five Elephant');
+
+    // Loaded already, so its data takes the other's place at once.
+    goTo('/place/a');
+    await screen.findByRole('heading', { level: 1, name: 'Bonanza' });
+    expect(structuredTypes()).toEqual(['BreadcrumbList', 'CafeOrCoffeeShop']);
+    expect(structuredData()[1].name).toBe('Bonanza');
   });
 
   it("doesn't leave one Place's tags on another when neither loads", async () => {
@@ -290,12 +364,12 @@ describe('head tags of a Neighborhood page', () => {
     answers = neighborhoodAnswers('Mitte', 'Mitte');
     open('/neighborhood/Mitte');
 
-    await screen.findByRole('heading', { name: 'All 43 Places in Mitte' });
+    await screen.findByRole('heading', { name: /^All 1 Places? in Mitte$/ });
 
     expect(head()).toEqual({
       titles: ['Best Coffee Places in Mitte | Berlin Coffee Map'],
       descriptions: [
-        '43 coffee places in Mitte, best rated first. See their ratings and addresses, rate the ones you know ' +
+        '1 coffee place in Mitte, best rated first. See their ratings and addresses, rate the ones you know ' +
           'or open them all on the map.',
       ],
       // Lowercase whatever the address.
@@ -406,6 +480,27 @@ describe('an address with nothing behind it shows the Not found page', () => {
   });
 });
 
+it("lists the main page's Places in its structured data, whatever Filters or Search show", async () => {
+  answers = mainPageAnswers;
+  setSearchQuery('Elephant');
+  open('/');
+
+  await waitFor(() => {
+    expect(structuredData()).toEqual([
+      {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: 'Coffee Places in Berlin',
+        numberOfItems: 2,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Bonanza', url: 'https://3welle.com/place/a' },
+          { '@type': 'ListItem', position: 2, name: 'Five Elephant', url: 'https://3welle.com/place/b' },
+        ],
+      },
+    ]);
+  });
+});
+
 describe('head tags of the other pages', () => {
   it.each([
     ['/', 'Berlin Coffee Map', 'https://3welle.com'],
@@ -472,18 +567,20 @@ describe('head tags of the other pages', () => {
 
 it('leaves one set of tags after every move between pages', async () => {
   answers = {
+    ...mainPageAnswers,
     ...neighborhoodAnswers('mitte', 'Mitte'),
     'Place a': placeAnswer('a', 'Bonanza'),
     'GetArticle arabica-vs-robusta': articleAnswer(null),
   };
   open('/');
 
-  for (const [path, title] of [
-    ['/place/a', 'Bonanza | Reviews, Photos, Contacts'],
+  for (const [path, title, ...types] of [
+    ['/place/a', 'Bonanza | Reviews, Photos, Contacts', 'BreadcrumbList', 'CafeOrCoffeeShop'],
     ['/nowhere', '404 — Page not found | Berlin Coffee Map'],
-    ['/neighborhood/mitte', 'Best Coffee Places in Mitte | Berlin Coffee Map'],
-    ['/journal/arabica-vs-robusta', 'Arabica vs Robusta | Journal | Berlin Coffee Map'],
-    ['/', 'Berlin Coffee Map'],
+    ['/neighborhood/mitte', 'Best Coffee Places in Mitte | Berlin Coffee Map', 'BreadcrumbList', 'ItemList'],
+    ['/journal/arabica-vs-robusta', 'Arabica vs Robusta | Journal | Berlin Coffee Map', 'BreadcrumbList', 'Article'],
+    ['/', 'Berlin Coffee Map', 'ItemList'],
+    ['/about', 'About | Berlin Coffee Map'],
   ]) {
     goTo(path);
     const isMissing = path === '/nowhere';
@@ -494,6 +591,7 @@ it('leaves one set of tags after every move between pages', async () => {
         canonicals: isMissing ? [] : [expect.any(String)],
         robots: isMissing ? ['noindex, nofollow'] : [],
       });
+      expect(structuredTypes()).toEqual(types);
     });
   }
 });

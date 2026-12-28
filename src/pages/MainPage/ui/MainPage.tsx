@@ -6,7 +6,7 @@ import { EmptyFilterResults, FilterPanel } from 'features/FilterPanel';
 import { FloatingFilterButton } from 'features/FloatingFilterButton';
 import { EmptySearchResults, SearchPlaces, filterPlacesByName } from 'features/SearchPlaces';
 import { useGetPlacesQuery, useFilteredPlacesLazyQuery } from 'shared/generated/graphql';
-import { SIMPLE_PAGE_TAGS } from 'shared/lib/pageTags';
+import { buildMainTags } from 'shared/lib/pageTags';
 import { useAuthStore } from 'shared/stores/auth';
 import { toFilteredPlacesVariables, useFiltersStore } from 'shared/stores/filters';
 import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
@@ -166,10 +166,13 @@ export const MainPage = () => {
     <FloatingFilterButton activeFilterCount={filteredPlaces !== null ? activeFilterCount : 0} inline />
   );
 
+  // Every Place, not only those that Filters, Search or Favorites leave: search engines read the page as it opens.
+  const pageHead = <PageHead tags={buildMainTags(hasError ? [] : places)} />;
+
   if (hasError) {
     return (
       <>
-        <PageHead tags={SIMPLE_PAGE_TAGS.main} />
+        {pageHead}
         <ErrorLoadingPlaces error={initialError || moreBatchError} />
       </>
     );
@@ -177,7 +180,7 @@ export const MainPage = () => {
 
   return (
     <>
-      <PageHead tags={SIMPLE_PAGE_TAGS.main} />
+      {pageHead}
       <main>
         {(initialLoading || filteredLoading) && <Loader />}
         <SearchPlaces resultsCount={searchedPlaces.length} addon={filterButton} />

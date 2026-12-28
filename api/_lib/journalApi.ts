@@ -19,6 +19,7 @@ const ARTICLE_QUERY = /* GraphQL */ `
       slug
       description
       content
+      publishedAt
       coverImage {
         url
       }

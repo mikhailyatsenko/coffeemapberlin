@@ -1,4 +1,4 @@
-import type { OpeningHour, PlaceProperties } from '../../src/shared/generated/graphql.js';
+import type { Geometry, PlaceProperties } from '../../src/shared/generated/graphql.js';
 import type { PlaceTagsInput } from '../../src/shared/lib/pageTags/index.js';
 import { askApi, GraphqlError } from './graphql.js';
 
@@ -9,6 +9,9 @@ const PLACE_QUERY = /* GraphQL */ `
   query PlaceHtml($placeId: ID!) {
     place(placeId: $placeId) {
       id
+      geometry {
+        coordinates
+      }
       properties {
         name
         description
@@ -17,6 +20,8 @@ const PLACE_QUERY = /* GraphQL */ `
         averageRating
         ratingCount
         neighborhood
+        phone
+        website
         openingHours {
           day
           hours
@@ -29,12 +34,14 @@ const PLACE_QUERY = /* GraphQL */ `
   }
 `;
 
-export interface Place extends PlaceTagsInput, Pick<PlaceProperties, 'description'> {
-  openingHours?: Array<Pick<OpeningHour, 'day' | 'hours'>> | null;
-}
+export interface Place extends PlaceTagsInput, Pick<PlaceProperties, 'description'> {}
 
 interface PlaceAnswer {
-  place?: { id: string; properties?: Omit<Place, 'id'> | null } | null;
+  place?: {
+    id: string;
+    geometry: Pick<Geometry, 'coordinates'>;
+    properties?: Omit<Place, 'id' | 'coordinates'> | null;
+  } | null;
 }
 
 const isMissingPlace = (error: unknown) =>
@@ -45,7 +52,7 @@ export const fetchPlace = async (placeId: string): Promise<Place | null> => {
   try {
     const { place } = await askApi<PlaceAnswer>(PLACE_QUERY, { placeId });
     if (!place?.properties) throw new Error('The API answered without a Place');
-    return { ...place.properties, id: place.id };
+    return { ...place.properties, id: place.id, coordinates: place.geometry.coordinates };
   } catch (error) {
     if (isMissingPlace(error)) return null;
     throw error;
