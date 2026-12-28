@@ -1,6 +1,7 @@
-import { Helmet } from 'react-helmet';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { PRIVATE_PAGE_TAGS } from 'shared/lib/pageTags';
 import { Loader } from 'shared/ui/Loader';
+import { PageHead } from 'shared/ui/PageHead';
 import { RegularButton } from 'shared/ui/RegularButton';
 import { useGoogleIdLookup } from '../api/useGoogleIdLookup';
 import { PublishForm } from '../components/PublishForm';
@@ -59,10 +60,7 @@ export const SuggestionReviewPage = () => {
 
   return (
     <main className={`${cls.SuggestionReviewPage} container`}>
-      <Helmet>
-        <title>Review a Place suggestion | Berlin Coffee Map</title>
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
+      <PageHead tags={PRIVATE_PAGE_TAGS.suggestionReview} />
       <h1 className={cls.title}>Review a Place suggestion</h1>
       {content()}
     </main>

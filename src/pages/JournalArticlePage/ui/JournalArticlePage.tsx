@@ -1,10 +1,11 @@
-import { Helmet } from 'react-helmet';
 import ReactMarkdown from 'react-markdown';
 import { Link, useParams } from 'react-router-dom';
 import remarkGfm from 'remark-gfm';
 import { strapiClient } from 'shared/config/strapiClient';
 import { RoutePaths } from 'shared/constants';
 import { useGetArticleQuery } from 'shared/generated/graphql';
+import { buildArticleTags } from 'shared/lib/pageTags';
+import { PageHead, PendingPageHead } from 'shared/ui/PageHead';
 import { JournalArticleSkeleton } from '../components';
 import cls from './JournalArticlePage.module.scss';
 
@@ -36,18 +37,25 @@ export const JournalArticlePage = () => {
   if (!slug) {
     return (
       <main className={`container`}>
+        <PendingPageHead />
         <p className={cls.state}>Missing article slug.</p>
       </main>
     );
   }
 
   if (isArticleLoading) {
-    return <JournalArticleSkeleton />;
+    return (
+      <>
+        <PendingPageHead />
+        <JournalArticleSkeleton />
+      </>
+    );
   }
 
   if (articleError) {
     return (
       <main className={`container`}>
+        <PendingPageHead />
         <p className={cls.state} role="alert">
           We couldn&apos;t open this journal entry. Please try again later.
         </p>
@@ -58,6 +66,7 @@ export const JournalArticlePage = () => {
   if (!article) {
     return (
       <main className={`container`}>
+        <PendingPageHead />
         <p className={cls.state}>We couldn&apos;t find this article.</p>
       </main>
     );
@@ -68,14 +77,7 @@ export const JournalArticlePage = () => {
 
   return (
     <main className={`container`}>
-      <Helmet>
-        <title>{article.seo?.metaTitle ?? `${article.title} | Journal | Berlin Coffee Map`}</title>
-        {article.seo?.metaDescription && <meta name="description" content={article.seo.metaDescription} />}
-        {article.seo?.canonicalURL && <link rel="canonical" href={article.seo.canonicalURL} />}
-        {article.seo?.metaImage?.url && <meta property="og:image" content={article.seo.metaImage.url} />}
-        {article.seo?.metaTitle && <meta property="og:title" content={article.seo.metaTitle} />}
-        {article.seo?.metaDescription && <meta property="og:description" content={article.seo.metaDescription} />}
-      </Helmet>
+      <PageHead tags={buildArticleTags(article)} />
 
       <Link to={`/${RoutePaths.journal}`} className={cls.breadcrumb}>
         ← Back to Journal

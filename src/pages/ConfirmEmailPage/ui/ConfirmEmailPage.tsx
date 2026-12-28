@@ -1,7 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEmailConfirmation } from 'shared/hooks/useEmailConfirmation';
+import { PRIVATE_PAGE_TAGS } from 'shared/lib/pageTags';
 import { Loader } from 'shared/ui/Loader';
+import { PageHead } from 'shared/ui/PageHead';
 
 export const ConfirmEmailPage = () => {
   const [searchParams] = useSearchParams();
@@ -31,5 +33,10 @@ export const ConfirmEmailPage = () => {
     }
   }, [canNavigate, navigate]);
 
-  return <Loader />;
+  return (
+    <>
+      <PageHead tags={PRIVATE_PAGE_TAGS.confirmEmail} />
+      <Loader />
+    </>
+  );
 };

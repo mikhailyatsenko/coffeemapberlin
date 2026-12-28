@@ -1,16 +1,17 @@
 // import { driver } from 'driver.js';
 import React, { useCallback, useMemo, useRef, useState, memo } from 'react';
-import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
 import { RateBlock, type RateBlockHandle, RateButton } from 'features/RateNow';
 import { SendReportInaccuracyForm } from 'features/SendReportInaccuracyForm';
 import { IMAGEKIT_CDN_URL, ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
 import { usePlaceQuery } from 'shared/generated/graphql';
 import { type Characteristic } from 'shared/generated/graphql';
+import { buildPlaceTags } from 'shared/lib/pageTags';
 import { setCurrentPlacePosition } from 'shared/stores/places';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 import { characteristicsMap } from 'shared/ui/CharacteristicCountsIcon';
 import { Modal } from 'shared/ui/Modal';
+import { PageHead, PendingPageHead } from 'shared/ui/PageHead';
 import { usePlaceReviews } from '../api/usePlaceReviews';
 import { CoffeeShopSchema } from '../components/CoffeeShopSchema';
 import { ErrorPlace } from '../components/ErrorPlace';
@@ -160,10 +161,22 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
   // }, [placeData?.place.id]);
 
   if (placeError) {
-    return <ErrorPlace error={placeError} />;
+    return (
+      <>
+        <PendingPageHead />
+        <ErrorPlace error={placeError} />
+      </>
+    );
   }
 
-  if (isPlaceLoading || !placeData?.place?.properties) return <NewDetailedPlaceCardSkeleton />;
+  if (isPlaceLoading || !placeData?.place?.properties) {
+    return (
+      <>
+        <PendingPageHead />
+        <NewDetailedPlaceCardSkeleton />
+      </>
+    );
+  }
 
   const {
     averageRating,
@@ -187,9 +200,7 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
   const characteristicCounts = rawCharacteristicCounts ?? ZERO_CHARACTERISTIC_COUNTS;
   return (
     <div className={cls.page}>
-      <Helmet>
-        <title>{name ? `${name} | Reviews, Photos, Contacts` : 'Berlin Coffee Map'}</title>
-      </Helmet>
+      <PageHead tags={buildPlaceTags({ ...placeData.place.properties, id: placeData.place.id })} />
       <Header
         name={name}
         description={description}

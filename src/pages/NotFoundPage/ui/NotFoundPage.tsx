@@ -1,16 +1,14 @@
-import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
 import { RoutePaths } from 'shared/constants';
+import { NOT_FOUND_TAGS } from 'shared/lib/pageTags';
+import { PageHead } from 'shared/ui/PageHead';
 import cls from './NotFoundPage.module.scss';
 
 export const NotFoundPage = () => {
   return (
     <section className={`${cls.NotFoundPage} container`} aria-labelledby="not-found-title">
-      <Helmet>
-        <title>404 — Page not found | Berlin Coffee Map</title>
-        <meta name="robots" content="noindex, nofollow" />
-        <meta name="prerender-status-code" content="404" />
-      </Helmet>
+      <PageHead tags={NOT_FOUND_TAGS} />
+      <meta name="prerender-status-code" content="404" />
       <h1 id="not-found-title" className={cls.title}>
         Page not found
       </h1>

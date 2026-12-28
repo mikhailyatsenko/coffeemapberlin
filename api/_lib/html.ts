@@ -1,30 +1,18 @@
-import { SITE_NAME } from '../../src/shared/constants/site.js';
-import type { PageTags } from '../../src/shared/lib/pageTags/index.js';
+import { getMetaTags, type MetaTag, type PageTags } from '../../src/shared/lib/pageTags/index.js';
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 /** Safe both as element text and inside a quoted attribute. */
 export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ENTITIES[char]);
 
-const metaTag = (attribute: 'name' | 'property', key: string, content: string) =>
-  `<meta ${attribute}="${key}" content="${escapeHtml(content)}">`;
+const renderAttributes = (attributes: MetaTag) =>
+  (Object.entries(attributes) as Array<[string, string]>)
+    .map(([name, value]) => `${name}="${escapeHtml(value)}"`)
+    .join(' ');
 
-export const renderHeadTags = ({ title, description, canonical, robots, openGraph }: PageTags) =>
+export const renderHeadTags = (tags: PageTags) =>
   [
-    `<title>${escapeHtml(title)}</title>`,
-    description && metaTag('name', 'description', description),
-    robots && metaTag('name', 'robots', robots),
-    canonical && `<link rel="canonical" href="${escapeHtml(canonical)}">`,
-    ...(openGraph
-      ? [
-          metaTag('property', 'og:type', 'website'),
-          metaTag('property', 'og:site_name', SITE_NAME),
-          metaTag('property', 'og:title', openGraph.title),
-          metaTag('property', 'og:description', openGraph.description),
-          metaTag('property', 'og:url', openGraph.url),
-          openGraph.image && metaTag('property', 'og:image', openGraph.image),
-        ]
-      : []),
-  ]
-    .filter(Boolean)
-    .join('\n  ');
+    `<title>${escapeHtml(tags.title)}</title>`,
+    ...(tags.canonical ? [`<link rel="canonical" href="${escapeHtml(tags.canonical)}">`] : []),
+    ...getMetaTags(tags).map((meta) => `<meta ${renderAttributes(meta)}>`),
+  ].join('\n  ');

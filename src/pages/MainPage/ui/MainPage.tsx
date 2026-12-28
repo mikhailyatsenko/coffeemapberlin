@@ -6,6 +6,7 @@ import { EmptyFilterResults, FilterPanel } from 'features/FilterPanel';
 import { FloatingFilterButton } from 'features/FloatingFilterButton';
 import { EmptySearchResults, SearchPlaces, filterPlacesByName } from 'features/SearchPlaces';
 import { useGetPlacesQuery, useFilteredPlacesLazyQuery } from 'shared/generated/graphql';
+import { SIMPLE_PAGE_TAGS } from 'shared/lib/pageTags';
 import { useAuthStore } from 'shared/stores/auth';
 import { toFilteredPlacesVariables, useFiltersStore } from 'shared/stores/filters';
 import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
@@ -21,6 +22,7 @@ import {
   type Place,
 } from 'shared/stores/places';
 import { Loader } from 'shared/ui/Loader';
+import { PageHead } from 'shared/ui/PageHead';
 import { ErrorLoadingPlaces } from '../components/ErrorLoadingPlaces/ui/ErrorLoadingPlaces';
 import { useApplyFiltersOnArrival } from '../hooks/useApplyFiltersOnArrival';
 
@@ -165,11 +167,17 @@ export const MainPage = () => {
   );
 
   if (hasError) {
-    return <ErrorLoadingPlaces error={initialError || moreBatchError} />;
+    return (
+      <>
+        <PageHead tags={SIMPLE_PAGE_TAGS.main} />
+        <ErrorLoadingPlaces error={initialError || moreBatchError} />
+      </>
+    );
   }
 
   return (
     <>
+      <PageHead tags={SIMPLE_PAGE_TAGS.main} />
       <main>
         {(initialLoading || filteredLoading) && <Loader />}
         <SearchPlaces resultsCount={searchedPlaces.length} addon={filterButton} />

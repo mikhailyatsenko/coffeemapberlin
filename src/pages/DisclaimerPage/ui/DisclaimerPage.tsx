@@ -1,12 +1,11 @@
-import { Helmet } from 'react-helmet';
+import { SIMPLE_PAGE_TAGS } from 'shared/lib/pageTags';
+import { PageHead } from 'shared/ui/PageHead';
 import cls from './DisclaimerPage.module.scss';
 
 export const DisclaimerPage = () => {
   return (
     <section className={`${cls.DisclaimerPage} container`}>
-      <Helmet>
-        <title>Disclaimer | Berlin Coffee Map</title>
-      </Helmet>
+      <PageHead tags={SIMPLE_PAGE_TAGS.disclaimer} />
       <h1 className={cls.title}>Disclaimer</h1>
       <p className={cls.updated}>Last updated: {new Date().toLocaleDateString()}</p>
 

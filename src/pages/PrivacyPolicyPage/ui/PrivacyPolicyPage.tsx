@@ -1,12 +1,11 @@
-import { Helmet } from 'react-helmet';
+import { SIMPLE_PAGE_TAGS } from 'shared/lib/pageTags';
+import { PageHead } from 'shared/ui/PageHead';
 import cls from './PrivacyPolicyPage.module.scss';
 
 export const PrivacyPolicyPage = () => {
   return (
     <section className={`${cls.PrivacyPolicyPage} container`}>
-      <Helmet>
-        <title>Privacy Policy | Berlin Coffee Map</title>
-      </Helmet>
+      <PageHead tags={SIMPLE_PAGE_TAGS.privacy} />
       <h1 className={cls.title}>Privacy Policy</h1>
       <p className={cls.updated}>Last updated: {new Date().toLocaleDateString()}</p>
 

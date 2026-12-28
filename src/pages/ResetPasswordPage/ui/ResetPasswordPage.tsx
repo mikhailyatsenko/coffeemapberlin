@@ -6,9 +6,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as Yup from 'yup';
 import { RoutePaths } from 'shared/constants';
 import { useResetPasswordMutation, useValidatePasswordResetTokenMutation } from 'shared/generated/graphql';
+import { PRIVATE_PAGE_TAGS } from 'shared/lib/pageTags';
 import { clearAuth, useAuthStore } from 'shared/stores/auth';
 import { FormField } from 'shared/ui/FormField';
 import { Loader } from 'shared/ui/Loader';
+import { PageHead } from 'shared/ui/PageHead';
 import { RegularButton } from 'shared/ui/RegularButton';
 import cls from './ResetPasswordPage.module.scss';
 
@@ -27,7 +29,7 @@ const validationSchema = Yup.object().shape({
 export const ResetPasswordPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isValidatingToken, setIsValidatingToken] = useState(false);
   const [isTokenValid, setIsTokenValid] = useState(false);
@@ -112,58 +114,67 @@ export const ResetPasswordPage = () => {
     resetPassword({ variables: { email, token, newPassword: data.newPassword } });
   };
 
-  // Show loading while logging out
-  if (isLoggingOut) {
+  const renderContent = () => {
+    // Show loading while logging out
+    if (isLoggingOut) {
+      return (
+        <div className={cls.container}>
+          <Loader />
+          <p>Logging out current session...</p>
+        </div>
+      );
+    }
+
+    // Show loading while validating token
+    if (isValidatingToken) {
+      return (
+        <div className={cls.container}>
+          <Loader />
+          <p>Validating reset link...</p>
+        </div>
+      );
+    }
+
+    // Show form only if token is valid
+    if (isTokenValid) {
+      return (
+        <div className={cls.container}>
+          <h1>Set a new password</h1>
+          <FormProvider {...form}>
+            <form className={cls.form} onSubmit={handleSubmit(onSubmit)}>
+              <FormField
+                fieldName="newPassword"
+                type="password"
+                labelText="New password"
+                error={errors.newPassword?.message}
+              />
+              <FormField
+                fieldName="confirmPassword"
+                type="password"
+                labelText="Confirm password"
+                error={errors.confirmPassword?.message}
+              />
+              <RegularButton type="submit" disabled={!isValid || loading}>
+                Reset password
+              </RegularButton>
+            </form>
+          </FormProvider>
+        </div>
+      );
+    }
+
+    // Default loading state
     return (
       <div className={cls.container}>
         <Loader />
-        <p>Logging out current session...</p>
       </div>
     );
-  }
+  };
 
-  // Show loading while validating token
-  if (isValidatingToken) {
-    return (
-      <div className={cls.container}>
-        <Loader />
-        <p>Validating reset link...</p>
-      </div>
-    );
-  }
-
-  // Show form only if token is valid
-  if (isTokenValid) {
-    return (
-      <div className={cls.container}>
-        <h1>Set a new password</h1>
-        <FormProvider {...form}>
-          <form className={cls.form} onSubmit={handleSubmit(onSubmit)}>
-            <FormField
-              fieldName="newPassword"
-              type="password"
-              labelText="New password"
-              error={errors.newPassword?.message}
-            />
-            <FormField
-              fieldName="confirmPassword"
-              type="password"
-              labelText="Confirm password"
-              error={errors.confirmPassword?.message}
-            />
-            <RegularButton type="submit" disabled={!isValid || loading}>
-              Reset password
-            </RegularButton>
-          </form>
-        </FormProvider>
-      </div>
-    );
-  }
-
-  // Default loading state
   return (
-    <div className={cls.container}>
-      <Loader />
-    </div>
+    <>
+      <PageHead tags={PRIVATE_PAGE_TAGS.resetPassword} />
+      {renderContent()}
+    </>
   );
 };

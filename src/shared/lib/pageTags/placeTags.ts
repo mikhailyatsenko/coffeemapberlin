@@ -29,21 +29,13 @@ const buildDescription = ({ name, neighborhood, averageRating, ratingCount, feat
     .join(' ');
 
 export const buildPlaceTags = (place: PlaceTagsInput): PageTags => {
-  const title = place.name ? `${place.name} | Reviews, Photos, Contacts` : SITE_NAME;
-  const description = buildDescription(place);
-  const canonical = `${SITE_URL}${getPlacePath(place.id)}`;
   const image = place.images?.[0];
 
   return {
-    title,
-    description,
-    canonical,
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      // Stored paths start with a slash.
-      image: image ? `${IMAGEKIT_CDN_URL}/${image.replace(/^\/+/, '')}` : undefined,
-    },
+    title: place.name ? `${place.name} | Reviews, Photos, Contacts` : SITE_NAME,
+    description: buildDescription(place),
+    canonical: `${SITE_URL}${getPlacePath(place.id)}`,
+    // Stored paths start with a slash.
+    image: image ? `${IMAGEKIT_CDN_URL}/${image.replace(/^\/+/, '')}` : undefined,
   };
 };

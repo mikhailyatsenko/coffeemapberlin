@@ -9,3 +9,5 @@ Status: needs-triage
 **Why past the blast radius:** one `placePath` in `shared/lib` (or next to `RoutePaths` in `shared/constants`) means edits across layers and slices that ticket 05 doesn't touch.
 
 **Update (collections ticket 01):** `getPlacePath` and `getNeighborhoodPath` now exist in `shared/lib/paths`, made for the HTML function. The callers above, and `widgets/Navbar` for the Neighborhood, still build their paths by hand.
+
+**Update (collections ticket 02):** `getArticlePath` is there too, made for the canonical address. `entities/JournalArticle/ui/JournalArticleCard.tsx` still builds the Article's path by hand.
