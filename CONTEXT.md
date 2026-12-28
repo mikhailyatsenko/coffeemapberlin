@@ -12,6 +12,10 @@ _Avoid_: Coffee shop, cafe, spot, location
 The area a Place is in: one of Berlin's twelve Bezirke, plus Dahlwitz-Hoppegarten (a Brandenburg town just outside Berlin with Places on the map), thirteen in total, e.g. Friedrichshain-Kreuzberg.
 _Avoid_: District, area, Kiez, Ortsteil, Bezirk (not all thirteen are one)
 
+**Ortsteil**:
+The officially bounded part of Berlin a Place stands in, e.g. Kreuzberg. Worked out from the Place's coordinates. Smaller than a Neighborhood: Friedrichshain-Kreuzberg holds two. Mitte is the name of both an Ortsteil and a Neighborhood, so say which one is meant.
+_Avoid_: Kiez, locality, Neighborhood (the larger area), district
+
 **Amenity**:
 A factual feature of a Place imported from Google, such as dine-in or wheelchair access. Data, not opinion.
 _Avoid_: Tag, additional info
@@ -104,7 +108,11 @@ _Avoid_: Test, survey, finder, match-maker
 
 **Shortlist**:
 Up to five Places in one Neighborhood that share a set of Amenities, e.g. Dog friendly in Mitte. Built from Amenities, not opinion.
-_Avoid_: Best-of list, ranking, collection, pick
+_Avoid_: Best-of list, ranking, Collection (that is the full list with its own page), pick
+
+**Collection**:
+Every Place in one Ortsteil that suits one theme and has an Average rating of at least 4.0, on a page of its own, e.g. Dog friendly in Kreuzberg. Built from Features, not opinion.
+_Avoid_: Shortlist (the block of up to five on a Neighborhood's page), guide, landing page, Article
 
 ### Journal
 

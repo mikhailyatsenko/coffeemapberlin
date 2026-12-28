@@ -34,6 +34,6 @@ A ranked list of 3–5 features that grow contribution (Ratings, Reviews, Charac
 
 - Email digests or "new Place near you" notifications: a handful of subscribers at this traffic, and consent/unsubscribe is real work.
 - Badges, challenges, leaderboards: look empty without critical mass.
-- Standalone SEO work (meta tags, landing pages), including own URLs per Shortlist and Neighborhood pages in the sitemap.
+- Standalone SEO work (meta tags, landing pages), including own URLs per Shortlist and Neighborhood pages in the sitemap. Reversed 2026-12-28: now its own effort, [Collections](../collections/decisions.md).
 - A general coffee-knowledge quiz: doesn't lead to Places.
 - Follow-ups beyond this ranked list, to revisit as separate efforts (ruled in [Rank the candidates into the final list](issues/07-rank-candidates.md)): Quiz share mechanics (OG image, share link) and a saved taste profile; three-valued Characteristics and a "people say" signal on Shortlists; Visits beyond progress counts ("not visited" Filter, "Been there" map layer, "My places" page).
