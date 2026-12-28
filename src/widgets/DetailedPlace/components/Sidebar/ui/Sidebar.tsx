@@ -2,7 +2,6 @@ import React from 'react';
 import { OpeningHours, type OpeningHoursItem } from 'entities/OpeningHours';
 import instagramIcon from 'shared/assets/instagram.svg';
 import logo from 'shared/assets/logo.svg';
-import { BadgePill } from 'shared/ui/BadgePill';
 import cls from '../../../ui/DetailedPlace.module.scss';
 
 interface SidebarProps {
@@ -12,10 +11,11 @@ interface SidebarProps {
   instagram?: string | null;
   website?: string | null;
   openingHours?: OpeningHoursItem[] | null;
-  tags: string[];
   openOnMap: () => void;
   openOnGoogleMaps: () => void;
   setShowReportInaccuracyModal: (show: boolean) => void;
+  /** Blocks shown below the Sidebar's own. */
+  children?: React.ReactNode;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -25,10 +25,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   instagram,
   website,
   openingHours,
-  tags,
   openOnMap,
   openOnGoogleMaps,
   setShowReportInaccuracyModal,
+  children,
 }) => (
   <aside className={cls.sidebar}>
     <div className={cls.block}>
@@ -99,15 +99,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <OpeningHours openingHours={openingHours ?? []} />
       </div>
     ) : null}
-    {tags.length > 0 && (
-      <div className={cls.block}>
-        <h3 className={cls.blockTitle}>Features</h3>
-        <div className={cls.tagsContainer}>
-          {tags.map((tag, index) => (
-            <BadgePill key={index} text={tag} color="purple" size="small" />
-          ))}
-        </div>
-      </div>
-    )}
+    {children}
   </aside>
 );

@@ -161,7 +161,7 @@
   left: 24px;
   background-color: #fff;
   padding: 0 6px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   font-size: 14px;
 }
 
@@ -170,12 +170,6 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
-}
-
-.tagsContainer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .charCounts {

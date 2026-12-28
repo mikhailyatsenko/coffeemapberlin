@@ -70,6 +70,10 @@ export const GET_PLACE = gql`
           hours
         }
         additionalInfo
+        features {
+          id
+          label
+        }
         phone
         website
         characteristicCounts {

@@ -16,9 +16,11 @@ import { CoffeeShopSchema } from '../components/CoffeeShopSchema';
 import { ErrorPlace } from '../components/ErrorPlace';
 import { Header } from '../components/Header';
 import { NewDetailedPlaceCardSkeleton } from '../components/NewDetailedPlaceCardSkeleton';
+import { PlaceFeatures } from '../components/PlaceFeatures';
 import { ReviewsBlock } from '../components/ReviewsBlock';
 import { Sidebar } from '../components/Sidebar';
 import { REVIEW_TEXT_SELECTOR } from '../constants/reviewText';
+import { getAmenityNames } from '../lib/getAmenityNames';
 import { useShowsRateBlock } from '../model/useShowsRateBlock';
 import cls from './DetailedPlace.module.scss';
 import 'driver.js/dist/driver.css';
@@ -42,29 +44,6 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
     variables: { placeId },
     skip: !placeId,
   });
-
-  // Extract all tags with true values from additionalInfo
-  const tags = useMemo(() => {
-    if (!placeData?.place?.properties?.additionalInfo) return [];
-
-    const allTags: string[] = [];
-
-    Object.values(placeData.place.properties.additionalInfo as Record<string, unknown>).forEach((category: unknown) => {
-      if (Array.isArray(category)) {
-        category.forEach((item: unknown) => {
-          if (typeof item === 'object' && item !== null) {
-            Object.entries(item as Record<string, unknown>).forEach(([key, value]) => {
-              if (value === true) {
-                allTags.push(key);
-              }
-            });
-          }
-        });
-      }
-    });
-
-    return allTags;
-  }, [placeData?.place?.properties?.additionalInfo]);
 
   const { data: placeReviewsData, error: placeReviewsError } = usePlaceReviews(
     placeData?.place?.properties ? placeId : null,
@@ -201,6 +180,8 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
     openingHours,
     phone,
     googleId,
+    features,
+    additionalInfo,
   } = placeData.place.properties;
   // Filled by `place` only; falls back to all-zero counts elsewhere (see PlaceProperties.characteristicCounts).
   const characteristicCounts = rawCharacteristicCounts ?? ZERO_CHARACTERISTIC_COUNTS;
@@ -284,11 +265,12 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
           instagram={instagram}
           website={website}
           openingHours={openingHours ?? []}
-          tags={tags}
           openOnMap={openOnMap}
           openOnGoogleMaps={openOnGoogleMaps}
           setShowReportInaccuracyModal={setShowReportInaccuracyModal}
-        />
+        >
+          <PlaceFeatures key={placeId} features={features} amenityNames={getAmenityNames(additionalInfo)} />
+        </Sidebar>
       </div>
 
       <div className={cls.breadcrumbs}>

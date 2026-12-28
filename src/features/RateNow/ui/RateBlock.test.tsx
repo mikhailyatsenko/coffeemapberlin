@@ -74,6 +74,7 @@ const placeWith = (markedCharacteristics: Characteristic[] | null = []): PlaceQu
         googleId: null,
         openingHours: [],
         additionalInfo: null,
+        features: [],
         phone: null,
         website: null,
         characteristicCounts:
