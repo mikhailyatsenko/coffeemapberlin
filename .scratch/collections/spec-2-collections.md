@@ -178,14 +178,14 @@ Collections are reached from search, from Shortlists on Neighborhood pages, from
 
   | Measure | Success | Investigate |
   |---|---|---|
-  | Google clicks on `/cafes/…` a day, average of the last two weeks | 5 or more | under 1 |
+  | Google clicks on `/cafes/…` a day, average of the last two weeks | 2 or more | under 1 |
   | Collections indexed, of 28 | 22 or more | under 14 |
   | Clicks on Place and Neighborhood pages | down by no more than 20% | down by more |
 
 - After three weeks, a technical check only: indexing and errors.
 - At eight weeks:
-  - 5 or more: add themes or Ortsteile, starting where impressions are highest.
-  - 1 to 5: many impressions and few clicks, rewrite titles and descriptions; few impressions, improve texts and links.
+  - 2 or more: add themes or Ortsteile, starting where impressions are highest.
+  - 1 to 2: many impressions and few clicks, rewrite titles and descriptions; few impressions, improve texts and links.
   - Under 1, or fewer than 14 indexed: no new pages until the cause is known.
 - German pages are reconsidered then, from the share of German queries.
 
