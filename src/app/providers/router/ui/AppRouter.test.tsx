@@ -13,7 +13,7 @@ import { AppRouter } from './AppRouter';
 vi.mock('widgets/Map', () => ({ MainMapLazy: () => null }));
 vi.mock('widgets/PlacesList', () => ({ PlacesList: () => null }));
 
-type Answer = { data: unknown } | 'fails' | 'hangs';
+type Answer = { data: unknown; errors?: unknown[] } | 'fails' | 'hangs';
 
 /** What the API and Strapi answer, by operation and what it asks about: a Place's id, an Article's or a Neighborhood's slug. */
 let answers: Record<string, Answer> = {};
@@ -27,7 +27,7 @@ const fakeFetch = async (_url: unknown, init?: RequestInit): Promise<Response> =
   return Response.json(answer);
 };
 
-const placeAnswer = (id: string, name: string): Answer => ({
+const placeAnswer = (id: string, name: string, businessStatus = 'OPERATIONAL'): Answer => ({
   data: {
     place: {
       __typename: 'Place',
@@ -46,6 +46,7 @@ const placeAnswer = (id: string, name: string): Answer => ({
         neighborhood: 'Neukölln',
         ratingCount: 12,
         googleId: null,
+        businessStatus,
         openingHours: [],
         additionalInfo: null,
         features: [{ __typename: 'Feature', id: 'wifi', label: 'Wi-Fi' }],
@@ -359,6 +360,33 @@ describe('head tags of a Place page', () => {
   });
 });
 
+describe('head tags of a closed Place', () => {
+  it('keep one closed for good out of the index', async () => {
+    answers = { 'Place a': placeAnswer('a', 'Bonanza', 'CLOSED_PERMANENTLY') };
+    open('/place/a', PLACE_TAGS);
+
+    await screen.findByRole('heading', { level: 1, name: 'Bonanza Permanently closed' });
+
+    const openHead = HEAD_OF_PLACE('a', 'Bonanza');
+    expect(head()).toEqual({
+      ...openHead,
+      descriptions: [`Permanently closed. ${openHead.descriptions[0]}`],
+      robots: ['noindex'],
+    });
+    expect(structuredTypes()).toEqual(['BreadcrumbList']);
+  });
+
+  it('are the usual ones when it is closed for now', async () => {
+    answers = { 'Place a': placeAnswer('a', 'Bonanza', 'CLOSED_TEMPORARILY') };
+    open('/place/a', PLACE_TAGS);
+
+    await screen.findByRole('heading', { level: 1, name: 'Bonanza Temporarily closed' });
+
+    expect(head()).toEqual(HEAD_OF_PLACE('a', 'Bonanza'));
+    expect(structuredTypes()).toEqual(['BreadcrumbList', 'CafeOrCoffeeShop']);
+  });
+});
+
 describe('head tags of a Neighborhood page', () => {
   it('says how many Places it has and what the page offers', async () => {
     answers = neighborhoodAnswers('Mitte', 'Mitte');
@@ -460,6 +488,30 @@ describe('an address with nothing behind it shows the Not found page', () => {
     await screen.findByRole('heading', { level: 1, name: 'Page not found' });
 
     expect(head()).toEqual(NOT_FOUND_HEAD);
+  });
+
+  it.each([
+    ['that no longer exists', 'NOT_FOUND'],
+    ['with a malformed id', 'BAD_USER_INPUT'],
+  ])('for a Place %s', async (_, code) => {
+    answers = { 'Place gone': { data: null, errors: [{ message: 'Failed', extensions: { code } }] } };
+    open('/place/gone', PLACE_TAGS);
+
+    await screen.findByRole('heading', { level: 1, name: 'Page not found' });
+
+    expect(head()).toEqual(NOT_FOUND_HEAD);
+    expect(structuredTypes()).toEqual([]);
+  });
+
+  it('but not for a Place the server failed to look up', async () => {
+    answers = {
+      'Place a': { data: null, errors: [{ message: 'Failed', extensions: { code: 'INTERNAL_SERVER_ERROR' } }] },
+    };
+    open('/place/a', PLACE_TAGS);
+
+    await screen.findByRole('heading', { level: 1, name: 'Something went wrong' });
+
+    expect(head()).toEqual(HEAD_FROM_FUNCTION);
   });
 
   it.each([

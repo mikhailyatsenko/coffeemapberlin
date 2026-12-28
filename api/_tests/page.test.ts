@@ -24,6 +24,7 @@ const properties = {
   neighborhood: 'Tempelhof-Schöneberg',
   phone: '+49 30 12345678',
   website: 'https://kaffeekirsche.test/',
+  businessStatus: 'OPERATIONAL',
   openingHours: EVERY_DAY.map((day) => ({ day, hours: day === 'Saturday' ? '9 AM to 6 PM' : '8 AM to 5 PM' })),
   features: [
     { id: 'wifi', label: 'Wi-Fi' },
@@ -260,6 +261,54 @@ describe('a Place that exists', () => {
 
     expect(askedId()).toBe(PLACE_ID);
     expect(html).toContain(`<link rel="canonical" href="https://3welle.com/place/${PLACE_ID}">`);
+  });
+});
+
+describe('a closed Place', () => {
+  it('says that it closed for good, stays out of the index and is no business any more', async () => {
+    apiHasPlace({ businessStatus: 'CLOSED_PERMANENTLY' });
+
+    const { response, html } = await open();
+
+    expect(response.status).toBe(200);
+    expect(html).toContain('<title>Kaffee Kirsche | Reviews, Photos, Contacts</title>');
+    expect(html).toContain(
+      '<meta name="description" content="Permanently closed. Kaffee Kirsche in Tempelhof-Schöneberg. ',
+    );
+    expect(html).toContain('<meta name="robots" content="noindex">');
+    expect(Object.keys(structuredDataOf(html))).toEqual(['BreadcrumbList']);
+    expect(rootOf(html)).toContain('<h1>Kaffee Kirsche <small>Permanently closed</small></h1>');
+    expect(rootOf(html)).toContain('<a href="/neighborhood/tempelhof-sch%C3%B6neberg">Tempelhof-Schöneberg</a>');
+  });
+
+  it('says that it is closed for now and stays in the index', async () => {
+    apiHasPlace({ businessStatus: 'CLOSED_TEMPORARILY' });
+
+    const { response, html } = await open();
+
+    expect(response.status).toBe(200);
+    expect(html).toContain('<meta name="description" content="Kaffee Kirsche in Tempelhof-Schöneberg. ');
+    expect(html).not.toContain('noindex');
+    expect(Object.keys(structuredDataOf(html))).toEqual(['BreadcrumbList', 'CafeOrCoffeeShop']);
+    expect(rootOf(html)).toContain('<h1>Kaffee Kirsche <small>Temporarily closed</small></h1>');
+  });
+
+  it.each(['CLOSED_PERMANENTLY', 'CLOSED_TEMPORARILY'])('gives no hours to come by: %s', async (businessStatus) => {
+    apiHasPlace({ businessStatus });
+
+    const { html } = await open();
+
+    expect(html).not.toMatch(/Opening hours|8 AM|openingHoursSpecification/);
+  });
+
+  it('reads as open when the API knows no status', async () => {
+    apiHasPlace({ businessStatus: null });
+
+    const { html } = await open();
+
+    expect(html).toContain('<h1>Kaffee Kirsche</h1>');
+    expect(html).toContain('Opening hours');
+    expect(html).not.toMatch(/closed<|noindex/);
   });
 });
 

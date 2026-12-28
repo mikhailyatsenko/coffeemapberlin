@@ -65,6 +65,7 @@ export const GET_PLACE = gql`
         neighborhood
         ratingCount
         googleId
+        businessStatus
         openingHours {
           day
           hours

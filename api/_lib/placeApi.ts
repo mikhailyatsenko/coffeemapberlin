@@ -1,9 +1,7 @@
+import { MISSING_PLACE_CODES } from '../../src/shared/constants/api.js';
 import type { Geometry, PlaceProperties } from '../../src/shared/generated/graphql.js';
 import type { PlaceTagsInput } from '../../src/shared/lib/pageTags/index.js';
 import { askApi, GraphqlError } from './graphql.js';
-
-/** The API's codes for an unknown id and a malformed one. Any other error says nothing about the Place. */
-const MISSING_PLACE_CODES = ['NOT_FOUND', 'BAD_USER_INPUT'];
 
 const PLACE_QUERY = /* GraphQL */ `
   query PlaceHtml($placeId: ID!) {
@@ -22,6 +20,7 @@ const PLACE_QUERY = /* GraphQL */ `
         neighborhood
         phone
         website
+        businessStatus
         openingHours {
           day
           hours

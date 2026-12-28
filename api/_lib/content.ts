@@ -1,5 +1,5 @@
 import { getWeeklyHours } from '../../src/shared/lib/openingHours/index.js';
-import { getRatingText } from '../../src/shared/lib/pageTags/index.js';
+import { getClosedMark, getCurrentHours, getRatingText } from '../../src/shared/lib/pageTags/index.js';
 import { getArticlePath, getJournalPath, getNeighborhoodPath, getPlacePath } from '../../src/shared/lib/paths/index.js';
 import { sortPlaces } from '../../src/shared/lib/sortPlaces/index.js';
 import { escapeHtml } from './html.js';
@@ -21,12 +21,14 @@ const ratingText = ({ averageRating, ratingCount }: Place) =>
     : 'This place has not been rated yet';
 
 export const renderPlaceContent = (place: Place) => {
-  const { name, address, description, neighborhood, features, openingHours } = place;
-  const hours = openingHours?.length ? getWeeklyHours(openingHours) : [];
+  const { name, address, description, neighborhood, features, businessStatus } = place;
+  const closedMark = getClosedMark(businessStatus);
+  const openingHours = getCurrentHours(place);
+  const hours = openingHours.length > 0 ? getWeeklyHours(openingHours) : [];
 
   return [
     '<main>',
-    `<h1>${escapeHtml(name)}</h1>`,
+    `<h1>${escapeHtml(name)}${closedMark ? ` <small>${closedMark}</small>` : ''}</h1>`,
     paragraph(address),
     paragraph(ratingText(place)),
     paragraph(description),

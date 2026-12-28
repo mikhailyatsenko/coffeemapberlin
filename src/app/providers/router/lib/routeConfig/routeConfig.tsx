@@ -84,7 +84,7 @@ export const routeConfig: Partial<Record<AppRoutes, AppRouteConfig>> = {
   },
   [AppRoutes.PLACE_DETAILS]: {
     path: RoutePaths.placePage,
-    element: <PlacePage />,
+    element: <PlacePage notFound={<NotFoundPage />} />,
   },
   [AppRoutes.NEIGHBORHOOD]: {
     path: RoutePaths.neighborhood,

@@ -2,6 +2,7 @@ import { SITE_URL } from '../../constants/site.js';
 import type { OpeningHour, PlaceProperties } from '../../generated/graphql.js';
 import { parseHours } from '../openingHours/index.js';
 import { getPlacePath } from '../paths/index.js';
+import { getCurrentHours, type BusinessStatusValue } from './closedMark.js';
 import { buildStructuredData } from './structuredData.js';
 
 export interface PlaceBusinessInput extends Pick<PlaceProperties, 'name' | 'address' | 'phone' | 'website'> {
@@ -9,6 +10,8 @@ export interface PlaceBusinessInput extends Pick<PlaceProperties, 'name' | 'addr
   /** Longitude, then latitude. */
   coordinates: number[];
   openingHours?: Array<Pick<OpeningHour, 'day' | 'hours'>> | null;
+  /** Missing means open. */
+  businessStatus?: BusinessStatusValue | null;
 }
 
 /** "Street 1, 10997" in Berlin, "Street 1, 15366 Hoppegarten, Germany" outside it. */
@@ -31,8 +34,8 @@ const buildAddress = (address: string) => {
 const CLOSED = { opens: '00:00', closes: '00:00' };
 
 /** Without the days whose hours can't be read with certainty. */
-const buildOpeningHours = (openingHours: PlaceBusinessInput['openingHours']) => {
-  const days = (openingHours ?? []).flatMap(({ day, hours }) => {
+const buildOpeningHours = (openingHours: ReturnType<typeof getCurrentHours>) => {
+  const days = openingHours.flatMap(({ day, hours }) => {
     const periods = parseHours(hours);
     if (!periods) return [];
     return (periods.length > 0 ? periods : [CLOSED]).map((period) => ({
@@ -49,7 +52,7 @@ const buildOpeningHours = (openingHours: PlaceBusinessInput['openingHours']) => 
  * pass on ratings from other sites.
  */
 export const buildPlaceBusiness = (
-  { id, name, address, phone, website, coordinates, openingHours }: PlaceBusinessInput,
+  { id, name, address, phone, website, coordinates, openingHours, businessStatus }: PlaceBusinessInput,
   image?: string,
 ) => {
   const url = `${SITE_URL}${getPlacePath(id)}`;
@@ -65,6 +68,6 @@ export const buildPlaceBusiness = (
     sameAs: website && /^https?:\/\//i.test(website) ? website : undefined,
     address: buildAddress(address),
     geo: { '@type': 'GeoCoordinates', latitude, longitude },
-    openingHoursSpecification: buildOpeningHours(openingHours),
+    openingHoursSpecification: buildOpeningHours(getCurrentHours({ businessStatus, openingHours })),
   });
 };

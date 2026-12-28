@@ -6,7 +6,7 @@ import { SendReportInaccuracyForm } from 'features/SendReportInaccuracyForm';
 import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
 import { usePlaceQuery } from 'shared/generated/graphql';
 import { type Characteristic } from 'shared/generated/graphql';
-import { buildPlaceTags } from 'shared/lib/pageTags';
+import { buildPlaceTags, getCurrentHours } from 'shared/lib/pageTags';
 import { setCurrentPlacePosition } from 'shared/stores/places';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 import { characteristicsMap } from 'shared/ui/CharacteristicCountsIcon';
@@ -21,11 +21,18 @@ import { ReviewsBlock } from '../components/ReviewsBlock';
 import { Sidebar } from '../components/Sidebar';
 import { REVIEW_TEXT_SELECTOR } from '../constants/reviewText';
 import { getAmenityNames } from '../lib/getAmenityNames';
+import { isMissingPlace } from '../lib/isMissingPlace';
 import { useShowsRateBlock } from '../model/useShowsRateBlock';
 import cls from './DetailedPlace.module.scss';
 import 'driver.js/dist/driver.css';
 
-const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
+interface DetailedPlaceProps {
+  placeId: string;
+  /** Shown when there is no such Place. */
+  notFound: React.ReactElement;
+}
+
+const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFound }) => {
   const navigate = useNavigate();
 
   const rateBlockRef = useRef<RateBlockHandle>(null);
@@ -159,6 +166,8 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
   //   window.scrollTo(0, 0);
   // }, [placeData?.place.id]);
 
+  if (placeError && isMissingPlace(placeError)) return notFound;
+
   if (placeError) {
     return (
       <>
@@ -194,6 +203,7 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
     googleId,
     features,
     additionalInfo,
+    businessStatus,
   } = placeData.place.properties;
   // Filled by `place` only; falls back to all-zero counts elsewhere (see PlaceProperties.characteristicCounts).
   const characteristicCounts = rawCharacteristicCounts ?? ZERO_CHARACTERISTIC_COUNTS;
@@ -208,6 +218,7 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
       />
       <Header
         name={name}
+        businessStatus={businessStatus}
         description={description}
         neighborhood={neighborhood}
         images={images || []}
@@ -280,7 +291,7 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
           googleId={googleId}
           instagram={instagram}
           website={website}
-          openingHours={openingHours ?? []}
+          openingHours={getCurrentHours({ businessStatus, openingHours })}
           openOnMap={openOnMap}
           openOnGoogleMaps={openOnGoogleMaps}
           setShowReportInaccuracyModal={setShowReportInaccuracyModal}
@@ -311,6 +322,4 @@ const DetailedPlaceComponent: React.FC<{ placeId: string }> = ({ placeId }) => {
   );
 };
 
-export const DetailedPlace = memo(DetailedPlaceComponent, (prevProps, nextProps) => {
-  return prevProps.placeId === nextProps.placeId;
-});
+export const DetailedPlace = memo(DetailedPlaceComponent);

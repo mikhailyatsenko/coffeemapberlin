@@ -5,7 +5,13 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
-import { PlaceDocument, type PlaceQuery, PlaceReviewsDocument, type PlaceReviewsQuery } from 'shared/generated/graphql';
+import {
+  BusinessStatus,
+  PlaceDocument,
+  type PlaceQuery,
+  PlaceReviewsDocument,
+  type PlaceReviewsQuery,
+} from 'shared/generated/graphql';
 import { trackEvent } from 'shared/lib/analytics';
 import { setUser } from 'shared/stores/auth';
 import { DetailedPlace } from './DetailedPlace';
@@ -28,12 +34,22 @@ interface PlaceData {
   /** Labels in catalogue order. */
   features?: string[] | null;
   additionalInfo?: Record<string, Array<Record<string, boolean>>> | null;
+  businessStatus?: BusinessStatus;
+  neighborhood?: string;
+  openingHours?: Array<{ __typename: 'OpeningHour'; day: string; hours: string }>;
 }
 
 const place = (
   placeId: string,
   name: string,
-  { characteristicCounts = zeroCounts, features = [], additionalInfo = null }: PlaceData = {},
+  {
+    characteristicCounts = zeroCounts,
+    features = [],
+    additionalInfo = null,
+    businessStatus = BusinessStatus.OPERATIONAL,
+    neighborhood = '',
+    openingHours = [],
+  }: PlaceData = {},
 ): PlaceQuery =>
   ({
     __typename: 'Query',
@@ -51,10 +67,11 @@ const place = (
         instagram: null,
         averageRating: 0,
         isFavorite: false,
-        neighborhood: '',
+        neighborhood,
         ratingCount: 0,
         googleId: null,
-        openingHours: [],
+        businessStatus,
+        openingHours,
         additionalInfo,
         features: features?.map((label) => ({ __typename: 'Feature', id: `id-${label}`, label })) ?? null,
         phone: null,
@@ -141,7 +158,7 @@ const renderPlacePage = (mocks: MockedResponse[], placeId: string) => {
     <MockedProvider mocks={mocks}>
       <MemoryRouter>
         <CaptureClient />
-        <DetailedPlace placeId={id} />
+        <DetailedPlace placeId={id} notFound={<p>Not found</p>} />
       </MemoryRouter>
     </MockedProvider>
   );
@@ -363,5 +380,57 @@ describe('DetailedPlace Features', () => {
     expect(screen.getByText('Bonanza')).toBeInTheDocument();
     expect(showAllButton()).toHaveAttribute('aria-expanded', 'false');
     expect(itemsOf('All details')).toBeNull();
+  });
+});
+
+describe('DetailedPlace of a closed Place', () => {
+  const openPlace = async (businessStatus: BusinessStatus, neighborhood = 'Mitte') => {
+    const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+    const openingHours = [{ __typename: 'OpeningHour' as const, day: today, hours: '8 AM to 6 PM' }];
+    renderPlacePage([placeMock('a', 'Bonanza', { businessStatus, neighborhood, openingHours }), reviewsMock('a')], 'a');
+    await findBeansHeading();
+    return screen.getByRole('heading', { level: 1 });
+  };
+  const neighborhoodLink = () => screen.queryByRole('link', { name: 'Find another place in Mitte' });
+
+  beforeEach(() => {
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    setUser(null);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('says that it closed for good, leads to its Neighborhood and can still be rated', async () => {
+    const heading = await openPlace(BusinessStatus.CLOSED_PERMANENTLY);
+
+    expect(heading).toHaveAccessibleName('Bonanza Permanently closed');
+    expect(neighborhoodLink()).toHaveAttribute('href', '/neighborhood/mitte');
+    expect(screen.queryByText('8 AM to 6 PM')).not.toBeInTheDocument();
+    expect(beansHeading()).toBeInTheDocument();
+  });
+
+  it('has no link when it closed for good and has no Neighborhood', async () => {
+    await openPlace(BusinessStatus.CLOSED_PERMANENTLY, '');
+
+    expect(screen.queryByRole('link', { name: /^Find another place/ })).not.toBeInTheDocument();
+  });
+
+  it('says that it is closed for now', async () => {
+    const heading = await openPlace(BusinessStatus.CLOSED_TEMPORARILY);
+
+    expect(heading).toHaveAccessibleName('Bonanza Temporarily closed');
+    expect(neighborhoodLink()).not.toBeInTheDocument();
+    expect(screen.queryByText('8 AM to 6 PM')).not.toBeInTheDocument();
+    expect(beansHeading()).toBeInTheDocument();
+  });
+
+  it('says nothing of the kind about an open one', async () => {
+    const heading = await openPlace(BusinessStatus.OPERATIONAL);
+
+    expect(heading).toHaveAccessibleName('Bonanza');
+    expect(neighborhoodLink()).not.toBeInTheDocument();
+    expect(screen.getByText('8 AM to 6 PM')).toBeInTheDocument();
   });
 });
