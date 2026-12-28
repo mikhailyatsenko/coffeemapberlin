@@ -5,30 +5,47 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AvailableNeighborhoodsDocument,
   FilteredPlacesCountDocument,
-  GetAvailableTagsDocument,
+  FeatureGroupsDocument,
+  type FeatureGroupsQuery,
   type FilteredPlacesCountQueryVariables,
 } from 'shared/generated/graphql';
-import { resetFilters, setFilterPanelOpen, setNeighborhood, useFiltersStore } from 'shared/stores/filters';
+import {
+  resetFilters,
+  setFilterPanelOpen,
+  setNeighborhood,
+  setSelectedFeatureIds,
+  useFiltersStore,
+} from 'shared/stores/filters';
 import { FilterPanel } from './FilterPanel';
 
 const NEIGHBORHOODS = ['Mitte', 'Pankow', 'Charlottenburg-Wilmersdorf'];
 
-// Server order (alphabetical); common: Cash only, Dogs allowed, Free Wi-Fi, Outdoor seating, Vegan options
-const TAGS = [
-  'Board games',
-  'Cash only',
-  'Cash-only',
-  'Cozy',
-  'Dogs allowed',
-  'Fireplace',
-  'Free Wi-Fi',
-  'Live music',
-  'Outdoor seating',
-  'Rooftop',
-  'Specialty coffee',
-  'Vegan options',
-  'Wi-Fi',
+// Server order, on purpose not alphabetical
+const FEATURE_GROUPS: FeatureGroupsQuery['featureGroups'] = [
+  {
+    __typename: 'FeatureGroup',
+    id: 'work',
+    label: 'Work',
+    features: [
+      { __typename: 'Feature', id: 'wifi', label: 'Wi-Fi' },
+      { __typename: 'Feature', id: 'laptopFriendly', label: 'Good for laptops' },
+    ],
+  },
+  {
+    __typename: 'FeatureGroup',
+    id: 'company',
+    label: "Who's coming",
+    features: [
+      { __typename: 'Feature', id: 'kidFriendly', label: 'Kid-friendly' },
+      { __typename: 'Feature', id: 'dogsAllowed', label: 'Dogs allowed' },
+    ],
+  },
 ];
+
+const featureGroupsMock = (result: FeatureGroupsQuery['featureGroups'] | Error): MockedResponse => ({
+  request: { query: FeatureGroupsDocument },
+  ...(result instanceof Error ? { error: result } : { result: { data: { featureGroups: result } } }),
+});
 
 const countMock = (
   variables: FilteredPlacesCountQueryVariables,
@@ -44,7 +61,8 @@ const countMock = (
 const COUNT_MOCKS = [
   countMock({}, { total: 408 }),
   countMock({ neighborhood: ['Mitte'] }, { total: 24 }),
-  countMock({ neighborhood: ['Mitte'], additionalInfo: ['Dogs allowed'] }, { total: 0 }),
+  countMock({ neighborhood: ['Mitte'], featureIds: ['dogsAllowed'] }, { total: 0 }),
+  countMock({ featureIds: ['wifi', 'dogsAllowed'] }, { total: 7 }),
   countMock({ neighborhood: ['Pankow'] }, { total: 1 }),
   // Any other selection, for the tests that don't look at the count
   {
@@ -55,19 +73,16 @@ const COUNT_MOCKS = [
   },
 ];
 
-const renderPanel = ({ countMocks = COUNT_MOCKS, onApplyFilters = vi.fn() } = {}) =>
+const renderPanel = ({
+  countMocks = COUNT_MOCKS,
+  featureGroups = featureGroupsMock(FEATURE_GROUPS),
+  onApplyFilters = vi.fn(),
+} = {}) =>
   render(
     <MockedProvider
       mocks={[
         ...countMocks,
-        {
-          request: { query: GetAvailableTagsDocument },
-          result: {
-            data: {
-              availableAdditionalInfoTags: { __typename: 'AdditionalInfoTagsResponse', tags: TAGS },
-            },
-          },
-        },
+        featureGroups,
         {
           request: { query: AvailableNeighborhoodsDocument },
           result: {
@@ -92,7 +107,7 @@ describe('FilterPanel', () => {
     resetFilters();
   });
 
-  it('shows a spinner while the Features tags load, then the tags', async () => {
+  it('shows a spinner while the Features load, then the Features', async () => {
     setFilterPanelOpen(true);
     renderPanel();
 
@@ -144,122 +159,92 @@ describe('FilterPanel', () => {
   });
 
   describe('Features', () => {
-    const openFeatures = async () => {
+    it('shows the groups and their Features in the server order, each group named by its heading', async () => {
       setFilterPanelOpen(true);
       renderPanel();
-      await screen.findByRole('button', { name: 'Dogs allowed' });
-    };
+      await screen.findByRole('group', { name: 'Work' });
 
-    it('opens collapsed to the common Features, and "Show all" expands and collapses the list', async () => {
-      const user = userEvent.setup();
-      await openFeatures();
-
-      for (const name of ['Cash only', 'Dogs allowed', 'Free Wi-Fi', 'Outdoor seating', 'Vegan options']) {
-        expect(screen.getByRole('button', { name })).toBeInTheDocument();
-      }
-      expect(screen.queryByRole('button', { name: 'Board games' })).not.toBeInTheDocument();
-
-      const toggle = screen.getByRole('button', { name: 'Show all 13 features' });
-      expect(toggle).toHaveAttribute('aria-expanded', 'false');
-
-      await user.click(toggle);
-      expect(screen.getByRole('button', { name: 'Board games' })).toBeInTheDocument();
-      expect(toggle).toHaveTextContent('Show fewer');
-      expect(toggle).toHaveAttribute('aria-expanded', 'true');
-
-      await user.click(toggle);
-      expect(screen.queryByRole('button', { name: 'Board games' })).not.toBeInTheDocument();
-      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
+      expect(headings.slice(headings.indexOf('Features (meets all selected)'))).toEqual([
+        'Features (meets all selected)',
+        'Work',
+        "Who's coming",
+      ]);
+      const featuresOf = (name: string) =>
+        within(screen.getByRole('group', { name }))
+          .getAllByRole('button')
+          .map((button) => button.textContent);
+      expect(featuresOf('Work')).toEqual(['Wi-Fi', 'Good for laptops']);
+      expect(featuresOf("Who's coming")).toEqual(['Kid-friendly', 'Dogs allowed']);
     });
 
-    it('narrows the Features to matches across all of them, ignoring case, spaces and hyphens', async () => {
-      const user = userEvent.setup();
-      await openFeatures();
-      const search = screen.getByRole('searchbox', { name: 'Search features' });
+    it('has no Features search and no "Show all"', async () => {
+      setFilterPanelOpen(true);
+      renderPanel();
+      await screen.findByRole('group', { name: 'Work' });
 
-      await user.type(search, 'cash only');
-      expect(screen.getByRole('button', { name: 'Cash only' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Cash-only' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Dogs allowed' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /show all/i })).not.toBeInTheDocument();
-
-      await user.click(screen.getByRole('button', { name: 'Clear features search' }));
-      expect(search).toHaveValue('');
-      await user.type(search, 'WIFI');
-      expect(screen.getByRole('button', { name: 'Free Wi-Fi' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Wi-Fi' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Cash only' })).not.toBeInTheDocument();
     });
 
-    it('keeps a Feature selected via search visible and pressed after the search is cleared', async () => {
+    it('toggles Features and counts the Places that have every one selected', async () => {
       const user = userEvent.setup();
-      await openFeatures();
-      const search = screen.getByRole('searchbox', { name: 'Search features' });
+      setFilterPanelOpen(true);
+      renderPanel();
+      const wifi = await screen.findByRole('button', { name: 'Wi-Fi' });
+      const dogs = screen.getByRole('button', { name: 'Dogs allowed' });
+      expect(wifi).toHaveAttribute('aria-pressed', 'false');
 
-      await user.type(search, 'board');
-      const boardGames = screen.getByRole('button', { name: 'Board games' });
-      expect(boardGames).toHaveAttribute('aria-pressed', 'false');
-      await user.click(boardGames);
-      expect(boardGames).toHaveAttribute('aria-pressed', 'true');
+      await user.click(wifi);
+      await user.click(dogs);
+      expect(wifi).toHaveAttribute('aria-pressed', 'true');
+      expect(dogs).toHaveAttribute('aria-pressed', 'true');
+      expect(await screen.findByText('7 places match')).toBeInTheDocument();
 
-      await user.click(screen.getByRole('button', { name: 'Clear features search' }));
-      expect(screen.getByRole('button', { name: 'Board games' })).toHaveAttribute('aria-pressed', 'true');
-      expect(screen.getByRole('button', { name: 'Dogs allowed' })).toHaveAttribute('aria-pressed', 'false');
-      expect(screen.queryByRole('button', { name: 'Rooftop' })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /show all/i })).toHaveAttribute('aria-expanded', 'false');
+      await user.click(wifi);
+      expect(wifi).toHaveAttribute('aria-pressed', 'false');
+      expect(dogs).toHaveAttribute('aria-pressed', 'true');
     });
 
-    it('says no Features match, and "Clear search" brings the collapsed list back', async () => {
-      const user = userEvent.setup();
-      await openFeatures();
+    it('opens with the Features selected before still pressed', async () => {
+      setSelectedFeatureIds(['kidFriendly']);
+      setFilterPanelOpen(true);
+      renderPanel();
 
-      await user.type(screen.getByRole('searchbox', { name: 'Search features' }), 'sauna');
-      expect(screen.getByText(/No features match “sauna”/)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Dogs allowed' })).not.toBeInTheDocument();
-
-      await user.click(screen.getByRole('button', { name: 'Clear search' }));
-      expect(screen.queryByText(/No features match/)).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Dogs allowed' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Show all 13 features' })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Kid-friendly' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'Wi-Fi' })).toHaveAttribute('aria-pressed', 'false');
     });
 
-    it('clears a non-empty search on Escape and keeps the modal open; Escape again closes it', async () => {
+    it('closes the modal on Escape', async () => {
       const user = userEvent.setup();
-      await openFeatures();
-      const search = screen.getByRole('searchbox', { name: 'Search features' });
-
-      await user.type(search, 'dogs');
-      await user.keyboard('{Escape}');
-      expect(search).toHaveValue('');
-      expect(useFiltersStore.getState().isFilterPanelOpen).toBe(true);
-      expect(screen.getByRole('searchbox', { name: 'Search features' })).toBeInTheDocument();
+      setFilterPanelOpen(true);
+      renderPanel();
+      await user.click(await screen.findByRole('button', { name: 'Wi-Fi' }));
 
       await user.keyboard('{Escape}');
       expect(useFiltersStore.getState().isFilterPanelOpen).toBe(false);
-      expect(screen.queryByRole('searchbox', { name: 'Search features' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Filters' })).not.toBeInTheDocument();
     });
 
-    it('opens again with an empty search and the list collapsed, keeping the selected Features', async () => {
+    it.each([
+      ['fails to load', new Error('Network down')],
+      ['is empty', []],
+    ])('leaves the section out when the catalogue %s; Rating and Neighborhood still work', async (_, result) => {
       const user = userEvent.setup();
-      await openFeatures();
+      setFilterPanelOpen(true);
+      renderPanel({ featureGroups: featureGroupsMock(result) });
 
-      await user.click(screen.getByRole('button', { name: 'Show all 13 features' }));
-      await user.click(screen.getByRole('button', { name: 'Rooftop' }));
-      await user.type(screen.getByRole('searchbox', { name: 'Search features' }), 'roof');
-
-      act(() => {
-        setFilterPanelOpen(false);
+      await waitFor(() => {
+        expect(screen.queryByRole('status', { name: /loading features/i })).not.toBeInTheDocument();
       });
-      act(() => {
-        setFilterPanelOpen(true);
-      });
+      expect(screen.queryByRole('heading', { name: /features/i })).not.toBeInTheDocument();
 
-      expect(await screen.findByRole('searchbox', { name: 'Search features' })).toHaveValue('');
-      expect(screen.getByRole('button', { name: 'Rooftop' })).toHaveAttribute('aria-pressed', 'true');
-      expect(screen.queryByRole('button', { name: 'Board games' })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Show all 13 features' })).toHaveAttribute('aria-expanded', 'false');
+      await user.click(screen.getByRole('button', { name: '4+' }));
+      await user.click(await screen.findByRole('button', { name: 'Mitte' }));
+      expect(useFiltersStore.getState()).toMatchObject({ minRating: 4, neighborhood: ['Mitte'] });
     });
   });
+
   describe('Live result count', () => {
     it('reads "Counting places…" on open, then the total of every Place', async () => {
       setFilterPanelOpen(true);

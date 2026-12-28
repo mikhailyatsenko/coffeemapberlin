@@ -36,17 +36,17 @@ export const MainPage = () => {
   // Use separate selectors to avoid creating new objects on each render
   const minRating = useFiltersStore((state) => state.minRating);
   const neighborhood = useFiltersStore((state) => state.neighborhood);
-  const selectedTags = useFiltersStore((state) => state.selectedTags);
+  const selectedFeatureIds = useFiltersStore((state) => state.selectedFeatureIds);
   const searchQuery = useFiltersStore((state) => state.searchQuery);
 
   // Check if filters are active
   const hasActiveFilters = useMemo(
-    () => minRating > 0 || neighborhood.length > 0 || selectedTags.length > 0,
-    [minRating, neighborhood, selectedTags],
+    () => minRating > 0 || neighborhood.length > 0 || selectedFeatureIds.length > 0,
+    [minRating, neighborhood, selectedFeatureIds],
   );
-  // Counts kinds of Filters, not selected values: a count of Amenities could run past a hundred
+  // Counts kinds of Filters, not selected values, so the badge stays short however many Features are chosen
   const activeFilterCount =
-    (minRating > 0 ? 1 : 0) + (neighborhood.length > 0 ? 1 : 0) + (selectedTags.length > 0 ? 1 : 0);
+    (minRating > 0 ? 1 : 0) + (neighborhood.length > 0 ? 1 : 0) + (selectedFeatureIds.length > 0 ? 1 : 0);
 
   // Indicate loading only for initial data loading. More data is loading in the background.
   const appendUniquePlaces = useCallback((incomingPlaces?: Place[] | null, isInitial?: boolean) => {
@@ -102,12 +102,12 @@ export const MainPage = () => {
 
   const handleApplyFilters = useCallback(() => {
     if (hasActiveFilters) {
-      fetchFilteredPlaces({ variables: toFilteredPlacesVariables({ minRating, neighborhood, selectedTags }) });
+      fetchFilteredPlaces({ variables: toFilteredPlacesVariables({ minRating, neighborhood, selectedFeatureIds }) });
     } else {
       // Clear filtered places if no active filters
       usePlacesStore.setState({ filteredPlaces: null });
     }
-  }, [hasActiveFilters, minRating, neighborhood, selectedTags, fetchFilteredPlaces]);
+  }, [hasActiveFilters, minRating, neighborhood, selectedFeatureIds, fetchFilteredPlaces]);
 
   const applyFiltersOnArrival = useCallback(() => {
     // Results of the Filters from an earlier visit would show until the current ones load.

@@ -5,9 +5,9 @@ import { type FiltersState } from '../types';
 export const toFilteredPlacesVariables = ({
   minRating,
   neighborhood,
-  selectedTags,
-}: Pick<FiltersState, 'minRating' | 'neighborhood' | 'selectedTags'>): FilteredPlacesQueryVariables => ({
+  selectedFeatureIds,
+}: Pick<FiltersState, 'minRating' | 'neighborhood' | 'selectedFeatureIds'>): FilteredPlacesQueryVariables => ({
   minRating: minRating > 0 ? minRating : undefined,
   neighborhood: neighborhood.length > 0 ? neighborhood : undefined,
-  additionalInfo: selectedTags.length > 0 ? selectedTags : undefined,
+  featureIds: selectedFeatureIds.length > 0 ? selectedFeatureIds : undefined,
 });

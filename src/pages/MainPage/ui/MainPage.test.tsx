@@ -8,7 +8,7 @@ import {
   type FilteredPlacesQueryVariables,
   type GetPlacesQuery,
 } from 'shared/generated/graphql';
-import { resetFilters, setMinRating, setNeighborhood, setSelectedTags } from 'shared/stores/filters';
+import { resetFilters, setMinRating, setNeighborhood, setSelectedFeatureIds } from 'shared/stores/filters';
 import { usePlacesStore } from 'shared/stores/places';
 import { MainPage } from './MainPage';
 
@@ -75,7 +75,7 @@ const filteredResult = vi.fn(() => ({
 const ALL_FILTERS_VARIABLES: FilteredPlacesQueryVariables = {
   minRating: 4,
   neighborhood: ['Mitte'],
-  additionalInfo: ['Dogs allowed'],
+  featureIds: ['dogsAllowed'],
 };
 
 const renderMap = (filteredVariables: FilteredPlacesQueryVariables = ALL_FILTERS_VARIABLES) =>
@@ -118,7 +118,7 @@ describe('MainPage', () => {
 
   it('shows the filtered Places at once when it opens with Filters already active', async () => {
     setNeighborhood(['Mitte']);
-    setSelectedTags(['Dogs allowed']);
+    setSelectedFeatureIds(['dogsAllowed']);
     setMinRating(4);
     renderMap();
 
@@ -131,7 +131,7 @@ describe('MainPage', () => {
   it('drops the results of earlier Filters instead of showing them until the new ones load', async () => {
     usePlacesStore.setState({ filteredPlaces: [place('stale')] });
     setNeighborhood(['Mitte']);
-    setSelectedTags(['Dogs allowed']);
+    setSelectedFeatureIds(['dogsAllowed']);
     setMinRating(4);
     renderMap();
 
@@ -158,11 +158,11 @@ describe('MainPage', () => {
     expect(button.textContent).toBe('1');
   });
 
-  it('counts the Amenities as one kind of Filter however many are selected', async () => {
+  it('counts the Features as one kind of Filter however many are selected', async () => {
     setNeighborhood(['Mitte']);
-    setSelectedTags(['Dogs allowed', 'Wifi']);
+    setSelectedFeatureIds(['dogsAllowed', 'wifi']);
     setMinRating(4);
-    renderMap({ minRating: 4, neighborhood: ['Mitte'], additionalInfo: ['Dogs allowed', 'Wifi'] });
+    renderMap({ minRating: 4, neighborhood: ['Mitte'], featureIds: ['dogsAllowed', 'wifi'] });
 
     const button = await screen.findByRole('button', { name: 'Open filters, 3 active' });
     expect(button.textContent).toBe('3');

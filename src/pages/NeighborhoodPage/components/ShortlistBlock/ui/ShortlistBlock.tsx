@@ -30,7 +30,7 @@ export const ShortlistBlock = ({ shortlist, neighborhood, onView, onCardOpen, on
       columns={SHORTLIST_SHELF_SIZE}
       mapCount={shortlist.total}
       onMapOpen={() => {
-        showNeighborhoodOnMap(neighborhood, { amenities: shortlist.amenities, minRating: SHORTLIST_MIN_RATING });
+        showNeighborhoodOnMap(neighborhood, { featureIds: shortlist.featureIds, minRating: SHORTLIST_MIN_RATING });
         onMapOpen();
       }}
       onCardOpen={onCardOpen}

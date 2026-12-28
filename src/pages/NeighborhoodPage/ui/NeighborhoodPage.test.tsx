@@ -82,11 +82,11 @@ const SHORTLIST_ORDER = [
   ShortlistId.breakfastBrunch,
 ];
 
-const AMENITIES: Record<ShortlistId, string[]> = {
-  work: ['Good for working on laptop', 'Wi-Fi'],
-  dogFriendly: ['Dogs allowed'],
-  outdoorSeating: ['Outdoor seating'],
-  breakfastBrunch: ['Breakfast'],
+const FEATURE_IDS: Record<ShortlistId, string[]> = {
+  work: ['laptopFriendly', 'wifi'],
+  dogFriendly: ['dogsAllowed'],
+  outdoorSeating: ['outdoorSeating'],
+  breakfastBrunch: ['breakfastBrunch'],
 };
 
 /** The server always returns all four Shortlists, in this order. */
@@ -97,7 +97,7 @@ const shortlistsMock = (neighborhood: string, shortlists: Shortlists): MockedRes
       neighborhoodShortlists: SHORTLIST_ORDER.map((id) => ({
         __typename: 'Shortlist',
         id,
-        amenities: AMENITIES[id],
+        featureIds: FEATURE_IDS[id],
         places: shortlists[id]?.places ?? [],
         total: shortlists[id]?.total ?? 0,
       })),
@@ -499,7 +499,7 @@ describe('NeighborhoodPage', () => {
     ]);
   });
 
-  it('opens the map filtered by the Neighborhood, the Shortlist’s Amenities and 4+ Rating on "See all N on the map"', async () => {
+  it('opens the map filtered by the Neighborhood, the Shortlist’s Features and 4+ Rating on "See all N on the map"', async () => {
     setSearchQuery('bonanza');
     setShowFavorites(true);
     renderPage({
@@ -514,7 +514,7 @@ describe('NeighborhoodPage', () => {
     expect(await screen.findByText('Map')).toBeInTheDocument();
     expect(useFiltersStore.getState()).toMatchObject({
       neighborhood: ['Mitte'],
-      selectedTags: ['Good for working on laptop', 'Wi-Fi'],
+      selectedFeatureIds: ['laptopFriendly', 'wifi'],
       minRating: 4,
       searchQuery: '',
     });
@@ -549,7 +549,7 @@ describe('NeighborhoodPage', () => {
     it('opens the map filtered by the Neighborhood only on "Open on the map"', async () => {
       setSearchQuery('bonanza');
       setShowFavorites(true);
-      useFiltersStore.setState({ selectedTags: ['Wi-Fi'], minRating: 4 });
+      useFiltersStore.setState({ selectedFeatureIds: ['wifi'], minRating: 4 });
       const great = place('a', 4.8, 10);
       renderPage({ topRated: [great], all: [great, place('b', 4.1, 3)] });
 
@@ -558,7 +558,7 @@ describe('NeighborhoodPage', () => {
       expect(await screen.findByText('Map')).toBeInTheDocument();
       expect(useFiltersStore.getState()).toMatchObject({
         neighborhood: ['Mitte'],
-        selectedTags: [],
+        selectedFeatureIds: [],
         minRating: 0,
         searchQuery: '',
       });
@@ -583,7 +583,7 @@ describe('NeighborhoodPage', () => {
     it('opens the map filtered by the Neighborhood and 4.5+ Rating on "See all N on the map"', async () => {
       setSearchQuery('bonanza');
       setShowFavorites(true);
-      useFiltersStore.setState({ selectedTags: ['Wi-Fi'] });
+      useFiltersStore.setState({ selectedFeatureIds: ['wifi'] });
       renderPage({ topRated: eight, all: eight });
 
       const topRated = await screen.findByRole('region', { name: /top rated/i });
@@ -592,7 +592,7 @@ describe('NeighborhoodPage', () => {
       expect(await screen.findByText('Map')).toBeInTheDocument();
       expect(useFiltersStore.getState()).toMatchObject({
         neighborhood: ['Mitte'],
-        selectedTags: [],
+        selectedFeatureIds: [],
         minRating: 4.5,
         searchQuery: '',
       });

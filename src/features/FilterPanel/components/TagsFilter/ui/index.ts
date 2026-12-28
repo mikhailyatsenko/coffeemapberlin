@@ -1,1 +1,0 @@
-export { TagsFilter } from './TagsFilter';

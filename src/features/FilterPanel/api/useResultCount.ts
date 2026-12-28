@@ -13,11 +13,11 @@ export const useResultCount = (): ResultCount => {
   const isOpen = useFiltersStore((state) => state.isFilterPanelOpen);
   const minRating = useFiltersStore((state) => state.minRating);
   const neighborhood = useFiltersStore((state) => state.neighborhood);
-  const selectedTags = useFiltersStore((state) => state.selectedTags);
+  const selectedFeatureIds = useFiltersStore((state) => state.selectedFeatureIds);
 
   const variables = useMemo(
-    () => toFilteredPlacesVariables({ minRating, neighborhood, selectedTags }),
-    [minRating, neighborhood, selectedTags],
+    () => toFilteredPlacesVariables({ minRating, neighborhood, selectedFeatureIds }),
+    [minRating, neighborhood, selectedFeatureIds],
   );
   const [debouncedVariables, setDebouncedVariables] = useState(variables);
   const [lastTotal, setLastTotal] = useState<number | null>(null);

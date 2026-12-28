@@ -184,6 +184,21 @@ export interface FavoritePlacesResponse {
   total: Scalars['Int']['output'];
 }
 
+/** One choice offered in Filters. A Place has it when it has any of its Amenities. */
+export interface Feature {
+  __typename?: 'Feature';
+  id: Scalars['ID']['output'];
+  label: Scalars['String']['output'];
+}
+
+export interface FeatureGroup {
+  __typename?: 'FeatureGroup';
+  /** In display order. */
+  features: Feature[];
+  id: Scalars['ID']['output'];
+  label: Scalars['String']['output'];
+}
+
 export interface Geometry {
   __typename?: 'Geometry';
   coordinates: Array<Scalars['Float']['output']>;
@@ -510,6 +525,8 @@ export interface PlaceProperties {
   characteristicCounts?: Maybe<CharacteristicCounts>;
   description: Scalars['String']['output'];
   favoriteCount: Scalars['Int']['output'];
+  /** The Place's Features, in catalogue order. Filled by place only, null elsewhere. */
+  features?: Maybe<Feature[]>;
   googleId?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   image: Scalars['String']['output'];
@@ -638,6 +655,8 @@ export interface Query {
   availableNeighborhoods: AvailableNeighborhoodsResponse;
   currentUser?: Maybe<User>;
   favoritePlaces: FavoritePlace[];
+  /** Every Feature, by group, in display order. */
+  featureGroups: FeatureGroup[];
   filteredPlaces: PlacesResponse;
   /**
    * Up to three Google Place ID candidates for a suggestion, free ("IDs Only"
@@ -671,6 +690,7 @@ export interface QueryarticlesArgs {
 
 export interface QueryfilteredPlacesArgs {
   additionalInfo?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+  featureIds?: InputMaybe<Array<Scalars['ID']['input']>>;
   minRating?: InputMaybe<Scalars['Float']['input']>;
   neighborhood?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 }
@@ -741,6 +761,8 @@ export interface Shortlist {
   __typename?: 'Shortlist';
   /** Canonical Amenity names, for the map's Filters. */
   amenities: Array<Scalars['String']['output']>;
+  /** The Shortlist as Feature ids, for the map's Filters. */
+  featureIds: Array<Scalars['ID']['output']>;
   id: ShortlistId;
   /** Top 5 by Average rating. */
   places: Place[];
@@ -1054,7 +1076,7 @@ export interface PlaceQuery { __typename?: 'Query', place: { __typename?: 'Place
 export type FilteredPlacesQueryVariables = Exact<{
   neighborhood?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
   minRating?: InputMaybe<Scalars['Float']['input']>;
-  additionalInfo?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
+  featureIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
 }>;
 
 
@@ -1065,17 +1087,17 @@ export type AvailableNeighborhoodsQueryVariables = Exact<Record<string, never>>;
 
 export interface AvailableNeighborhoodsQuery { __typename?: 'Query', availableNeighborhoods: { __typename?: 'AvailableNeighborhoodsResponse', neighborhoods: string[], total: number } }
 
-export type GetAvailableTagsQueryVariables = Exact<Record<string, never>>;
+export type FeatureGroupsQueryVariables = Exact<Record<string, never>>;
 
 
-export interface GetAvailableTagsQuery { __typename?: 'Query', availableAdditionalInfoTags: { __typename?: 'AdditionalInfoTagsResponse', tags: string[] } }
+export interface FeatureGroupsQuery { __typename?: 'Query', featureGroups: Array<{ __typename?: 'FeatureGroup', id: string, label: string, features: Array<{ __typename?: 'Feature', id: string, label: string }> }> }
 
 export type NeighborhoodShortlistsQueryVariables = Exact<{
   neighborhood: Scalars['String']['input'];
 }>;
 
 
-export interface NeighborhoodShortlistsQuery { __typename?: 'Query', neighborhoodShortlists: Array<{ __typename?: 'Shortlist', id: ShortlistId, amenities: string[], total: number, places: Array<{ __typename?: 'Place', id: string, type: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, instagram: string, averageRating?: number | null, ratingCount: number, favoriteCount: number, isFavorite: boolean, ownRating?: number | null, googleId?: string | null, neighborhood?: string | null, shortlistIds: ShortlistId[] } }> }> }
+export interface NeighborhoodShortlistsQuery { __typename?: 'Query', neighborhoodShortlists: Array<{ __typename?: 'Shortlist', id: ShortlistId, featureIds: string[], total: number, places: Array<{ __typename?: 'Place', id: string, type: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, instagram: string, averageRating?: number | null, ratingCount: number, favoriteCount: number, isFavorite: boolean, ownRating?: number | null, googleId?: string | null, neighborhood?: string | null, shortlistIds: ShortlistId[] } }> }> }
 
 export type PlaceNamesQueryVariables = Exact<Record<string, never>>;
 
@@ -1085,7 +1107,7 @@ export interface PlaceNamesQuery { __typename?: 'Query', places: { __typename?: 
 export type FilteredPlacesCountQueryVariables = Exact<{
   neighborhood?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
   minRating?: InputMaybe<Scalars['Float']['input']>;
-  additionalInfo?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
+  featureIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
 }>;
 
 
@@ -2411,11 +2433,11 @@ export type PlaceLazyQueryHookResult = ReturnType<typeof usePlaceLazyQuery>;
 export type PlaceSuspenseQueryHookResult = ReturnType<typeof usePlaceSuspenseQuery>;
 export type PlaceQueryResult = Apollo.QueryResult<PlaceQuery, PlaceQueryVariables>;
 export const FilteredPlacesDocument = gql`
-    query FilteredPlaces($neighborhood: [String], $minRating: Float, $additionalInfo: [String]) {
+    query FilteredPlaces($neighborhood: [String], $minRating: Float, $featureIds: [ID!]) {
   filteredPlaces(
     neighborhood: $neighborhood
     minRating: $minRating
-    additionalInfo: $additionalInfo
+    featureIds: $featureIds
   ) {
     places {
       id
@@ -2460,7 +2482,7 @@ export const FilteredPlacesDocument = gql`
  *   variables: {
  *      neighborhood: // value for 'neighborhood'
  *      minRating: // value for 'minRating'
- *      additionalInfo: // value for 'additionalInfo'
+ *      featureIds: // value for 'featureIds'
  *   },
  * });
  */
@@ -2520,50 +2542,55 @@ export type AvailableNeighborhoodsQueryHookResult = ReturnType<typeof useAvailab
 export type AvailableNeighborhoodsLazyQueryHookResult = ReturnType<typeof useAvailableNeighborhoodsLazyQuery>;
 export type AvailableNeighborhoodsSuspenseQueryHookResult = ReturnType<typeof useAvailableNeighborhoodsSuspenseQuery>;
 export type AvailableNeighborhoodsQueryResult = Apollo.QueryResult<AvailableNeighborhoodsQuery, AvailableNeighborhoodsQueryVariables>;
-export const GetAvailableTagsDocument = gql`
-    query GetAvailableTags {
-  availableAdditionalInfoTags {
-    tags
+export const FeatureGroupsDocument = gql`
+    query FeatureGroups {
+  featureGroups {
+    id
+    label
+    features {
+      id
+      label
+    }
   }
 }
     `;
 
 /**
- * __useGetAvailableTagsQuery__
+ * __useFeatureGroupsQuery__
  *
- * To run a query within a React component, call `useGetAvailableTagsQuery` and pass it any options that fit your needs.
- * When your component renders, `useGetAvailableTagsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * To run a query within a React component, call `useFeatureGroupsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useFeatureGroupsQuery` returns an object from Apollo Client that contains loading, error, and data properties
  * you can use to render your UI.
  *
  * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
  *
  * @example
- * const { data, loading, error } = useGetAvailableTagsQuery({
+ * const { data, loading, error } = useFeatureGroupsQuery({
  *   variables: {
  *   },
  * });
  */
-export function useGetAvailableTagsQuery(baseOptions?: Apollo.QueryHookOptions<GetAvailableTagsQuery, GetAvailableTagsQueryVariables>) {
+export function useFeatureGroupsQuery(baseOptions?: Apollo.QueryHookOptions<FeatureGroupsQuery, FeatureGroupsQueryVariables>) {
         const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<GetAvailableTagsQuery, GetAvailableTagsQueryVariables>(GetAvailableTagsDocument, options);
+        return Apollo.useQuery<FeatureGroupsQuery, FeatureGroupsQueryVariables>(FeatureGroupsDocument, options);
       }
-export function useGetAvailableTagsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetAvailableTagsQuery, GetAvailableTagsQueryVariables>) {
+export function useFeatureGroupsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<FeatureGroupsQuery, FeatureGroupsQueryVariables>) {
           const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<GetAvailableTagsQuery, GetAvailableTagsQueryVariables>(GetAvailableTagsDocument, options);
+          return Apollo.useLazyQuery<FeatureGroupsQuery, FeatureGroupsQueryVariables>(FeatureGroupsDocument, options);
         }
-export function useGetAvailableTagsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetAvailableTagsQuery, GetAvailableTagsQueryVariables>) {
+export function useFeatureGroupsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<FeatureGroupsQuery, FeatureGroupsQueryVariables>) {
           const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<GetAvailableTagsQuery, GetAvailableTagsQueryVariables>(GetAvailableTagsDocument, options);
+          return Apollo.useSuspenseQuery<FeatureGroupsQuery, FeatureGroupsQueryVariables>(FeatureGroupsDocument, options);
         }
-export type GetAvailableTagsQueryHookResult = ReturnType<typeof useGetAvailableTagsQuery>;
-export type GetAvailableTagsLazyQueryHookResult = ReturnType<typeof useGetAvailableTagsLazyQuery>;
-export type GetAvailableTagsSuspenseQueryHookResult = ReturnType<typeof useGetAvailableTagsSuspenseQuery>;
-export type GetAvailableTagsQueryResult = Apollo.QueryResult<GetAvailableTagsQuery, GetAvailableTagsQueryVariables>;
+export type FeatureGroupsQueryHookResult = ReturnType<typeof useFeatureGroupsQuery>;
+export type FeatureGroupsLazyQueryHookResult = ReturnType<typeof useFeatureGroupsLazyQuery>;
+export type FeatureGroupsSuspenseQueryHookResult = ReturnType<typeof useFeatureGroupsSuspenseQuery>;
+export type FeatureGroupsQueryResult = Apollo.QueryResult<FeatureGroupsQuery, FeatureGroupsQueryVariables>;
 export const NeighborhoodShortlistsDocument = gql`
     query NeighborhoodShortlists($neighborhood: String!) {
   neighborhoodShortlists(neighborhood: $neighborhood) {
     id
-    amenities
+    featureIds
     places {
       id
       type
@@ -2671,11 +2698,11 @@ export type PlaceNamesLazyQueryHookResult = ReturnType<typeof usePlaceNamesLazyQ
 export type PlaceNamesSuspenseQueryHookResult = ReturnType<typeof usePlaceNamesSuspenseQuery>;
 export type PlaceNamesQueryResult = Apollo.QueryResult<PlaceNamesQuery, PlaceNamesQueryVariables>;
 export const FilteredPlacesCountDocument = gql`
-    query FilteredPlacesCount($neighborhood: [String], $minRating: Float, $additionalInfo: [String]) {
+    query FilteredPlacesCount($neighborhood: [String], $minRating: Float, $featureIds: [ID!]) {
   filteredPlaces(
     neighborhood: $neighborhood
     minRating: $minRating
-    additionalInfo: $additionalInfo
+    featureIds: $featureIds
   ) {
     total
   }
@@ -2696,7 +2723,7 @@ export const FilteredPlacesCountDocument = gql`
  *   variables: {
  *      neighborhood: // value for 'neighborhood'
  *      minRating: // value for 'minRating'
- *      additionalInfo: // value for 'additionalInfo'
+ *      featureIds: // value for 'featureIds'
  *   },
  * });
  */

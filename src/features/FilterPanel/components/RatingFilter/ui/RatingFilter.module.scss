@@ -18,7 +18,7 @@
 }
 .title {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   line-height: 1;
   color: var(--text-primary);
 }
@@ -35,7 +35,7 @@
   border-radius: 20px;
   background: var(--bg-tertiary);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.2s;

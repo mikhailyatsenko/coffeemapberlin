@@ -20,17 +20,19 @@ export const setNeighborhood = (neighborhood: string[]) => {
   useFiltersStore.setState({ neighborhood });
 };
 
-export const toggleTag = (tag: string) => {
+export const toggleFeature = (featureId: string) => {
   useFiltersStore.setState((state) => {
-    const isSelected = state.selectedTags.includes(tag);
+    const isSelected = state.selectedFeatureIds.includes(featureId);
     return {
-      selectedTags: isSelected ? state.selectedTags.filter((t) => t !== tag) : [...state.selectedTags, tag],
+      selectedFeatureIds: isSelected
+        ? state.selectedFeatureIds.filter((id) => id !== featureId)
+        : [...state.selectedFeatureIds, featureId],
     };
   });
 };
 
-export const setSelectedTags = (tags: string[]) => {
-  useFiltersStore.setState({ selectedTags: tags });
+export const setSelectedFeatureIds = (selectedFeatureIds: string[]) => {
+  useFiltersStore.setState({ selectedFeatureIds });
 };
 
 export const setFilterPanelOpen = (isOpen: boolean) => {
@@ -42,14 +44,14 @@ export const setSearchQuery = (searchQuery: string) => {
 };
 
 export const resetFilters = () => {
-  setFilters({ minRating: 0, neighborhood: [], selectedTags: [] });
+  setFilters({ minRating: 0, neighborhood: [], selectedFeatureIds: [] });
 };
 
 /** Replaces all three Filters at once. */
 export const setFilters = ({
   minRating,
   neighborhood,
-  selectedTags,
-}: Pick<FiltersState, 'minRating' | 'neighborhood' | 'selectedTags'>) => {
-  useFiltersStore.setState({ minRating, neighborhood, selectedTags });
+  selectedFeatureIds,
+}: Pick<FiltersState, 'minRating' | 'neighborhood' | 'selectedFeatureIds'>) => {
+  useFiltersStore.setState({ minRating, neighborhood, selectedFeatureIds });
 };

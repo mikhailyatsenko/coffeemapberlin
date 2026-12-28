@@ -1,7 +1,7 @@
 export interface FiltersState {
   minRating: number;
   neighborhood: string[];
-  selectedTags: string[];
+  selectedFeatureIds: string[];
   isFilterPanelOpen: boolean;
   searchQuery: string;
 }

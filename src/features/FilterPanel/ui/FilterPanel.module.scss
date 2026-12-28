@@ -57,8 +57,8 @@
   }
 }
 
-// At least the Features section's title plus one row of tags, so the section doesn't collapse while loading
-.tagsLoading {
+// At least the Features section's title plus one row of Features, so the section doesn't collapse while loading
+.featuresLoading {
   display: flex;
   align-items: center;
   justify-content: center;

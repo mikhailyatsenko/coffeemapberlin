@@ -112,8 +112,8 @@ export const GET_PLACE = gql`
 `;
 
 export const GET_FILTERED_PLACES = gql`
-  query FilteredPlaces($neighborhood: [String], $minRating: Float, $additionalInfo: [String]) {
-    filteredPlaces(neighborhood: $neighborhood, minRating: $minRating, additionalInfo: $additionalInfo) {
+  query FilteredPlaces($neighborhood: [String], $minRating: Float, $featureIds: [ID!]) {
+    filteredPlaces(neighborhood: $neighborhood, minRating: $minRating, featureIds: $featureIds) {
       places {
         id
         type
@@ -152,10 +152,15 @@ export const GET_AVAILABLE_NEIGHBORHOODS = gql`
   }
 `;
 
-export const GET_AVAILABLE_TAGS = gql`
-  query GetAvailableTags {
-    availableAdditionalInfoTags {
-      tags
+export const GET_FEATURE_GROUPS = gql`
+  query FeatureGroups {
+    featureGroups {
+      id
+      label
+      features {
+        id
+        label
+      }
     }
   }
 `;
@@ -164,7 +169,7 @@ export const GET_NEIGHBORHOOD_SHORTLISTS = gql`
   query NeighborhoodShortlists($neighborhood: String!) {
     neighborhoodShortlists(neighborhood: $neighborhood) {
       id
-      amenities
+      featureIds
       places {
         id
         type
@@ -210,8 +215,8 @@ export const PLACE_NAMES = gql`
 `;
 
 export const GET_FILTERED_PLACES_COUNT = gql`
-  query FilteredPlacesCount($neighborhood: [String], $minRating: Float, $additionalInfo: [String]) {
-    filteredPlaces(neighborhood: $neighborhood, minRating: $minRating, additionalInfo: $additionalInfo) {
+  query FilteredPlacesCount($neighborhood: [String], $minRating: Float, $featureIds: [ID!]) {
+    filteredPlaces(neighborhood: $neighborhood, minRating: $minRating, featureIds: $featureIds) {
       total
     }
   }
