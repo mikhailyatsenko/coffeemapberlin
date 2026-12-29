@@ -105,32 +105,6 @@
   }
 }
 
-.emptyResults {
-  position: fixed;
-  z-index: 1;
-  top: 122px;
-  left: 10px;
-  width: 450px;
-  box-sizing: border-box;
-  padding: 16px;
-  background-color: var(--bg-primary);
-  border: 1px solid var(--border-primary);
-  border-radius: 12px;
-  box-shadow: 0 4px 12px var(--shadow-md);
-  text-align: center;
-
-  @media (max-width: 767px) {
-    top: unset;
-    bottom: max(
-      48px,
-      var(--keyboard-inset, 0px)
-    ); /* above the map attribution, or right on the keyboard when it is open */
-    left: 12px;
-    right: 12px;
-    width: auto;
-  }
-}
-
 .emptyText {
   margin: 0 0 12px;
   color: var(--text-secondary);
@@ -147,21 +121,40 @@
 
   a {
     color: var(--text-primary);
-    font-weight: 600;
+    font-weight: var(--font-weight-medium);
     text-decoration: underline;
   }
 }
 
-.emptyButton {
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.emptyButton,
+.emptySecondaryButton {
   padding: 8px 16px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 8px;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.emptyButton {
   background-color: var(--accent-primary);
   color: var(--text-inverse);
-  cursor: pointer;
 
   &:hover {
     background-color: var(--accent-primary-hover);
+  }
+}
+
+.emptySecondaryButton {
+  border-color: var(--border-primary);
+
+  &:hover {
+    background-color: var(--bg-hover);
   }
 }

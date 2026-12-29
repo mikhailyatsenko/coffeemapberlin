@@ -1,5 +1,5 @@
-import { MIN_RATINGS, RoutePaths } from 'shared/constants';
-import { type Filters, type MapSelection } from './types';
+import { getMinRatingLabel, MIN_RATINGS, RoutePaths } from 'shared/constants';
+import { type AppliedValue, type Filters, type MapSelection } from './types';
 
 /** The main page's parameters, in the order they are written. A Filter with several values repeats its own. */
 const PARAMS = { search: 'q', neighborhood: 'neighborhood', rating: 'rating', features: 'features' } as const;
@@ -9,11 +9,31 @@ export const NO_FILTERS: Filters = { minRating: 0, neighborhood: [], selectedFea
 /** The history state of a link that returns to the main page as it was left, Favorites included, as Back does. */
 export const MAP_RETURN = { isMapReturn: true };
 
-/** How many kinds of Filters are set, not how many values: three at most, however many Features are chosen. */
-export const countFilters = ({ minRating, neighborhood, selectedFeatureIds }: Filters) =>
-  [minRating > 0, neighborhood.length > 0, selectedFeatureIds.length > 0].filter(Boolean).length;
+export const hasFilters = ({ minRating, neighborhood, selectedFeatureIds }: Filters) =>
+  minRating > 0 || neighborhood.length > 0 || selectedFeatureIds.length > 0;
 
-export const hasFilters = (filters: Filters) => countFilters(filters) > 0;
+/** The values of the Filters one by one; a Feature missing from `featureLabels` gets a general name, not its id. */
+export const getAppliedValues = (filters: Filters, featureLabels: ReadonlyMap<string, string>): AppliedValue[] => {
+  const { minRating, neighborhood, selectedFeatureIds } = filters;
+  const ratingLabel = getMinRatingLabel(minRating);
+  return [
+    ...neighborhood.map((name) => ({
+      key: `neighborhood ${name}`,
+      label: name,
+      name,
+      without: { ...filters, neighborhood: neighborhood.filter((other) => other !== name) },
+    })),
+    ...(minRating > 0
+      ? [{ key: 'rating', label: ratingLabel, name: `rating ${ratingLabel}`, without: { ...filters, minRating: 0 } }]
+      : []),
+    ...selectedFeatureIds.map((id) => ({
+      key: `feature ${id}`,
+      label: featureLabels.get(id) ?? 'Feature',
+      name: featureLabels.get(id) ?? 'a feature',
+      without: { ...filters, selectedFeatureIds: selectedFeatureIds.filter((other) => other !== id) },
+    })),
+  ];
+};
 
 const getValues = (params: URLSearchParams, name: string) => [
   ...new Set(params.getAll(name).filter((value) => value.trim())),

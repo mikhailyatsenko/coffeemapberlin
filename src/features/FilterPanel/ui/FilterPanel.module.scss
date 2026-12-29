@@ -57,10 +57,14 @@
   }
 }
 
-// At least the Features section's title plus one row of Features, so the section doesn't collapse while loading
+/* About as high as the loaded Features: Neighborhood lies under them and must not move. */
 .featuresLoading {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 64px;
+  min-height: 430px;
+
+  @media (max-width: 480px) {
+    min-height: 494px;
+  }
 }

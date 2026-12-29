@@ -1,5 +1,5 @@
 export {
-  countFilters,
+  getAppliedValues,
   getMapPath,
   hasFilters,
   MAP_RETURN,
@@ -7,4 +7,4 @@ export {
   parseMapParams,
   withMapParams,
 } from './mapAddress';
-export type { Filters, MapSelection } from './types';
+export type { AppliedValue, Filters, MapSelection } from './types';

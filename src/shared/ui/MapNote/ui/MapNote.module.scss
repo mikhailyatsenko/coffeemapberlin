@@ -1,0 +1,28 @@
+.note {
+  position: fixed;
+  z-index: 1;
+  top: 122px;
+  left: 10px;
+  width: 450px;
+  max-height: calc(100dvh - 132px);
+  box-sizing: border-box;
+  padding: 16px;
+  overflow-y: auto;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px var(--shadow-md);
+  text-align: center;
+
+  @media (max-width: 767px) {
+    top: unset;
+    bottom: max(
+      48px,
+      var(--keyboard-inset, 0px)
+    ); /* above the map attribution, or right on the keyboard when it is open */
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100dvh - 212px); /* below the row of chips */
+  }
+}

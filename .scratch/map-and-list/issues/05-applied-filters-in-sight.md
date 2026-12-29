@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Filters in the address)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -25,10 +25,28 @@
 
 ## Acceptance criteria
 
-- [ ] The row shows the count and every applied value at 390, 768 and 1440; removing one updates the list, map, badge and address
-- [ ] Features come before Neighborhoods in the panel
-- [ ] Empty result: a named Filter can be removed in one press and brings Places; the map stays in place at 390
-- [ ] Search with no result inside Filters offers a way out
-- [ ] Everything works by keyboard and is announced sensibly
-- [ ] No layout shift when the row appears or goes
-- [ ] Tests cover the row, the empty result and the count
+- [x] The row shows the count and every applied value at 390, 768 and 1440; removing one updates the list, map, badge and address
+- [x] Features come before Neighborhoods in the panel
+- [x] Empty result: a named Filter can be removed in one press and brings Places; the map stays in place at 390
+- [x] Search with no result inside Filters offers a way out
+- [x] Everything works by keyboard and is announced sensibly
+- [x] No layout shift when the row appears or goes
+- [x] Tests cover the row, the empty result and the count
+
+## Comments
+
+2026-12-29, implementation:
+
+- The row is `pages/MainPage/components/AppliedFilters`. Its look is in `components/ChipRow`, which the Popular row uses too: ticket 08 can add the fade there once for both. Quick chips can go into the row as more list items.
+- Which rows and messages show, and what a screen reader is told, is decided in `pages/MainPage/lib/getResultsView.ts`.
+- After a removal the focus goes to the next chip, or to the one before the last; when the row goes away, to the Filters button, not to Search, which would open the keyboard on a phone.
+- The rating is "4.5+" on its chip and "rating 4.5+" where it stands without the row. A Feature without a name is "Feature".
+- While new Filters load, the row says "Loading…" instead of the last number.
+- The empty message waits for all counts, so that nothing in it moves, but no longer than 3 seconds; until then the row is the way out. A count that failed or took longer offers nothing. The counts ignore Search, so with Search on the message about Search shows instead.
+- "Search all places" removes the Filters and keeps Search. "Not on the map yet? Suggest it" is left out while Filters are on: the Place may well be on the map.
+- With Favorites on and Filters that find nothing, the Favorites were hidden too; now they show.
+- In the panel the place of the loading Features is as high as the Features, or Neighborhood under them would jump.
+- The row counts as something that lies on the map, so a fit keeps Places from under it.
+- Checked in the browser on the dev server with the local API at 390, 768 and 1440: the row, removal by click and by keyboard, Back, an empty result and its removal, Search with no result, layout shifts. The map keeps its place and size. In the build the map stays in its own lazy chunk.
+- Known small shift: on a direct opening of an address with Features, their chips change width when the names load.
+- Code review: counts were asked for again after Search or Favorites, a request that never ends hid the empty message, and the old number or message stayed beside new Filters. All are fixed; the first two and the number have tests.

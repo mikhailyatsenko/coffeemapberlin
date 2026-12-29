@@ -87,6 +87,8 @@ const FILTERED: Array<[FilteredPlacesQueryVariables, string[]]> = [
   [{ minRating: 4, neighborhood: ['Mitte'], featureIds: ['dogsAllowed'] }, ['dog']],
   [{ neighborhood: ['Mitte'] }, ['dog', 'mitte']],
   [{ minRating: 4 }, ['a', 'dog']],
+  [{ neighborhood: ['Mitte', 'Pankow'] }, ['dog', 'mitte']],
+  [{ minRating: 4.5 }, ['a']],
 ];
 const asKey = ({ minRating, neighborhood, featureIds }: FilteredPlacesQueryVariables) =>
   JSON.stringify([minRating, neighborhood, featureIds]);
@@ -159,6 +161,19 @@ const countMock: MockedResponse = {
   maxUsageCount: Number.POSITIVE_INFINITY,
   result: { data: { filteredPlaces: { __typename: 'PlacesResponse', total: 12 } } },
 };
+
+const countRequest = vi.fn();
+const countsMock = (
+  getTotal: (variables: FilteredPlacesQueryVariables) => number,
+): MockedResponse<Record<string, unknown>, FilteredPlacesQueryVariables> => ({
+  request: { query: FilteredPlacesCountDocument },
+  variableMatcher: () => true,
+  maxUsageCount: Number.POSITIVE_INFINITY,
+  result: (variables) => {
+    countRequest(variables);
+    return { data: { filteredPlaces: { __typename: 'PlacesResponse', total: getTotal(variables) } } };
+  },
+});
 
 const totalsMock = (neukoelln = 19): MockedResponse => {
   const row = (id: string, theme: string, total: number) => ({
@@ -257,6 +272,15 @@ const expectPlaces = async (names: string[]) => {
 const settle = async (ms = 20) => {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+};
+
+const everyPlaceIsFavorite = () => {
+  act(() => {
+    usePlacesStore.setState(({ places }) => ({
+      places: places.map((item) => ({ ...item, properties: { ...item.properties, isFavorite: true } })),
+    }));
+    setShowFavorites(true);
   });
 };
 
@@ -391,7 +415,7 @@ describe('MainPage', () => {
       const user = userEvent.setup();
       renderMap('/?neighborhood=Mitte&features=teleport', { mocks: [{ ...featuresMock, delay: 500 }] });
 
-      await user.click(await filterButton());
+      await user.click(await filterButton(2));
       await user.click(screen.getByRole('button', { name: '4+' }));
       await screen.findByRole('button', { name: 'Dogs allowed' });
       await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
@@ -518,15 +542,6 @@ describe('MainPage', () => {
   });
 
   describe('a link to the map', () => {
-    const everyPlaceIsFavorite = () => {
-      act(() => {
-        usePlacesStore.setState(({ places }) => ({
-          places: places.map((item) => ({ ...item, properties: { ...item.properties, isFavorite: true } })),
-        }));
-        setShowFavorites(true);
-      });
-    };
-
     it('without parameters resets Filters, Search and Favorites', async () => {
       renderMap('/?rating=4&q=dog');
       await expectPlaces(['Place dog']);
@@ -593,6 +608,238 @@ describe('MainPage', () => {
     });
   });
 
+  describe('the row of applied Filters', () => {
+    const findRow = async () => await screen.findByRole('region', { name: 'Applied filters' });
+    const queryRow = () => screen.queryByRole('region', { name: 'Applied filters' });
+    const chip = (name: string) => screen.getByRole('button', { name: `Remove filter: ${name}` });
+
+    it('shows the number of Places and every value, as many as the count on the button', async () => {
+      renderMap(ALL_FILTERS);
+
+      const row = within(await findRow());
+      expect(await row.findByText('1 place')).toBeInTheDocument();
+      expect(await row.findByRole('button', { name: 'Remove filter: Dogs allowed' })).toBeInTheDocument();
+      expect(row.getAllByRole('button').map(({ textContent }) => textContent)).toEqual([
+        'Mitte',
+        '4+',
+        'Dogs allowed',
+        'Clear all',
+      ]);
+      expect(await filterButton(3)).toBeInTheDocument();
+      expect(featuresRequest).toHaveBeenCalledTimes(1);
+    });
+
+    it('counts values on the button, not kinds of Filters', async () => {
+      renderMap('/?neighborhood=Mitte&neighborhood=Pankow');
+
+      expect((await filterButton(2)).textContent).toBe('2');
+      expect(await within(await findRow()).findByText('2 places')).toBeInTheDocument();
+    });
+
+    it('removes a value through the address, which Back undoes, and moves the focus to the next one', async () => {
+      const user = userEvent.setup();
+      renderMap('/?neighborhood=Mitte&rating=4');
+      await findRow();
+
+      await user.click(chip('rating 4+'));
+      expect(address()).toBe('/?neighborhood=Mitte');
+      expect(chip('Mitte')).toHaveFocus();
+      await expectPlaces(['Place dog', 'Place mitte']);
+      expect(await filterButton(1)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remove filter: rating 4+' })).toBeNull();
+
+      goTo(-1);
+      expect(address()).toBe('/?neighborhood=Mitte&rating=4');
+      expect(chip('rating 4+')).toBeInTheDocument();
+    });
+
+    it('goes with its last value and leaves the focus on the Filters button', async () => {
+      const user = userEvent.setup();
+      renderMap('/?rating=4');
+      await findRow();
+
+      chip('rating 4+').focus();
+      await user.keyboard('{Enter}');
+
+      expect(address()).toBe('/');
+      expect(queryRow()).toBeNull();
+      expect(await filterButton()).toHaveFocus();
+      await expectPlaces(EVERY_PLACE);
+    });
+
+    it('clears every Filter at once and leaves Search', async () => {
+      renderMap(`${ALL_FILTERS}&q=dog`);
+      await findRow();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+
+      expect(address()).toBe('/?q=dog');
+      expect(queryRow()).toBeNull();
+      expect(await filterButton()).toHaveFocus();
+    });
+
+    it('counts the Places that Search leaves', async () => {
+      renderMap('/?neighborhood=Mitte&q=dog');
+
+      expect(await within(await findRow()).findByText('1 place')).toBeInTheDocument();
+    });
+
+    it('works without the names of Features and doesn’t show their ids', async () => {
+      renderMap('/?neighborhood=Mitte&features=dogsAllowed', {
+        mocks: [{ request: { query: FeatureGroupsDocument }, error: new Error('down') }],
+      });
+      const row = await findRow();
+      await settle();
+
+      expect(row).not.toHaveTextContent('dogsAllowed');
+      await userEvent.click(chip('a feature'));
+      expect(address()).toBe('/?neighborhood=Mitte');
+    });
+
+    it('gives no number of the last Filters while others load', async () => {
+      renderMap('/', { mocks: [filteredMock(500)] });
+      await expectPlaces(EVERY_PLACE);
+      goTo('/?rating=4');
+
+      expect(within(await findRow()).getByText('Loading…')).toBeInTheDocument();
+      expect(await within(await findRow()).findByText('2 places')).toBeInTheDocument();
+    });
+
+    it('is hidden while Favorites are shown', async () => {
+      renderMap('/?rating=4');
+      await findRow();
+      await expectPlaces(['Place a', 'Place dog']);
+
+      everyPlaceIsFavorite();
+
+      expect(queryRow()).toBeNull();
+    });
+
+    it('announces the result once it is there', async () => {
+      const user = userEvent.setup();
+      renderMap();
+      await expectPlaces(EVERY_PLACE);
+      const status = screen.getByRole('status', { name: '' });
+      expect(status).toBeEmptyDOMElement();
+
+      await user.click(await filterButton());
+      await user.click(screen.getByRole('button', { name: '4+' }));
+      await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
+
+      await waitFor(() => {
+        expect(status).toHaveTextContent('2 places');
+      });
+    });
+  });
+
+  describe('Filters that find nothing', () => {
+    const NOTHING_FOUND = '/?neighborhood=Pankow&rating=4.5&features=dogsAllowed';
+    const removals = () =>
+      screen.getAllByRole('button', { name: /^Remove (?!filter)/ }).map(({ textContent }) => textContent);
+
+    it('are named, and one that brings Places can be removed in one press', async () => {
+      renderMap(NOTHING_FOUND, {
+        // Without Pankow 1, without the rating none, without the Feature 7.
+        mocks: [countsMock(({ neighborhood, featureIds }) => (!neighborhood ? 1 : !featureIds ? 7 : 0))],
+      });
+
+      await screen.findByRole('button', { name: 'Reset Filters' });
+      // The message and what a screen reader is told.
+      expect(screen.getAllByText(/No places match:/).map(({ textContent }) => textContent)).toEqual([
+        'No places match: Pankow, rating 4.5+, Dogs allowed',
+        'No places match: Pankow, rating 4.5+, Dogs allowed',
+      ]);
+      expect(removals()).toEqual(['Remove Dogs allowed7 places', 'Remove Pankow1 place']);
+      expect(countRequest).toHaveBeenCalledTimes(3);
+
+      await userEvent.click(screen.getByRole('button', { name: /^Remove Pankow/ }));
+      expect(address()).toBe('/?rating=4.5&features=dogsAllowed');
+      expect(await filterButton(2)).toHaveFocus();
+    });
+
+    it('offer the three removals that bring the most', async () => {
+      renderMap('/?neighborhood=Pankow&rating=4.5&features=a&features=b&features=c', {
+        mocks: [
+          { request: { query: FeatureGroupsDocument }, error: new Error('down') },
+          countsMock(({ neighborhood, minRating, featureIds }) =>
+            !neighborhood ? 5 : !minRating ? 9 : featureIds?.includes('a') ? 2 : 7,
+          ),
+        ],
+      });
+
+      await screen.findByRole('button', { name: 'Reset Filters' });
+      expect(removals()).toEqual(['Remove rating 4.5+9 places', 'Remove a feature7 places', 'Remove Pankow5 places']);
+    });
+
+    it('offer only to clear all when no single removal helps', async () => {
+      renderMap(NOTHING_FOUND, { mocks: [countsMock(() => 0)] });
+
+      expect(await screen.findByText(/Removing one filter isn’t enough/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Reset Filters' }));
+
+      expect(address()).toBe('/');
+      expect(await filterButton()).toHaveFocus();
+      await expectPlaces(EVERY_PLACE);
+    });
+
+    it('can still be reset when a count never comes', async () => {
+      renderMap('/?neighborhood=Pankow', {
+        mocks: [
+          {
+            request: { query: FilteredPlacesCountDocument },
+            variableMatcher: () => true,
+            delay: Number.POSITIVE_INFINITY,
+          },
+        ],
+      });
+
+      expect(await screen.findByRole('button', { name: 'Reset Filters' }, { timeout: 4000 })).toBeInTheDocument();
+    });
+
+    it('can still be reset when the counts fail', async () => {
+      renderMap('/?neighborhood=Pankow', {
+        mocks: [
+          { request: { query: FilteredPlacesCountDocument }, variableMatcher: () => true, error: new Error('down') },
+        ],
+      });
+
+      expect(await screen.findByRole('button', { name: 'Reset Filters' })).toBeInTheDocument();
+      expect(screen.queryByText(/isn’t enough/)).toBeNull();
+    });
+
+    it('ask for no counts while there are Places, and don’t hide Favorites', async () => {
+      renderMap('/?rating=4', { mocks: [countsMock(() => 1)] });
+      await expectPlaces(['Place a', 'Place dog']);
+      expect(countRequest).not.toHaveBeenCalled();
+
+      goTo('/?neighborhood=Pankow');
+      await screen.findByRole('button', { name: 'Reset Filters' });
+      everyPlaceIsFavorite();
+
+      expect(screen.queryByText(/No places match:/)).toBeNull();
+      await expectPlaces(EVERY_PLACE);
+
+      act(() => {
+        setShowFavorites(false);
+      });
+      expect(await screen.findByRole('button', { name: 'Reset Filters' })).toBeInTheDocument();
+      expect(countRequest).toHaveBeenCalledTimes(1);
+    });
+
+    it('step aside for Search, which offers every Place', async () => {
+      renderMap('/?rating=4&q=b', { mocks: [countsMock(() => 1)] });
+
+      expect(await screen.findByText(/with your filters on/, { selector: 'p:not([role])' })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Suggest it' })).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Search all places' }));
+
+      expect(address()).toBe('/?q=b');
+      await expectPlaces(['Place b']);
+      expect(await filterButton()).toHaveFocus();
+      expect(countRequest).not.toHaveBeenCalled();
+    });
+  });
+
   describe('the row of popular Collections', () => {
     const findRow = async () => await screen.findByRole('navigation', { name: 'Popular' });
     const queryRow = () => screen.queryByRole('navigation', { name: 'Popular' });
@@ -643,12 +890,7 @@ describe('MainPage', () => {
       await findRow();
       await expectPlaces(EVERY_PLACE);
 
-      act(() => {
-        usePlacesStore.setState(({ places }) => ({
-          places: places.map((item) => ({ ...item, properties: { ...item.properties, isFavorite: true } })),
-        }));
-        setShowFavorites(true);
-      });
+      everyPlaceIsFavorite();
       expect(queryRow()).toBeNull();
 
       act(() => {

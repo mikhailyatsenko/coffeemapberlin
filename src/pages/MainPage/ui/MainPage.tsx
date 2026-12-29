@@ -1,27 +1,25 @@
-import { Suspense } from 'react';
+import { Suspense, useRef } from 'react';
 import { FloatingButtons } from 'widgets/FloatingButtons';
 import { MainMapLazy } from 'widgets/Map';
 import { PlacesList } from 'widgets/PlacesList';
 import { EmptyFilterResults, FilterPanel } from 'features/FilterPanel';
 import { FloatingFilterButton } from 'features/FloatingFilterButton';
 import { EmptySearchResults, SearchPlaces } from 'features/SearchPlaces';
-import { hasPopularCollections } from 'shared/lib/collections';
-import { countFilters, getMapPath } from 'shared/lib/mapAddress';
+import { type Filters, getMapPath, NO_FILTERS } from 'shared/lib/mapAddress';
 import { buildMainTags } from 'shared/lib/pageTags';
-import { type Place } from 'shared/stores/places';
 import { Loader } from 'shared/ui/Loader';
 import { PageHead } from 'shared/ui/PageHead';
 import { useAllPlaces } from '../api/useAllPlaces';
 import { useFilteredPlaces } from '../api/useFilteredPlaces';
+import { AppliedFilters } from '../components/AppliedFilters';
 import { ErrorLoadingPlaces } from '../components/ErrorLoadingPlaces';
 import { PopularRow } from '../components/PopularRow';
 import { getMapTarget } from '../lib/getMapTarget';
+import { getResultsView } from '../lib/getResultsView';
 import { useKeptMapView } from '../model/useKeptMapView';
 import { useMapAddress } from '../model/useMapAddress';
 import { useShownPlaces } from '../model/useShownPlaces';
 import cls from './MainPage.module.scss';
-
-const NO_PLACES: Place[] = [];
 
 export const MainPage = () => {
   const { addressFilters, searchQuery, changeSearch, applyFilters, resetFilters } = useMapAddress();
@@ -34,11 +32,8 @@ export const MainPage = () => {
 
   const addressPath = getMapPath(addressFilters);
 
-  const { filters } = filtered;
+  const { filters, appliedValues } = filtered;
   const result = filtered.shown?.result;
-  const activeFilterCount = countFilters(filters);
-  const hasActiveFilters = activeFilterCount > 0;
-  const isFilterResult = hasActiveFilters && Array.isArray(result);
 
   const error = allPlaces.error ?? filtered.error;
   const keptMapView = useKeptMapView({ path: addressPath, placesKey, isMapClosed: Boolean(error) });
@@ -51,17 +46,30 @@ export const MainPage = () => {
     // Favorites are chosen from all Places, whatever the Filters.
     isComplete: showFavorites ? allPlaces.isComplete : isResultKnown,
   });
-  const showEmptyResults = isFilterResult && result?.length === 0;
-  const showEmptySearchResults = !showEmptyResults && isResultKnown && places.length > 0 && shownPlaces.length === 0;
+  const view = getResultsView({
+    appliedValues,
+    searchQuery,
+    showFavorites,
+    isLoading: filtered.isLoading,
+    shownCount: isResultKnown ? shownPlaces.length : undefined,
+  });
+  // Whatever Search and Favorites show meanwhile, so that the counts of the message are asked for once.
+  const isFilterResultEmpty = !filtered.isLoading && Array.isArray(result) && result.length === 0;
 
-  const isPopularRowShown = !hasActiveFilters && !searchQuery.trim() && !showFavorites;
+  const placesGeo = { type: 'FeatureCollection' as const, features: shownPlaces };
 
-  const listedPlaces = showEmptyResults ? NO_PLACES : shownPlaces;
-  const placesGeo = { type: 'FeatureCollection' as const, features: listedPlaces };
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+  /** For the buttons that go away with the Filters they change: the focus would be lost with them. */
+  const applyAndLeave = (next: Filters) => {
+    applyFilters(next);
+    filterButtonRef.current?.focus();
+  };
+  const clearFilters = () => {
+    applyAndLeave(NO_FILTERS);
+  };
 
-  // Like the old dot, the count shows only once the Filters' results have loaded
   const filterButton = !showFavorites && (
-    <FloatingFilterButton activeFilterCount={isFilterResult ? activeFilterCount : 0} inline />
+    <FloatingFilterButton activeFilterCount={appliedValues.length} buttonRef={filterButtonRef} inline />
   );
 
   // Every Place, not only those that Filters, Search or Favorites leave: search engines read the page as it opens.
@@ -87,24 +95,45 @@ export const MainPage = () => {
           resultsCount={isResultKnown ? shownPlaces.length : undefined}
           addon={filterButton}
         />
-        {isPopularRowShown && <PopularRow />}
-        {showEmptyResults && <EmptyFilterResults onResetFilters={resetFilters} />}
-        {showEmptySearchResults && (
+        {view.hasPopularRow && <PopularRow />}
+        {view.hasAppliedRow && (
+          <AppliedFilters
+            appliedValues={appliedValues}
+            placesCount={view.placesCount}
+            onApply={applyFilters}
+            onLeave={applyAndLeave}
+          />
+        )}
+        {/* Always in the page: a status that comes together with its text isn't announced. */}
+        <p role="status" className="sr-only">
+          {view.announcement}
+        </p>
+        {isFilterResultEmpty && (
+          <EmptyFilterResults
+            key={getMapPath(filters)}
+            appliedValues={appliedValues}
+            isHidden={!view.isEmptyByFilters}
+            onApply={applyAndLeave}
+            onReset={clearFilters}
+          />
+        )}
+        {view.isEmptyBySearch && (
           <EmptySearchResults
             query={searchQuery}
             onClear={() => {
               changeSearch('');
             }}
+            onSearchAll={view.hasAppliedRow ? clearFilters : undefined}
           />
         )}
         {/* Also without Places: the list has to know that another set was shown in between. */}
-        <PlacesList places={listedPlaces} placesKey={placesKey} />
+        <PlacesList places={shownPlaces} placesKey={placesKey} />
         <Suspense fallback={null}>
           <MainMapLazy placesGeo={placesGeo} initialView={keptMapView} {...mapTarget} />
         </Suspense>
       </main>
-      {/* The space is kept even while the row is hidden or loads, so that the button never moves. */}
-      <div className={hasPopularCollections() ? cls.belowPopularRow : undefined}>
+      {/* The space is kept even while no row of chips is shown, so that the button never moves. */}
+      <div className={cls.belowChipRow}>
         <FloatingButtons showFavorites={showFavorites} favoritesQuantity={favoritesQuantity} />
       </div>
       <FilterPanel

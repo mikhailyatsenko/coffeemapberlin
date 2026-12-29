@@ -174,6 +174,8 @@ describe('FilterPanel', () => {
         'Features (meets all selected)',
         'Work',
         "Who's coming",
+        // Long, so it comes last.
+        'Neighborhood',
       ]);
       const featuresOf = (name: string) =>
         within(screen.getByRole('group', { name }))

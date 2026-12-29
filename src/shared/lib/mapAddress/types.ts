@@ -5,6 +5,17 @@ export interface Filters {
   selectedFeatureIds: string[];
 }
 
+/** One applied value of the Filters, ready to be shown and taken away. */
+export interface AppliedValue {
+  key: string;
+  /** Short, for a chip: "4.5+". */
+  label: string;
+  /** Clear by itself, for a sentence or a button's name: "rating 4.5+". */
+  name: string;
+  /** The Filters that stay when this one is removed. */
+  without: Filters;
+}
+
 /** What the main page's address holds: the applied Filters and Search. */
 export interface MapSelection extends Filters {
   searchQuery: string;

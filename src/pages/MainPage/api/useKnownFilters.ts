@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { useAvailableNeighborhoodsQuery, useFeatureGroupsQuery } from 'shared/generated/graphql';
-import { type Filters } from 'shared/lib/mapAddress';
+import { type Filters, getAppliedValues } from 'shared/lib/mapAddress';
 
 const keepKnown = (values: string[], known: string[] | undefined) =>
   known ? values.filter((value) => known.includes(value)) : values;
@@ -12,13 +13,22 @@ export const useKnownFilters = ({ minRating, neighborhood, selectedFeatureIds }:
   const neighborhoodsQuery = useAvailableNeighborhoodsQuery({ skip: neighborhood.length === 0 });
   const featuresQuery = useFeatureGroupsQuery({ skip: selectedFeatureIds.length === 0 });
 
-  const filters: Filters = {
-    minRating,
-    neighborhood: keepKnown(neighborhood, neighborhoodsQuery.data?.availableNeighborhoods.neighborhoods),
-    selectedFeatureIds: keepKnown(
-      selectedFeatureIds,
-      featuresQuery.data?.featureGroups.flatMap(({ features }) => features.map(({ id }) => id)),
-    ),
-  };
-  return { filters, isChecking: neighborhoodsQuery.loading || featuresQuery.loading };
+  const knownNeighborhoods = neighborhoodsQuery.data?.availableNeighborhoods.neighborhoods;
+  const featureGroups = featuresQuery.data?.featureGroups;
+
+  const known = useMemo(() => {
+    const features = featureGroups?.flatMap((group) => group.features);
+    const filters: Filters = {
+      minRating,
+      neighborhood: keepKnown(neighborhood, knownNeighborhoods),
+      selectedFeatureIds: keepKnown(
+        selectedFeatureIds,
+        features?.map(({ id }) => id),
+      ),
+    };
+    const featureLabels = new Map(features?.map(({ id, label }) => [id, label]));
+    return { filters, appliedValues: getAppliedValues(filters, featureLabels) };
+  }, [minRating, neighborhood, selectedFeatureIds, knownNeighborhoods, featureGroups]);
+
+  return { ...known, isChecking: neighborhoodsQuery.loading || featuresQuery.loading };
 };

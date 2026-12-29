@@ -54,10 +54,6 @@ export const getPopularCollections = (totals: readonly CollectionTotal[]) => {
   ).slice(0, MAX_POPULAR_COLLECTIONS);
 };
 
-/** Whether the main page may have that row; known before the counts load. */
-export const hasPopularCollections = () =>
-  POPULAR_COLLECTIONS.some(({ ortsteil, theme }) => findCollection(ortsteil, theme));
-
 /** The links on a Neighborhood's page: the Collections of its Ortsteile. */
 export const getNeighborhoodCollections = (neighborhood: string, totals: readonly CollectionTotal[]) =>
   getLinkedCollections(totals).filter(({ ortsteil }) => ortsteil.neighborhood === neighborhood);

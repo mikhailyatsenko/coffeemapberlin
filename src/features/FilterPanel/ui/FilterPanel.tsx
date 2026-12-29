@@ -77,11 +77,6 @@ const FilterPanelComponent = ({ appliedFilters, addressKey, onApplyFilters, onRe
 
       <div className={cls.content}>
         <RatingFilter minRating={draft.minRating} onChange={setMinRating} />
-        <NeighborhoodFilter
-          neighborhood={draft.neighborhood}
-          onToggle={toggleNeighborhood}
-          onClear={clearNeighborhoods}
-        />
         {loadingFeatures ? (
           <div className={cls.featuresLoading} role="status" aria-label="Loading features">
             <Spinner />
@@ -94,6 +89,11 @@ const FilterPanelComponent = ({ appliedFilters, addressKey, onApplyFilters, onRe
             onToggle={toggleFeature}
           />
         )}
+        <NeighborhoodFilter
+          neighborhood={draft.neighborhood}
+          onToggle={toggleNeighborhood}
+          onClear={clearNeighborhoods}
+        />
       </div>
 
       <FilterFooter

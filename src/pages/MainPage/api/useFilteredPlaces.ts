@@ -10,7 +10,7 @@ import { useKnownFilters } from './useKnownFilters';
  * Filters of its own, and is `null` when nothing was: every Place must not pass for the answer.
  */
 export const useFilteredPlaces = (addressFilters: Filters) => {
-  const { filters, isChecking } = useKnownFilters(addressFilters);
+  const { filters, appliedValues, isChecking } = useKnownFilters(addressFilters);
   const isFiltered = hasFilters(filters);
 
   // Asked before the check is over: nearly always the values are right, and the Places come without a wait.
@@ -31,6 +31,8 @@ export const useFilteredPlaces = (addressFilters: Filters) => {
   const failure = isChecking ? undefined : error;
   return {
     filters,
+    /** The same Filters value by value, with their names. */
+    appliedValues,
     shown: lastShown,
     isLoading: current === null && !failure,
     error: failure,
