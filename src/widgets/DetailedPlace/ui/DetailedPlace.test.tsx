@@ -605,14 +605,14 @@ describe('DetailedPlace of a closed Place', () => {
   });
 });
 
-describe('DetailedPlace photos', () => {
+describe('DetailedPlace Place photos', () => {
   const CDN = 'https://ik.imagekit.io/bdga8gpws';
   const PLACEHOLDER = '/places-images/default-place-img.jpg';
 
-  const photos = () => screen.getAllByRole('img', { name: /^Bonanza image/ });
-  const photoUrls = () => photos().map((photo) => photo.getAttribute('src'));
+  const placePhotos = () => screen.getAllByRole('img', { name: /^Bonanza image/ });
+  const photoUrls = () => placePhotos().map((img) => img.getAttribute('src'));
   const fullScreen = () => screen.queryByRole('dialog', { name: 'Lightbox' });
-  const arrows = () => screen.queryAllByRole('button', { name: /^(Previous|Next) image$/ });
+  const arrows = () => screen.queryAllByRole('button', { name: /^(Previous|Next)( image)?$/ });
 
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
@@ -632,23 +632,24 @@ describe('DetailedPlace photos', () => {
     return page;
   };
 
-  it('shows main.jpg of a Place without a photo list, and opens it on the whole screen', async () => {
+  it('shows main.jpg of a Place without a list of Place photos, and opens it on the whole screen', async () => {
     await openPlace([]);
 
     expect(photoUrls()).toEqual([`${CDN}/places-main-img/a/main.jpg`]);
     expect(arrows()).toHaveLength(0);
 
-    await userEvent.click(photos()[0]);
+    await userEvent.click(placePhotos()[0]);
     expect(fullScreen()).toBeInTheDocument();
+    expect(arrows()).toHaveLength(0);
   });
 
   it('shows the placeholder, which does not open, when main.jpg is missing', async () => {
     await openPlace([]);
 
-    fireEvent.error(photos()[0]);
+    fireEvent.error(placePhotos()[0]);
 
     expect(photoUrls()).toEqual([PLACEHOLDER]);
-    await userEvent.click(photos()[0]);
+    await userEvent.click(placePhotos()[0]);
     expect(fullScreen()).not.toBeInTheDocument();
   });
 
@@ -659,16 +660,17 @@ describe('DetailedPlace photos', () => {
 
     // From the cache, so the page goes straight from one Place to the other.
     navigateTo('a');
-    await userEvent.click(photos()[0]);
+    await userEvent.click(placePhotos()[0]);
 
     expect(fullScreen()).toBeInTheDocument();
   });
 
-  it('shows only the photos of the list when there is one', async () => {
+  it('shows only the Place photos of the list when there is one', async () => {
     await openPlace(['places-main-img/a/front.jpg', 'places-main-img/a/inside.jpg']);
 
     expect(photoUrls()).toEqual([`${CDN}/places-main-img/a/front.jpg`, `${CDN}/places-main-img/a/inside.jpg`]);
-    await userEvent.click(photos()[1]);
+    await userEvent.click(placePhotos()[1]);
     expect(fullScreen()).toBeInTheDocument();
+    expect(arrows()).not.toHaveLength(0);
   });
 });

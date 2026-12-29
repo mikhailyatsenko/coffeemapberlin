@@ -24,12 +24,13 @@ export const ImageSlider: React.FC<ImageSliderProps> = ({ placeId, images, place
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [openLightbox, setOpenLightbox] = useState(false);
   const [imgLightboxIndex, setImgLightboxIndex] = useState(0);
-  const [isMainPhotoMissing, setIsMainPhotoMissing] = useState(false);
+  const [isPlacePhotoMissing, setIsPlacePhotoMissing] = useState(false);
   const zoomRef = useRef<ZoomRef>(null);
 
   const hasList = images.length > 0;
-  const photos = hasList ? images : [`places-main-img/${placeId}/main.jpg`];
-  const showsPlaceholder = !hasList && isMainPhotoMissing;
+  const placePhotos = hasList ? images : [`places-main-img/${placeId}/main.jpg`];
+  // The list may still come with a refetch.
+  const showsPlaceholder = !hasList && isPlacePhotoMissing;
 
   const updateScrollState = useCallback((scroller: Element) => {
     const { scrollLeft, scrollWidth, clientWidth } = scroller;
@@ -61,27 +62,34 @@ export const ImageSlider: React.FC<ImageSliderProps> = ({ placeId, images, place
 
   return (
     <div className={cls.horizontalMediaScroller}>
-      {photos.map((image, index) => (
+      {placePhotos.map((image, index) => (
         <figure key={image} className={cls.scrollerItem}>
           <ImgWithLoader
+            fetchPriority={hasList ? undefined : 'high'}
             loading={index === 0 ? 'eager' : 'lazy'}
             src={`${IMAGEKIT_CDN_URL}/${image}`}
             alt={`${placeName} image ${index + 1}`}
             className={clsx(cls.scrollerImage, showsPlaceholder && cls.placeholder)}
             errorFallbackUrl={PLACEHOLDER_URL}
             onError={() => {
-              if (!hasList) setIsMainPhotoMissing(true);
+              if (hasList) return;
+              setIsPlacePhotoMissing(true);
+              setOpenLightbox(false);
             }}
-            onClick={() => {
-              setImgLightboxIndex(index);
-              setOpenLightbox(true);
-            }}
+            onClick={
+              showsPlaceholder
+                ? undefined
+                : () => {
+                    setImgLightboxIndex(index);
+                    setOpenLightbox(true);
+                  }
+            }
           />
         </figure>
       ))}
 
       {/* Navigation arrows */}
-      {photos.length > 1 && canScrollLeft && (
+      {placePhotos.length > 1 && canScrollLeft && (
         <button
           className={cls.navArrowLeft}
           onClick={() => {
@@ -95,7 +103,7 @@ export const ImageSlider: React.FC<ImageSliderProps> = ({ placeId, images, place
           <LeftArrowIcon />
         </button>
       )}
-      {photos.length > 1 && canScrollRight && (
+      {placePhotos.length > 1 && canScrollRight && (
         <button
           className={cls.navArrowRight}
           onClick={() => {
@@ -112,12 +120,13 @@ export const ImageSlider: React.FC<ImageSliderProps> = ({ placeId, images, place
       <Lightbox
         thumbnails={{ position: 'bottom', width: 80, height: 80, showToggle: true }}
         zoom={{ ref: zoomRef, maxZoomPixelRatio: 2, doubleClickMaxStops: 3 }}
+        render={placePhotos.length > 1 ? undefined : { buttonPrev: () => null, buttonNext: () => null }}
         plugins={[Zoom, Thumbnails]}
-        open={openLightbox && !showsPlaceholder}
+        open={openLightbox}
         close={() => {
           setOpenLightbox(false);
         }}
-        slides={photos.map((url) => ({ src: `${IMAGEKIT_CDN_URL}/${url}` }))}
+        slides={placePhotos.map((url) => ({ src: `${IMAGEKIT_CDN_URL}/${url}` }))}
         index={imgLightboxIndex}
         on={{
           view: ({ index }) => {
