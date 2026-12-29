@@ -1,0 +1,26 @@
+.collections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 20px 16px;
+  padding: 28px 40px 12px;
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+}
+
+.title {
+  margin-bottom: 4px;
+  font-size: 14px;
+  color: var(--text-footer-hover);
+}
+
+.link {
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--text-footer-muted);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--text-footer-hover);
+    text-decoration: underline;
+  }
+}

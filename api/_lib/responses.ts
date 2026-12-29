@@ -1,5 +1,5 @@
 import { NOT_FOUND_TAGS } from '../../src/shared/lib/pageTags/index.js';
-import { NOT_FOUND_CONTENT } from './content.js';
+import { NOT_FOUND_CONTENT, renderFooter } from './content.js';
 import type { Page } from './pages.js';
 import { fillTemplate } from './template.js';
 
@@ -18,9 +18,14 @@ const cachedByCdn = (cdnCache: string) => ({
   'vercel-cdn-cache-control': cdnCache,
 });
 
-export const foundPage = (template: string, page: Page) =>
-  htmlResponse(fillTemplate(template, page), 200, cachedByCdn(page.isIncomplete ? BRIEF_CDN_CACHE : FOUND_CDN_CACHE));
+export const foundPage = (template: string, { totals, content, ...page }: Page) =>
+  htmlResponse(
+    fillTemplate(template, { ...page, content: content + renderFooter(totals ?? []) }),
+    200,
+    cachedByCdn(totals ? FOUND_CDN_CACHE : BRIEF_CDN_CACHE),
+  );
 
+/** Without the footer's links: search engines don't follow them from here, and an unknown address is answered without the API. */
 export const notFoundPage = (template: string) =>
   htmlResponse(
     fillTemplate(template, { tags: NOT_FOUND_TAGS, content: NOT_FOUND_CONTENT }),

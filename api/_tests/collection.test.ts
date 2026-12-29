@@ -58,7 +58,7 @@ const open = async (path = '/cafes/kreuzberg/work') => {
   return { response, html: await response.text() };
 };
 
-const rootOf = (html: string) => html.slice(html.indexOf('<div id="root">'), html.indexOf('</main></div>'));
+const rootOf = (html: string) => html.slice(html.indexOf('<div id="root">'), html.indexOf('</main>'));
 
 /** What React reads: the text of the element, up to the first thing that ends a script. */
 const embeddedDataOf = (html: string) =>
@@ -144,6 +144,19 @@ describe('a published Collection', () => {
       ['/cafes/kreuzberg/breakfast-brunch', 'Breakfast &amp; brunch in Kreuzberg'],
       ['/cafes/neukoelln/work', 'Laptop-friendly cafes in Neukölln'],
     ]);
+  });
+
+  it('has the links of the footer after its own', async () => {
+    apiHasCollection(placesOf(8));
+
+    const { html } = await open();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(html).toContain(
+      '</main><footer><h2>Kreuzberg</h2><ul><li><a href="/cafes/kreuzberg/work">Laptop-friendly</a></li>' +
+        '<li><a href="/cafes/kreuzberg/breakfast-brunch">Breakfast &amp; brunch</a></li></ul>' +
+        '<h2>Neukölln</h2><ul><li><a href="/cafes/neukoelln/work">Laptop-friendly</a></li></ul></footer></div>',
+    );
   });
 
   it('has breadcrumbs through its Neighborhood and lists its Places in its structured data', async () => {

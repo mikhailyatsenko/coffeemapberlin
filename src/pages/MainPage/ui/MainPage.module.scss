@@ -1,0 +1,5 @@
+.belowPopularRow {
+  @media (max-width: 767px) {
+    --floating-buttons-offset: 40px; /* read by FloatingButtons */
+  }
+}

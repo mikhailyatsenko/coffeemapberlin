@@ -3,6 +3,7 @@ import { AppRoutes } from '../../src/shared/constants/routes.js';
 import {
   EMBEDDED_COLLECTION_ID,
   findCollection,
+  type CollectionTotal,
   type EmbeddedCollection,
 } from '../../src/shared/lib/collections/index.js';
 import {
@@ -32,8 +33,8 @@ export interface Page {
   content: string;
   /** The element with the data React starts from, for a page that has it. */
   embeddedDataHtml?: string;
-  /** Something that the page can do without failed to load. */
-  isIncomplete?: boolean;
+  /** How many Places each Collection has, for the links in the footer; null when they failed to load. */
+  totals: CollectionTotal[] | null;
 }
 
 /** Makes a page from the parts of its address that vary, if any. Null: there is no such page. */
@@ -41,9 +42,7 @@ type PageBuilder = (...parameters: string[]) => Promise<Page | null>;
 
 const placePage: PageBuilder = async (id) => {
   const [place, totals] = await Promise.all([fetchPlace(id), fetchCollectionTotals()]);
-  return (
-    place && { tags: buildPlaceTags(place), content: renderPlaceContent(place, totals), isIncomplete: totals === null }
-  );
+  return place && { tags: buildPlaceTags(place), content: renderPlaceContent(place, totals), totals };
 };
 
 const neighborhoodPage: PageBuilder = async (slug) => {
@@ -52,7 +51,7 @@ const neighborhoodPage: PageBuilder = async (slug) => {
     neighborhood && {
       tags: buildNeighborhoodTags({ neighborhood: neighborhood.name, places: neighborhood.places }),
       content: renderNeighborhoodContent(neighborhood, totals),
-      isIncomplete: totals === null,
+      totals,
     }
   );
 };
@@ -68,23 +67,28 @@ const collectionPage: PageBuilder = async (ortsteil, theme) => {
     tags: buildCollectionTags(collection, data.places),
     content: renderCollectionContent(collection, data, intro),
     embeddedDataHtml: renderEmbeddedData(EMBEDDED_COLLECTION_ID, embedded),
+    totals: data.totals,
   };
 };
 
 const articlePage: PageBuilder = async (slug) => {
-  const article = await fetchArticle(slug);
-  return article && { tags: buildArticleTags(article), content: await renderArticleContent(article) };
+  const [article, totals] = await Promise.all([fetchArticle(slug), fetchCollectionTotals()]);
+  return article && { tags: buildArticleTags(article), content: await renderArticleContent(article), totals };
 };
 
-const journalPage: PageBuilder = async () => ({
-  tags: SIMPLE_PAGE_TAGS.journal,
-  content: renderJournalContent(await fetchArticles()),
-});
+const journalPage: PageBuilder = async () => {
+  const [articles, totals] = await Promise.all([fetchArticles(), fetchCollectionTotals()]);
+  return { tags: SIMPLE_PAGE_TAGS.journal, content: renderJournalContent(articles), totals };
+};
 
 /** Its content is the page's heading and its description. */
 const simplePage =
   (tags: PageTags, heading: string): PageBuilder =>
-  async () => ({ tags, content: renderSimpleContent(heading, tags.description) });
+  async () => ({
+    tags,
+    content: renderSimpleContent(heading, tags.description),
+    totals: await fetchCollectionTotals(),
+  });
 
 /** The pages with HTML of their own. */
 export const PAGES: Partial<Record<AppRoutes, PageBuilder>> = {

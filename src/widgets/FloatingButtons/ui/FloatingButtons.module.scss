@@ -10,7 +10,7 @@
   width: fit-content;
 
   @media (max-width: 767px) {
-    top: 120px; /* below the search row */
+    top: calc(120px + var(--floating-buttons-offset, 0px)); /* below the search row and what the page puts under it */
   }
 }
 

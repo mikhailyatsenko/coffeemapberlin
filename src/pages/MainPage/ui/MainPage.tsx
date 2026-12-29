@@ -6,6 +6,7 @@ import { EmptyFilterResults, FilterPanel } from 'features/FilterPanel';
 import { FloatingFilterButton } from 'features/FloatingFilterButton';
 import { EmptySearchResults, SearchPlaces, filterPlacesByName } from 'features/SearchPlaces';
 import { useGetPlacesQuery, useFilteredPlacesLazyQuery } from 'shared/generated/graphql';
+import { hasPopularCollections } from 'shared/lib/collections';
 import { buildMainTags } from 'shared/lib/pageTags';
 import { useAuthStore } from 'shared/stores/auth';
 import { toFilteredPlacesVariables, useFiltersStore } from 'shared/stores/filters';
@@ -24,7 +25,9 @@ import {
 import { Loader } from 'shared/ui/Loader';
 import { PageHead } from 'shared/ui/PageHead';
 import { ErrorLoadingPlaces } from '../components/ErrorLoadingPlaces/ui/ErrorLoadingPlaces';
+import { PopularRow } from '../components/PopularRow';
 import { useApplyFiltersOnArrival } from '../hooks/useApplyFiltersOnArrival';
+import cls from './MainPage.module.scss';
 
 export const MainPage = () => {
   const places = usePlacesStore((state) => state.places);
@@ -156,6 +159,8 @@ export const MainPage = () => {
   const showEmptyResults = hasActiveFilters && filteredPlaces !== null && filteredPlaces.length === 0;
   const showEmptySearchResults = !showEmptyResults && places.length > 0 && searchedPlaces.length === 0;
 
+  const isPopularRowShown = !hasActiveFilters && !searchQuery.trim() && !showFavorites;
+
   const placesGeo = {
     type: 'FeatureCollection' as const,
     features: showEmptyResults ? [] : searchedPlaces,
@@ -184,6 +189,7 @@ export const MainPage = () => {
       <main>
         {(initialLoading || filteredLoading) && <Loader />}
         <SearchPlaces resultsCount={searchedPlaces.length} addon={filterButton} />
+        {isPopularRowShown && <PopularRow />}
         {showEmptyResults ? (
           <EmptyFilterResults onResetFilters={handleResetFilters} />
         ) : (
@@ -196,10 +202,13 @@ export const MainPage = () => {
           <MainMapLazy placesGeo={placesGeo} />
         </Suspense>
       </main>
-      <FloatingButtons
-        showFavorites={showFavorites}
-        favoritesQuantity={favoritePlaces.length || (!user ? guestFavIds.length : 0)}
-      />
+      {/* The space is kept even while the row is hidden or loads, so that the button never moves. */}
+      <div className={hasPopularCollections() ? cls.belowPopularRow : undefined}>
+        <FloatingButtons
+          showFavorites={showFavorites}
+          favoritesQuantity={favoritePlaces.length || (!user ? guestFavIds.length : 0)}
+        />
+      </div>
       <FilterPanel
         hasActiveFilters={hasActiveFilters}
         onApplyFilters={handleApplyFilters}

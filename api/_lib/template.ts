@@ -13,7 +13,7 @@ const replaceOnce = (html: string, part: RegExp, replacement: string) => {
 };
 
 /** Puts the page's tags in place of the template's own, its content where React will start and its data after that. */
-export const fillTemplate = (template: string, { tags, content, embeddedDataHtml = '' }: Page) => {
+export const fillTemplate = (template: string, { tags, content, embeddedDataHtml = '' }: Omit<Page, 'totals'>) => {
   // The template's description goes first: the page's own comes in with the title.
   let html = replaceOnce(template, /<meta\s+name="description"[^>]*>\s*/, '');
   html = replaceOnce(html, /<title>[^<]*<\/title>/, renderHeadTags(tags));

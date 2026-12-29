@@ -1,8 +1,11 @@
 .Footer {
+  background-color: var(--bg-footer);
+}
+
+.bottomLine {
   font-size: 12px;
   height: fit-content;
   padding: 20px 40px;
-  background-color: var(--bg-footer);
   color: var(--text-footer);
   display: flex;
   align-items: center;

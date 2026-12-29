@@ -1,6 +1,7 @@
 import {
   COLLECTION_THEMES,
   ORTSTEILE,
+  POPULAR_COLLECTIONS,
   PUBLISHED_COLLECTIONS,
   type PublishedCollection,
 } from '../../constants/collections.js';
@@ -42,9 +43,33 @@ export const getLinkedCollections = (totals: readonly CollectionTotal[]): Linked
     }),
   );
 
+const MAX_POPULAR_COLLECTIONS = 6;
+
+/** The row on the main page: the hand-picked ones that links may lead to, in the order they were picked. */
+export const getPopularCollections = (totals: readonly CollectionTotal[]) => {
+  const linked = getLinkedCollections(totals);
+  return POPULAR_COLLECTIONS.flatMap(
+    (popular) =>
+      linked.find(({ ortsteil, theme }) => ortsteil.slug === popular.ortsteil && theme.slug === popular.theme) ?? [],
+  ).slice(0, MAX_POPULAR_COLLECTIONS);
+};
+
+/** Whether the main page may have that row; known before the counts load. */
+export const hasPopularCollections = () =>
+  POPULAR_COLLECTIONS.some(({ ortsteil, theme }) => findCollection(ortsteil, theme));
+
 /** The links on a Neighborhood's page: the Collections of its Ortsteile. */
 export const getNeighborhoodCollections = (neighborhood: string, totals: readonly CollectionTotal[]) =>
   getLinkedCollections(totals).filter(({ ortsteil }) => ortsteil.neighborhood === neighborhood);
+
+/** The footer's links: the Ortsteile that have Collections to lead to, each with its own. */
+export const getCollectionsByOrtsteil = (totals: readonly CollectionTotal[]) => {
+  const linked = getLinkedCollections(totals);
+  return ORTSTEILE.map((ortsteil) => ({
+    ortsteil,
+    collections: linked.filter((collection) => collection.ortsteil === ortsteil),
+  })).filter(({ collections }) => collections.length > 0);
+};
 
 interface PlaceInOrtsteil {
   ortsteil?: { id: string } | null;

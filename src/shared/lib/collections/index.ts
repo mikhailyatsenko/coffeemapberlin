@@ -2,11 +2,14 @@
 export {
   findCollection,
   getCollectionLinkText,
+  getCollectionsByOrtsteil,
   getLinkedCollections,
   getNeighborhoodCollections,
   getPlaceCollections,
+  getPopularCollections,
   getRelatedCollections,
   hasEnoughPlaces,
+  hasPopularCollections,
 } from './collections.js';
 export { EMBEDDED_COLLECTION_ID, type AnonymousPlace, type EmbeddedCollection } from './embeddedData.js';
 export { getCollectionFacts, getCollectionSize } from './facts.js';

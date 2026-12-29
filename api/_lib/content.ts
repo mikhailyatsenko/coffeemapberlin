@@ -3,6 +3,7 @@ import { COLLECTION_THEMES } from '../../src/shared/constants/collections.js';
 import {
   getCollectionFacts,
   getCollectionLinkText,
+  getCollectionsByOrtsteil,
   getNeighborhoodCollections,
   getPlaceCollections,
   getRelatedCollections,
@@ -149,6 +150,15 @@ export const renderJournalContent = (articles: ArticleSummary[]) => {
 /** The page's description stands in for its text, which would be a second copy to keep up to date. */
 export const renderSimpleContent = (heading: string, text?: string) =>
   `<main><h1>${escapeHtml(heading)}</h1>${paragraph(text)}</main>`;
+
+/** The Ortsteile with their Collections, as in the footer of React; nothing without any. */
+export const renderFooter = (totals: CollectionTotal[]) => {
+  const groups = getCollectionsByOrtsteil(totals).map(({ ortsteil, collections }) => {
+    const links = collections.map(({ path, theme }) => `<li><a href="${path}">${escapeHtml(theme.label)}</a></li>`);
+    return `<h2>${escapeHtml(ortsteil.name)}</h2><ul>${links.join('')}</ul>`;
+  });
+  return groups.length > 0 ? `<footer>${groups.join('')}</footer>` : '';
+};
 
 export const NOT_FOUND_CONTENT =
   '<main><h1>Page not found</h1><p>The page you are looking for doesn’t exist or may have been moved.</p>' +

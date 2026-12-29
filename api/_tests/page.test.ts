@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PUBLISHED_COLLECTIONS } from '../../src/shared/constants/collections.js';
 import { AppRoutes, RoutePaths } from '../../src/shared/constants/routes.js';
 import { PLAIN_PAGES } from '../_lib/pages.js';
 import pageFunction from '../page.js';
@@ -142,7 +143,11 @@ beforeEach(() => {
 });
 
 /** The page's own content, where React will start. */
-const rootOf = (html: string) => html.slice(html.indexOf('<div id="root">'), html.indexOf('<script type="module"'));
+const rootOf = (html: string) => {
+  const root = html.slice(html.indexOf('<div id="root">'), html.indexOf('<script type="module"'));
+  return root.replace(/<footer>.*<\/footer>/s, '');
+};
+const footerOf = (html: string) => /<\/main>(<footer>.*<\/footer>)<\/div>/s.exec(html)?.[1];
 
 afterEach(() => {
   vi.useRealTimers();
@@ -399,7 +404,80 @@ describe('the links to Collections of a Neighborhood', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('vercel-cdn-cache-control')).toBe(cdnCache);
     expect(rootOf(html)).toContain('<a href="/place/a">Good</a>');
-    expect(html).not.toMatch(/Full lists|<h2>|\/cafes\//);
+    expect(rootOf(html)).not.toMatch(/Full lists|<h2>|\/cafes\//);
+  });
+});
+
+describe('the footer', () => {
+  const FOOTER =
+    '<footer><h2>Kreuzberg</h2><ul><li><a href="/cafes/kreuzberg/work">Laptop-friendly</a></li>' +
+    '<li><a href="/cafes/kreuzberg/breakfast-brunch">Breakfast &amp; brunch</a></li></ul>' +
+    '<h2>Friedrichshain</h2><ul><li><a href="/cafes/friedrichshain/work">Laptop-friendly</a></li></ul>' +
+    '<h2>Neukölln</h2><ul><li><a href="/cafes/neukoelln/work">Laptop-friendly</a></li></ul></footer>';
+
+  const PAGES_WITH_FOOTER: Array<[string, () => void]> = [
+    [`/place/${PLACE_ID}`, apiHasPlace],
+    [
+      '/neighborhood/tempelhof-sch%C3%B6neberg',
+      () => {
+        apiHasNeighborhood([neighborhoodPlace('a', 'Good', 4, 1)]);
+      },
+    ],
+    [
+      '/journal',
+      () => {
+        strapiHasArticles([article]);
+      },
+    ],
+    [
+      '/journal/arabica-robusta',
+      () => {
+        strapiHasArticles([article]);
+      },
+    ],
+    ['/about', () => {}],
+  ];
+
+  it.each(PAGES_WITH_FOOTER)('of %s has the links people see', async (path, arrange) => {
+    arrange();
+    apiAlsoAnswersCounts(COUNTS);
+
+    const { response, html } = await open(path);
+
+    expect(footerOf(html)).toBe(FOOTER);
+    expect(response.headers.get('vercel-cdn-cache-control')).toBe('max-age=3600, stale-while-revalidate=86400');
+  });
+
+  it.each(PAGES_WITH_FOOTER)(
+    'of %s is left out when the counts fail, and the page is served',
+    async (path, arrange) => {
+      arrange();
+      apiAlsoAnswersCounts(FAILED_COUNTS);
+
+      const { response, html } = await open(path);
+
+      expect(response.status).toBe(200);
+      expect(rootOf(html)).toContain('<h1>');
+      expect(html).not.toContain('<footer>');
+      expect(response.headers.get('vercel-cdn-cache-control')).toBe('max-age=300');
+    },
+  );
+
+  it('is left out when there is no Collection to show', async () => {
+    apiAnswers({ data: { collections: [] } });
+
+    expect((await open('/about')).html).not.toContain('<footer>');
+  });
+
+  it("doesn't wait for the counts while no Collection is published", async () => {
+    const published = PUBLISHED_COLLECTIONS.splice(0);
+
+    const { response, html } = await open('/about');
+    PUBLISHED_COLLECTIONS.push(...published);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(html).not.toContain('<footer>');
+    expect(response.headers.get('vercel-cdn-cache-control')).toBe('max-age=3600, stale-while-revalidate=86400');
   });
 });
 
@@ -754,6 +832,7 @@ const article = {
 describe('an Article', () => {
   it('answers with its title and text', async () => {
     strapiHasArticles([article]);
+    apiAlsoAnswersCounts(COUNTS);
 
     const { response, html } = await open('/journal/arabica-robusta');
 
@@ -866,7 +945,11 @@ describe('no answer from Strapi', () => {
   });
 });
 
-describe('a page that needs no data', () => {
+describe('a page of fixed text', () => {
+  beforeEach(() => {
+    apiAnswers(COUNTS);
+  });
+
   it.each([
     ['/about', 'About | Berlin Coffee Map', 'About'],
     ['/contacts', 'Contact | Berlin Coffee Map', 'Let’s get in touch!'],
@@ -883,7 +966,6 @@ describe('a page that needs no data', () => {
     expect(html).toContain(`<link rel="canonical" href="https://3welle.com${path}">`);
     expect(rootOf(html)).toContain(`<h1>${heading}</h1>`);
     expect(structuredDataOf(html)).toEqual({});
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('is found whatever the case of its address, as in React Router', async () => {
