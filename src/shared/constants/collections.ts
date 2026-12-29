@@ -65,7 +65,23 @@ export interface PublishedCollection extends CollectionAddress {
 }
 
 /** The Collections that have a page. Each needs an intro in ./collectionIntros.ts; any other address is a 404. */
-export const PUBLISHED_COLLECTIONS: PublishedCollection[] = [];
+export const PUBLISHED_COLLECTIONS: PublishedCollection[] = [
+  { ortsteil: 'kreuzberg', theme: 'work' },
+  { ortsteil: 'kreuzberg', theme: 'breakfast-brunch' },
+  { ortsteil: 'kreuzberg', theme: 'dog-friendly' },
+  { ortsteil: 'kreuzberg', theme: 'outdoor-seating' },
+  { ortsteil: 'prenzlauer-berg', theme: 'work' },
+  { ortsteil: 'prenzlauer-berg', theme: 'breakfast-brunch' },
+  { ortsteil: 'prenzlauer-berg', theme: 'dog-friendly' },
+  { ortsteil: 'prenzlauer-berg', theme: 'outdoor-seating' },
+];
 
 /** Up to six, picked by hand, for the main page. One that isn't published stays hidden. */
-export const POPULAR_COLLECTIONS: CollectionAddress[] = [];
+export const POPULAR_COLLECTIONS: CollectionAddress[] = [
+  { ortsteil: 'kreuzberg', theme: 'breakfast-brunch' },
+  { ortsteil: 'mitte', theme: 'work' },
+  { ortsteil: 'prenzlauer-berg', theme: 'outdoor-seating' },
+  { ortsteil: 'kreuzberg', theme: 'dog-friendly' },
+  { ortsteil: 'charlottenburg', theme: 'breakfast-brunch' },
+  { ortsteil: 'friedrichshain', theme: 'dog-friendly' },
+];

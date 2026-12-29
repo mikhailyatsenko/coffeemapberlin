@@ -17,6 +17,21 @@ const wordsIn = (intro: CollectionIntro) =>
     .trim()
     .split(/\s+/).length;
 
+/** House numbers after a street's name, "Paul-Lincke-Ufer 17", and the number in a street's own name. */
+const ADDRESS_NUMBERS =
+  /(?<=(?:stra(?:ß|ss)e|str\.|allee|platz|pl\.|ufer|damm|weg) )\d+(?:\s?[a-z]\b)?(?:[-–]\d+)?|(?<=stra(?:ß|ss)e des )17\. juni(?: \d+)?/gi;
+
+/** Counts go stale. "One" isn't here: it's more often a pronoun. */
+const NUMBERS =
+  /\d+|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|dozens?|hundreds?)\b/gi;
+
+/** The numbers and the word "best" in our own words: a Place's name may hold either. */
+const bannedWordsIn = (intro: CollectionIntro) =>
+  intro.flatMap((part) => {
+    if (typeof part !== 'string') return [];
+    return [...(part.replace(ADDRESS_NUMBERS, '').match(NUMBERS) ?? []), ...(part.match(/\bbest\b/gi) ?? [])];
+  });
+
 /** What is wrong with the published Collections and their intros, in words. */
 const findProblems = (published: CollectionAddress[], intros: Partial<Record<string, CollectionIntro>>) => {
   const keys = published.map(keyOf);
@@ -30,11 +45,14 @@ const findProblems = (published: CollectionAddress[], intros: Partial<Record<str
       const words = wordsIn(intro);
       return words < 60 || words > 100 ? [`${key} has ${words} words`] : [];
     }),
+    ...Object.entries(intros).flatMap(([key, intro = []]) =>
+      bannedWordsIn(intro).map((word) => `${key} says "${word}"`),
+    ),
   ];
 };
 
 describe('the Collections', () => {
-  it('are published with an intro of 60–100 words each, and no intro is left over', () => {
+  it('are published with an intro of 60–100 words each, without numbers or "best", and no intro is left over', () => {
     expect(findProblems(PUBLISHED_COLLECTIONS, COLLECTION_INTROS)).toEqual([]);
   });
 
@@ -52,6 +70,25 @@ describe('the Collections', () => {
     expect(findProblems([work], {})).toEqual(['mitte/work has no intro']);
     expect(findProblems([], { 'mitte/work': words(60) })).toEqual(["mitte/work has an intro but isn't published"]);
     expect(findProblems([work, work], { 'mitte/work': words(60) })).toEqual(['mitte/work is published twice']);
+  });
+
+  it('would fail that check on a number or "best", but not in a name or an address', () => {
+    const work: CollectionAddress = { ortsteil: 'mitte', theme: 'work' };
+    const problemsWith = (...parts: CollectionIntro) =>
+      findProblems([work], { 'mitte/work': [...parts, ' word'.repeat(60)] });
+
+    expect(problemsWith('Open until 18:00.')).toEqual(['mitte/work says "18"', 'mitte/work says "00"']);
+    expect(problemsWith('Three cafes, the Best of 36.')).toEqual([
+      'mitte/work says "Three"',
+      'mitte/work says "36"',
+      'mitte/work says "Best"',
+    ]);
+    expect(problemsWith('Offering 12 cakes and fifteen teas.')).toEqual([
+      'mitte/work says "12"',
+      'mitte/work says "fifteen"',
+    ]);
+    expect(problemsWith({ placeId: 'a', name: 'Best Coffee 36' })).toEqual([]);
+    expect(problemsWith('On Paul-Lincke-Ufer 17, Schönhauser Allee 43A and Straße des 17. Juni 135.')).toEqual([]);
   });
 
   it('have an address of their own each: 7 Ortsteile by 4 themes', () => {
