@@ -194,10 +194,10 @@ const CaptureClient = () => {
 
 /** The address, and what the link to it says about the visit. */
 const LocationProbe = () => {
-  const { pathname, state } = useLocation();
+  const { pathname, search, state } = useLocation();
   return (
     <p data-testid="location">
-      {pathname} {JSON.stringify(state)}
+      {pathname + search} {JSON.stringify(state)}
     </p>
   );
 };
@@ -673,6 +673,18 @@ describe('DetailedPlace Place photos', () => {
     await userEvent.click(placePhotos()[1]);
     expect(fullScreen()).toBeInTheDocument();
     expect(arrows()).not.toHaveLength(0);
+  });
+});
+
+describe('DetailedPlace on the map', () => {
+  it('opens the map at the address of this one Place', async () => {
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    renderPlacePage([placeMock('a', 'Bonanza'), reviewsMock('a')], 'a');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Show on 3.Welle map' }));
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/?place=a null');
+    vi.unstubAllGlobals();
   });
 });
 

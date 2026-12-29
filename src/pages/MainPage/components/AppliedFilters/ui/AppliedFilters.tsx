@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { type AppliedValue, type Filters, NO_FILTERS } from 'shared/lib/mapAddress';
 import { getPlacesCount } from 'shared/lib/placesCount';
 import { ChipRow } from '../../ChipRow';
+import { CrossIcon } from '../../CrossIcon';
 import cls from './AppliedFilters.module.scss';
 
 interface AppliedFiltersProps {
@@ -48,9 +49,7 @@ export const AppliedFilters = ({ appliedValues, placesCount, onApply, onLeave }:
             }}
           >
             {label}
-            <svg className={cls.icon} viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <CrossIcon />
           </button>
         </li>
       ))}

@@ -31,7 +31,7 @@ const VirtualizedListComponent = ({ places, placesKey, containerSize }: Virtuali
   // The hint shows once in a tab
   const [isHintSeen] = useState(() => sessionStorage.getItem(HINT_STORAGE_KEY) !== null);
   const hintDoneRef = useRef(false);
-  const canHint = isMobile && places.length > 0 && isRendered;
+  const canHint = isMobile && places.length > 1 && isRendered;
 
   useEffect(() => {
     const scrollContainer = outerRef.current;

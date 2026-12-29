@@ -2,7 +2,13 @@ import { getMinRatingLabel, MIN_RATINGS, RoutePaths } from 'shared/constants';
 import { type AppliedValue, type Filters, type MapSelection } from './types';
 
 /** The main page's parameters, in the order they are written. A Filter with several values repeats its own. */
-const PARAMS = { search: 'q', neighborhood: 'neighborhood', rating: 'rating', features: 'features' } as const;
+const PARAMS = {
+  place: 'place',
+  search: 'q',
+  neighborhood: 'neighborhood',
+  rating: 'rating',
+  features: 'features',
+} as const;
 
 export const NO_FILTERS: Filters = { minRating: 0, neighborhood: [], selectedFeatureIds: [] };
 
@@ -40,10 +46,12 @@ const getValues = (params: URLSearchParams, name: string) => [
 ];
 
 /**
- * What the address asks for, without the values that can't be right. Whether a Neighborhood or a Feature exists
+ * What the address asks for, without the values that can't be right. Whether a Place, a Neighborhood or a Feature exists
  * is for the caller to check: only the server knows them.
  */
 export const parseMapParams = (params: URLSearchParams): MapSelection => {
+  const placeId = params.get(PARAMS.place)?.trim();
+  if (placeId) return { ...NO_FILTERS, searchQuery: '', placeId };
   const rating = Number(params.get(PARAMS.rating));
   const searchQuery = params.get(PARAMS.search) ?? '';
   return {
@@ -51,6 +59,7 @@ export const parseMapParams = (params: URLSearchParams): MapSelection => {
     neighborhood: getValues(params, PARAMS.neighborhood),
     selectedFeatureIds: getValues(params, PARAMS.features),
     searchQuery: searchQuery.trim() ? searchQuery : '',
+    placeId: null,
   };
 };
 
@@ -60,6 +69,10 @@ export const withMapParams = (params: URLSearchParams, selection: MapSelection) 
   Object.values(PARAMS).forEach((name) => {
     next.delete(name);
   });
+  if (selection.placeId) {
+    next.set(PARAMS.place, selection.placeId);
+    return next;
+  }
   if (selection.searchQuery.trim()) next.set(PARAMS.search, selection.searchQuery);
   // Sorted, so that the same Filters have one address however they were chosen.
   [...selection.neighborhood].sort().forEach((name) => {
@@ -72,8 +85,9 @@ export const withMapParams = (params: URLSearchParams, selection: MapSelection) 
   return next;
 };
 
-/** The main page's address with these Filters and Search; what is left out is unset. */
+/** The main page's address with this selection; what is left out is unset. */
 export const getMapPath = (selection: Partial<MapSelection>) => {
-  const params = withMapParams(new URLSearchParams(), { ...NO_FILTERS, searchQuery: '', ...selection }).toString();
+  const whole = { ...NO_FILTERS, searchQuery: '', placeId: null, ...selection };
+  const params = withMapParams(new URLSearchParams(), whole).toString();
   return params ? `${RoutePaths.main}?${params}` : RoutePaths.main;
 };

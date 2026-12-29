@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (the kept view), 04 (the map fits the results), 05 (the row of chips)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -26,8 +26,28 @@
 
 ## Acceptance criteria
 
-- [ ] Place page → "Show on map": one marker, its card open and whole, at 390, 768 and 1440; a reload shows the same; the way back to all Places works
-- [ ] A tap on markers near each edge at 390: the whole card is visible and doesn't cover the strip or Search
-- [ ] A card's "show on map" in the main list opens the Place's card without hiding the neighbours
-- [ ] A click on empty map closes the card as now; Filters, Search, the kept view and the fit of ticket 04 still behave
-- [ ] Tests cover the address, the one-Place view, its end and an unknown id
+- [x] Place page → "Show on map": one marker, its card open and whole, at 390, 768 and 1440; a reload shows the same; the way back to all Places works
+- [x] A tap on markers near each edge at 390: the whole card is visible and doesn't cover the strip or Search
+- [x] A card's "show on map" in the main list opens the Place's card without hiding the neighbours
+- [x] A click on empty map closes the card as now; Filters, Search, the kept view and the fit of ticket 04 still behave
+- [x] Tests cover the address, the one-Place view, its end and an unknown id
+
+## Comments
+
+2026-12-29, implementation:
+
+- The Place of the address is found by `pages/MainPage/model/useAddressPlace.ts`; `useFilteredPlaces` gives it as one more kind of result, so Filters applied in this view replace it only once their own results are there. `getMapTarget` returns `fitTo: 'place'` for it.
+- The row says "Only", then a chip with the name and a cross. A long name is cut so that the cross stays in sight. After closing, the focus goes to the Filters button, as with the last Filter.
+- `place` drops Filters and Search of the same address altogether, so an unknown id with them is the plain main page too. The address itself isn't rewritten.
+- The view, the list position and "Back to map" stay those of the last ordinary main page: "Back to map" on a Place opened from this view leads there, the browser's Back to the one Place, shown anew. Closing the chip brings the map to the kept view of `/`, or to Berlin when none is kept.
+- Search ends the view on the first letter (cleared before it reaches the address, the view comes back) and, as elsewhere, takes the place of its history entry.
+- Opening this view turns Favorites off, as any address does. So Favorites, a Place, "Show on map", then twice back shows all Places, not Favorites.
+- A card's "show on map" keeps Favorites on when the applied Filters leave its Place out: otherwise there would be no marker to show.
+- `currentPlacePosition` is gone; the store has `placeToShow`, the id a card asks the map for, which the map clears.
+- The highlight is a layer of its own, `highlighted-point`, filtered by the Place's id (`getHighlightLayer`). For ticket 08: the same id can go into an expression in `symbol-sort-key`.
+- The card hangs under its marker as before, 10 px lower, and is narrower where the list leaves less than its 320 px (768). The map's buttons, the heart and the note about the map's data are obstacles (`lib/cardShift.ts`): the map goes the shortest way around them.
+- The map brings the card into sight when it opens and when the window changes its size. Filters applied with a card open fit their results and don't look after the card.
+- Two traps of the library: `flyTo` drops its `offset` under `prefers-reduced-motion`, and `event.viewState` of a reused map may be the one of an earlier page, which spoiled the kept view.
+- The hint of the strip isn't spent on a single card.
+- Checked in the browser on the dev server with the local API at 390, 768 (also with reduced motion) and 1440: "Show on map", a reload, the chip, Back, "Back to map", an unknown id, a card's "show on map" with and without Filters, and markers at eight edges and in the middle; the card's box was compared with everything that lies on the map.
+- Code review: a letter typed and cleared at once took the card away and forgot the kept view; the card stayed closed when the Places loaded anew (a sign-in); Back could show Favorites at the address of one Place. All are fixed and tested. Left as it is, for the owner to decide: a card open while Filters or Search fit their results may end up partly covered.

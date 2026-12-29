@@ -1,0 +1,14 @@
+/* A long name gives way, so that the cross is always in sight. */
+.name {
+  max-width: clamp(
+    60px,
+    calc(100vw - 664px),
+    320px
+  ); /* without the 552px ChipRow keeps clear, "Only" and the rest of the chip */
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  @media (max-width: 767px) {
+    max-width: calc(100vw - 130px); /* without the row's padding, "Only" and the rest of the chip */
+  }
+}

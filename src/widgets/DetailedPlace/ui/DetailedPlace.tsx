@@ -7,8 +7,8 @@ import { SendReportInaccuracyForm } from 'features/SendReportInaccuracyForm';
 import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
 import { usePlaceQuery } from 'shared/generated/graphql';
 import { type Characteristic } from 'shared/generated/graphql';
+import { getMapPath } from 'shared/lib/mapAddress';
 import { buildPlaceTags, getCurrentHours, isPermanentlyClosed } from 'shared/lib/pageTags';
-import { setCurrentPlacePosition } from 'shared/stores/places';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 import { characteristicsMap } from 'shared/ui/CharacteristicCountsIcon';
 import { Modal } from 'shared/ui/Modal';
@@ -81,13 +81,8 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
   }, []);
 
   const openOnMap = useCallback(() => {
-    if (placeData?.place?.geometry.coordinates) {
-      // send a new array reference to force store subscribers to react even if values are equal
-      setCurrentPlacePosition(placeData.place.geometry.coordinates);
-    }
-
-    navigate({ pathname: '/' });
-  }, [navigate, placeData?.place?.geometry.coordinates]);
+    navigate(getMapPath({ placeId }));
+  }, [navigate, placeId]);
 
   const openOnGoogleMaps = useCallback(() => {
     if (placeData?.place?.properties?.googleId) {

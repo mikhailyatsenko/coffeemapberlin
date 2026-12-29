@@ -39,18 +39,24 @@ export const useShownPlaces = ({ filterResult, searchQuery }: ShownPlacesOptions
 
   const shownPlaces = useMemo(() => filterPlacesByName(placesToDisplay, searchQuery), [placesToDisplay, searchQuery]);
 
+  /** Whether the only Place of an address is shown, also while Filters that end this view load. */
+  const isOnePlace = !showFavorites && Boolean(filterResult?.placeId);
+
   const getPlacesKey = () => {
     const search = { searchQuery: searchQuery.trim() };
     if (showFavorites) return places.length > 0 ? `favorites ${getMapPath(search)}` : null;
     const isLoaded = Array.isArray(result) || places.length > 0;
-    return filterResult && isLoaded ? getMapPath({ ...filterResult.filters, ...search }) : null;
+    return filterResult && isLoaded
+      ? getMapPath({ ...filterResult.filters, ...search, placeId: filterResult.placeId })
+      : null;
   };
 
   return {
     places,
     shownPlaces,
-    /** Names the choice these Places are the result of (Filters, Search, Favorites); `null` until they load. */
+    /** Names the choice these Places are the result of (Filters, Search, Favorites, one Place); `null` until they load. */
     placesKey: getPlacesKey(),
+    isOnePlace,
     showFavorites,
     favoritesQuantity: favoritePlaces.length || (!user ? guestFavIds.length : 0),
   };

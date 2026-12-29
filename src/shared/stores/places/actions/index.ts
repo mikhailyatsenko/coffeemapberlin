@@ -1,5 +1,5 @@
 import { usePlacesStore } from '../hooks';
-import { type PlacesState, type Place } from '../types';
+import { type Place } from '../types';
 
 export const PAGE_SIZE = 60;
 export const INITIAL_OFFSET = 0;
@@ -39,14 +39,18 @@ export const toggleFavorite = (placeId: string) => {
   });
 };
 
-export const setCurrentPlacePosition = (position: PlacesState['currentPlacePosition']) => {
-  usePlacesStore.setState({ currentPlacePosition: position });
+export const showPlaceOnMap = (id: string) => {
+  usePlacesStore.setState({ placeToShow: { id } });
+};
+
+export const clearPlaceToShow = () => {
+  usePlacesStore.setState({ placeToShow: null });
 };
 
 export const revalidatePlaces = () => {
   setPlaces([]);
   setShowFavorites(false);
-  setCurrentPlacePosition(null);
+  clearPlaceToShow();
   setInitialBatchLoaded(false);
   setMoreBatchLoaded(false);
 };

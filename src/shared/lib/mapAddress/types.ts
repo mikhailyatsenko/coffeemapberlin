@@ -16,7 +16,9 @@ export interface AppliedValue {
   without: Filters;
 }
 
-/** What the main page's address holds: the applied Filters and Search. */
+/** What the main page's address holds: the applied Filters and Search, or one Place, which wins over them. */
 export interface MapSelection extends Filters {
   searchQuery: string;
+  /** The only Place to show; it may not exist. */
+  placeId: string | null;
 }

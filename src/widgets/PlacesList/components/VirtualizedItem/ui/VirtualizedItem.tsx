@@ -18,7 +18,7 @@ const VirtualizedItemComponent = ({ index, style, place, isMobile, onHeightChang
     return (
       <div style={style}>
         <div style={{ width: MOBILE_ITEM_WIDTH, height: '100%', padding: '0 8px' }}>
-          <PlaceCard index={index} properties={place.properties} coordinates={place.geometry.coordinates} />
+          <PlaceCard index={index} properties={place.properties} />
         </div>
       </div>
     );
@@ -27,7 +27,7 @@ const VirtualizedItemComponent = ({ index, style, place, isMobile, onHeightChang
   return (
     <div style={style}>
       <div ref={itemRef}>
-        <PlaceCard index={index} properties={place.properties} coordinates={place.geometry.coordinates} />
+        <PlaceCard index={index} properties={place.properties} />
       </div>
     </div>
   );

@@ -12,3 +12,12 @@ export const FIT_DURATION_MS = 1000;
 
 /** Around the fitted Places, for their markers; on the right for the names beside them too. */
 export const FIT_MARGIN = { top: 32, bottom: 32, left: 32, right: 72 };
+
+/** For a Place that is asked for: near enough for its marker not to be in a cluster. */
+export const PLACE_ZOOM = 17;
+
+/** Around the card of a Place when the map moves to show all of it. */
+export const CARD_MARGIN = 8;
+
+/** Keeps the highlighted marker clear of its card, which hangs under it. */
+export const CARD_OFFSET: [number, number] = [0, 10];

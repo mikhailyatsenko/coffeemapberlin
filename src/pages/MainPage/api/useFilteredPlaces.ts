@@ -1,15 +1,23 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useFilteredPlacesQuery } from 'shared/generated/graphql';
 import { type Filters, getMapPath, hasFilters } from 'shared/lib/mapAddress';
 import { toFilteredPlacesVariables } from 'shared/stores/filters';
+import { type Place } from 'shared/stores/places';
 import { type FilterResult, type ShownFilterResult } from '../types';
 import { useKnownFilters } from './useKnownFilters';
 
+interface OnePlaceOptions {
+  /** The one Place the address asks for. */
+  place: Place | undefined;
+  /** Whether it may still load. */
+  isPending: boolean;
+}
+
 /**
- * The Places that match the Filters of the address. While they load, `shown` stays what was last shown, with the
+ * The Places that match the Filters of the address, or the one Place it asks for. While they load, `shown` stays what was last shown, with the
  * Filters of its own, and is `null` when nothing was: every Place must not pass for the answer.
  */
-export const useFilteredPlaces = (addressFilters: Filters) => {
+export const useFilteredPlaces = (addressFilters: Filters, { place, isPending }: OnePlaceOptions) => {
   const { filters, appliedValues, isChecking } = useKnownFilters(addressFilters);
   const isFiltered = hasFilters(filters);
 
@@ -19,21 +27,29 @@ export const useFilteredPlaces = (addressFilters: Filters) => {
     variables: toFilteredPlacesVariables(filters),
   });
 
+  const onePlace = useMemo(() => place && [place], [place]);
+  const placeId = place?.id ?? null;
+
   const getCurrent = (): FilterResult | null => {
+    if (isPending) return null;
+    if (onePlace) return onePlace;
     if (!isFiltered) return 'all';
     return isChecking ? null : data?.filteredPlaces.places ?? null;
   };
   const current = getCurrent();
   const [lastShown, setLastShown] = useState<ShownFilterResult | null>(null);
-  const isLastShown = current === lastShown?.result && getMapPath(filters) === getMapPath(lastShown.filters);
-  if (current !== null && !isLastShown) setLastShown({ result: current, filters });
+  const isLastShown =
+    current === lastShown?.result &&
+    getMapPath({ ...filters, placeId }) === getMapPath({ ...lastShown.filters, placeId: lastShown.placeId });
+  if (current !== null && !isLastShown) setLastShown({ result: current, filters, placeId });
 
   const failure = isChecking ? undefined : error;
   return {
     filters,
     /** The same Filters value by value, with their names. */
     appliedValues,
-    shown: lastShown,
+    // A Place that may not exist is waited for with nothing: neither other Places nor the ordinary page is the answer.
+    shown: isPending ? null : lastShown,
     isLoading: current === null && !failure,
     error: failure,
   };

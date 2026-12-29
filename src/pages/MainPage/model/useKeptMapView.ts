@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { getKeptMapView, getMapView, openMap, setMapPath, setMapPlacesKey } from 'shared/stores/lastMap';
 
 interface KeptMapViewOptions {
-  path: string;
+  /** `null` while one Place is shown: that view is never kept, and leaves the last one alone. */
+  path: string | null;
   placesKey: string | null;
   /** Whether an error stands in place of the map. */
   isMapClosed: boolean;
@@ -13,10 +14,14 @@ interface KeptMapViewOptions {
  * Filters and Search. Keeps the address and the shown set of Places up to date for the way back from other pages.
  */
 export const useKeptMapView = ({ path, placesKey, isMapClosed }: KeptMapViewOptions) => {
-  const [view, setView] = useState(() => getKeptMapView(path));
+  const [view, setView] = useState(() => (path === null ? null : getKeptMapView(path)));
   const isOpenRef = useRef(false);
 
   useLayoutEffect(() => {
+    if (path === null) {
+      isOpenRef.current = false;
+      return;
+    }
     if (isOpenRef.current) setMapPath(path);
     else openMap(path);
     isOpenRef.current = true;

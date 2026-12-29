@@ -13,30 +13,44 @@ import { useAllPlaces } from '../api/useAllPlaces';
 import { useFilteredPlaces } from '../api/useFilteredPlaces';
 import { AppliedFilters } from '../components/AppliedFilters';
 import { ErrorLoadingPlaces } from '../components/ErrorLoadingPlaces';
+import { OnePlace } from '../components/OnePlace';
 import { PopularRow } from '../components/PopularRow';
 import { getMapTarget } from '../lib/getMapTarget';
 import { getResultsView } from '../lib/getResultsView';
+import { useAddressPlace } from '../model/useAddressPlace';
 import { useKeptMapView } from '../model/useKeptMapView';
 import { useMapAddress } from '../model/useMapAddress';
+import { usePlaceToShow } from '../model/usePlaceToShow';
 import { useShownPlaces } from '../model/useShownPlaces';
 import cls from './MainPage.module.scss';
 
 export const MainPage = () => {
   const { addressFilters, searchQuery, changeSearch, applyFilters, resetFilters } = useMapAddress();
   const allPlaces = useAllPlaces();
-  const filtered = useFilteredPlaces(addressFilters);
-  const { places, shownPlaces, placesKey, showFavorites, favoritesQuantity } = useShownPlaces({
+  const addressPlace = useAddressPlace({
+    placeId: addressFilters.placeId,
+    isSearching: Boolean(searchQuery.trim()),
+    isComplete: allPlaces.isComplete,
+  });
+  const filtered = useFilteredPlaces(addressFilters, addressPlace);
+  const { places, shownPlaces, placesKey, isOnePlace, showFavorites, favoritesQuantity } = useShownPlaces({
     filterResult: filtered.shown,
     searchQuery,
   });
-
-  const addressPath = getMapPath(addressFilters);
 
   const { filters, appliedValues } = filtered;
   const result = filtered.shown?.result;
 
   const error = allPlaces.error ?? filtered.error;
-  const keptMapView = useKeptMapView({ path: addressPath, placesKey, isMapClosed: Boolean(error) });
+  // Neither the view of the map nor the position in the list is kept then.
+  const isPlaceAsked = addressPlace.isAsked && !showFavorites;
+  const keptKey = isPlaceAsked || isOnePlace ? null : placesKey;
+  const keptMapView = useKeptMapView({
+    path: isPlaceAsked ? null : getMapPath({ ...addressFilters, placeId: null }),
+    placesKey: keptKey,
+    isMapClosed: Boolean(error),
+  });
+  const placeToShow = usePlaceToShow({ showFavorites, filterResult: result });
 
   // Before every Place has loaded, "nothing found" and the number of found ones may still be wrong
   const isResultKnown = result === 'all' ? allPlaces.isComplete : result !== undefined;
@@ -45,9 +59,12 @@ export const MainPage = () => {
     isTyping: searchQuery.trim() !== addressFilters.searchQuery.trim(),
     // Favorites are chosen from all Places, whatever the Filters.
     isComplete: showFavorites ? allPlaces.isComplete : isResultKnown,
+    isOnePlace,
   });
   const view = getResultsView({
     appliedValues,
+    placeName: addressPlace.place?.properties.name,
+    isPlacePending: addressPlace.isPending,
     searchQuery,
     showFavorites,
     isLoading: filtered.isLoading,
@@ -96,6 +113,7 @@ export const MainPage = () => {
           addon={filterButton}
         />
         {view.hasPopularRow && <PopularRow />}
+        {view.onePlaceName !== undefined && <OnePlace name={view.onePlaceName} onClose={clearFilters} />}
         {view.hasAppliedRow && (
           <AppliedFilters
             appliedValues={appliedValues}
@@ -127,9 +145,9 @@ export const MainPage = () => {
           />
         )}
         {/* Also without Places: the list has to know that another set was shown in between. */}
-        <PlacesList places={shownPlaces} placesKey={placesKey} />
+        <PlacesList places={shownPlaces} placesKey={keptKey} />
         <Suspense fallback={null}>
-          <MainMapLazy placesGeo={placesGeo} initialView={keptMapView} {...mapTarget} />
+          <MainMapLazy placesGeo={placesGeo} initialView={keptMapView} placeToShow={placeToShow} {...mapTarget} />
         </Suspense>
       </main>
       {/* The space is kept even while no row of chips is shown, so that the button never moves. */}

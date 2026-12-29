@@ -1,4 +1,3 @@
-import { type Position } from 'geojson';
 import { NavLink, generatePath } from 'react-router-dom';
 import instagramIcon from 'shared/assets/instagram.svg';
 // import routeToIcon from 'shared/assets/route-to.svg';
@@ -13,7 +12,6 @@ import cls from './TooltipCardOnMap.module.scss';
 
 interface TooltipCardOnMapProps {
   properties: GetPlacesQuery['places']['places'][number]['properties'];
-  coordinates: Position;
 }
 
 export const TooltipCardOnMap = ({ properties }: TooltipCardOnMapProps) => {

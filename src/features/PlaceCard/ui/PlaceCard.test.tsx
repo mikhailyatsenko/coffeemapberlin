@@ -27,7 +27,7 @@ const properties = (averageRating: number | null, ratingCount: number): Properti
 const renderCard = (averageRating: number | null, ratingCount: number) =>
   render(
     <MemoryRouter>
-      <PlaceCard properties={properties(averageRating, ratingCount)} coordinates={[13.4, 52.5]} index={0} />
+      <PlaceCard properties={properties(averageRating, ratingCount)} index={0} />
     </MemoryRouter>,
   );
 

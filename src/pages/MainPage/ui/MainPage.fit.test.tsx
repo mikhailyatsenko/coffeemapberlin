@@ -13,7 +13,7 @@ import {
 } from 'shared/generated/graphql';
 import { toggleGuestFavorite, useGuestFavoritesStore } from 'shared/stores/guestFavorites';
 import { openMap } from 'shared/stores/lastMap';
-import { revalidatePlaces, setCurrentPlacePosition, setShowFavorites } from 'shared/stores/places';
+import { revalidatePlaces, setShowFavorites } from 'shared/stores/places';
 import { MainPage } from './MainPage';
 
 type Place = GetPlacesQuery['places']['places'][number];
@@ -169,9 +169,9 @@ const type = (value: string) => {
 };
 /** A move the library reports; one by hand comes with the event that caused it. */
 const moveMap = ({ byHand, ...eventData }: { byHand: boolean; geolocateSource?: boolean }) => {
-  const viewState = { longitude: 13.35, latitude: 52.51, zoom: 14 };
+  const target = { getCenter: () => ({ lng: 13.35, lat: 52.51 }), getZoom: () => 14 };
   act(() => {
-    const move: unknown = { viewState, originalEvent: byHand ? new MouseEvent('mousemove') : undefined, ...eventData };
+    const move: unknown = { target, originalEvent: byHand ? new MouseEvent('mousemove') : undefined, ...eventData };
     lastMapProps().onMove?.(move as Parameters<NonNullable<MapProps['onMove']>>[0]);
   });
 };
@@ -367,22 +367,5 @@ describe('MainPage: the map and its results', () => {
     await settle();
     expect(screen.getByRole('searchbox')).toHaveValue('al');
     expectNoMove();
-  });
-
-  it('lets "show on map" of a card win over the fit', async () => {
-    useGuestFavoritesStore.setState({ ids: ['1'] });
-    await openSite();
-    act(() => {
-      setShowFavorites(true);
-    });
-    forgetMoves();
-
-    act(() => {
-      setCurrentPlacePosition([13.4, 52.5]);
-      setShowFavorites(false);
-    });
-    await settle();
-
-    expect(flyTo.mock.lastCall?.[0]).toMatchObject({ center: [13.4, 52.5], zoom: 17 });
   });
 });

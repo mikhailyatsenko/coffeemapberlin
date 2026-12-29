@@ -4,7 +4,7 @@ export interface PlacesListProps {
   places: Place[];
   /**
    * Names the choice the Places are the result of. Another id starts the list at its top, the same one keeps or
-   * restores its position. `null` while the Places load.
+   * restores its position. `null` while the Places load, and for Places whose position isn't kept.
    */
   placesKey: string | null;
 }

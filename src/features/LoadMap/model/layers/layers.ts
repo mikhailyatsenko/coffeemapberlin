@@ -56,3 +56,17 @@ export const namesLayer: LayerProps = {
     'text-offset': [1, 0],
   },
 };
+
+/** The marker of the Place whose card is open, over all the others. */
+export const getHighlightLayer = (placeId = ''): LayerProps => ({
+  id: 'highlighted-point',
+  type: 'circle',
+  source: 'places',
+  filter: ['==', ['get', 'id'], placeId],
+  paint: {
+    'circle-color': '#ff4b34',
+    'circle-radius': 9,
+    'circle-stroke-width': 3,
+    'circle-stroke-color': '#303030',
+  },
+});

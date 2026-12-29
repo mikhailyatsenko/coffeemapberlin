@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import { type Position } from 'geojson';
 import { memo, useRef } from 'react';
 import { generatePath, useNavigate } from 'react-router-dom';
 // import { useToggleFavorite } from 'shared/api';
@@ -8,7 +7,7 @@ import instagram from 'shared/assets/instagram.svg';
 import showPlacePointOnMap from 'shared/assets/show-on-map.svg';
 import { IMAGEKIT_CDN_URL, RoutePaths } from 'shared/constants';
 import { type GetPlacesQuery } from 'shared/generated/graphql';
-import { setCurrentPlacePosition, setShowFavorites, usePlacesStore } from 'shared/stores/places';
+import { showPlaceOnMap } from 'shared/stores/places';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 
 import { BadgePill } from 'shared/ui/BadgePill';
@@ -19,12 +18,10 @@ import cls from './PlaceCard.module.scss';
 
 interface PlaceCardProps {
   properties: GetPlacesQuery['places']['places'][number]['properties'];
-  coordinates: Position;
   index: number;
 }
 
-const PlaceCardComponent = ({ properties, coordinates, index }: PlaceCardProps) => {
-  const showFavorites = usePlacesStore((state) => state.showFavorites);
+const PlaceCardComponent = ({ properties, index }: PlaceCardProps) => {
   const nameRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -46,10 +43,7 @@ const PlaceCardComponent = ({ properties, coordinates, index }: PlaceCardProps) 
   const handleShowOnMapClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    if (coordinates) {
-      setCurrentPlacePosition(coordinates);
-      if (showFavorites) setShowFavorites(false);
-    }
+    showPlaceOnMap(properties.id);
   };
 
   const placePath = generatePath(`/${RoutePaths.placePage}`, { id: properties.id });

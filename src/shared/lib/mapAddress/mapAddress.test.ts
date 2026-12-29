@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getAppliedValues, getMapPath, parseMapParams, withMapParams } from './mapAddress';
 
 const parse = (search: string) => parseMapParams(new URLSearchParams(search));
-const NOTHING = { minRating: 0, neighborhood: [], selectedFeatureIds: [], searchQuery: '' };
+const NOTHING = { minRating: 0, neighborhood: [], selectedFeatureIds: [], searchQuery: '', placeId: null };
 
 describe('parseMapParams', () => {
   it('reads Search and every Filter', () => {
@@ -13,6 +13,7 @@ describe('parseMapParams', () => {
       neighborhood: ['Mitte', 'Tempelhof-Schöneberg'],
       selectedFeatureIds: ['wifi'],
       searchQuery: 'five elephant',
+      placeId: null,
     });
   });
 
@@ -38,6 +39,24 @@ describe('parseMapParams', () => {
 
   it('survives a broken encoding', () => {
     expect(() => parse('?q=%E0%A4%A&neighborhood=%')).not.toThrow();
+  });
+});
+
+describe('one Place', () => {
+  it('has an address of its own, and wins over Filters and Search in it', () => {
+    expect(getMapPath({ placeId: '5f1' })).toBe('/?place=5f1');
+    expect(parse('?place=5f1')).toEqual({ ...NOTHING, placeId: '5f1' });
+    expect(parse('?q=bon&place=5f1&rating=4&neighborhood=Mitte')).toEqual({ ...NOTHING, placeId: '5f1' });
+    expect(getMapPath({ placeId: '5f1', minRating: 4, searchQuery: 'bon' })).toBe('/?place=5f1');
+  });
+
+  it('is nothing without an id', () => {
+    expect(parse('?place=&rating=4')).toEqual({ ...NOTHING, minRating: 4 });
+  });
+
+  it('leaves the address with new Filters', () => {
+    const params = new URLSearchParams('?utm_source=x&place=5f1');
+    expect(withMapParams(params, { ...NOTHING, minRating: 4 }).toString()).toBe('utm_source=x&rating=4');
   });
 });
 

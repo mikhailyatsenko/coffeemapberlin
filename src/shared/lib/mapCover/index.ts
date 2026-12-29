@@ -1,1 +1,1 @@
-export { getMapCover, MAP_COVER } from './mapCover';
+export { getMapButtons, getMapCover, MAP_BUTTON, MAP_COVER } from './mapCover';

@@ -9,7 +9,7 @@ import {
   parseMapParams,
   withMapParams,
 } from 'shared/lib/mapAddress';
-import { setMapPath } from 'shared/stores/lastMap';
+import { openMap, setMapPath } from 'shared/stores/lastMap';
 import { setShowFavorites } from 'shared/stores/places';
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -60,9 +60,9 @@ export const useMapAddress = () => {
     cancelPending();
     setSearchQuery(applied.searchQuery);
     // An address shows exactly its Places; only Back or "Back to map" from another page returns to the map as it
-    // was left.
-    if (!isReturn) setShowFavorites(false);
-  }, [key, isOwnEntry, isPop, isReturnLink, applied.searchQuery, cancelPending]);
+    // was left. One Place is never shown as Favorites.
+    if (!isReturn || applied.placeId) setShowFavorites(false);
+  }, [key, isOwnEntry, isPop, isReturnLink, applied.searchQuery, applied.placeId, cancelPending]);
 
   useLayoutEffect(() => cancelPending, [cancelPending]);
 
@@ -78,7 +78,9 @@ export const useMapAddress = () => {
     // The address may hold the same selection in another order.
     if (getMapPath(selection) === getMapPath(applied)) return;
     // Not only once the page renders at the new address: the click that wrote Search may lead away before that.
-    setMapPath(getMapPath(selection));
+    if (!applied.placeId) setMapPath(getMapPath(selection));
+    // The view of one Place has left the last map as it was, so Search starts a new one; so does the page as it renders.
+    else if (selection.searchQuery) openMap(getMapPath(selection));
     const next = withMapParams(params, selection).toString();
     navigate({ pathname: RoutePaths.main, search: next }, { replace, state: OWN_ENTRY });
   };
@@ -87,7 +89,9 @@ export const useMapAddress = () => {
     cancelPending();
     setSearchQuery(query);
     const writeSearch = () => {
-      write({ ...applied, searchQuery: query }, { replace: true });
+      // Something to look for ends the view of one Place.
+      const placeId = query.trim() ? null : applied.placeId;
+      write({ ...applied, searchQuery: query, placeId }, { replace: true });
     };
     if (!query) {
       writeSearch();
@@ -98,11 +102,11 @@ export const useMapAddress = () => {
 
   const applyFilters = (filters: Filters) => {
     flushPending();
-    write({ ...filters, searchQuery }, { replace: false });
+    write({ ...filters, searchQuery, placeId: null }, { replace: false });
   };
 
   return {
-    /** As the address has them: a Neighborhood or a Feature among them may not exist. */
+    /** As the address has them: a Place, a Neighborhood or a Feature among them may not exist. */
     addressFilters: applied,
     searchQuery,
     changeSearch,

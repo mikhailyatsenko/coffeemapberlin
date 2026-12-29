@@ -5,7 +5,7 @@ import { type PlacesState } from '../types';
 export const usePlacesStore = create<PlacesState>(() => ({
   places: [],
   showFavorites: false,
-  currentPlacePosition: null,
+  placeToShow: null,
   hasInitialBatchLoaded: false,
   hasMoreBatchLoaded: false,
 }));

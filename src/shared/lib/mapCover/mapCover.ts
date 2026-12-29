@@ -1,7 +1,13 @@
 const ATTRIBUTE = 'data-map-cover';
+const BUTTON_ATTRIBUTE = 'data-map-button';
 
 /** For an element that lies on the main map: what is under it can't be seen, so the map keeps Places out of there. */
 export const MAP_COVER = { [ATTRIBUTE]: '' };
+
+/** For a small element that lies on the map: Places may be beside it, but the open card keeps off it. */
+export const MAP_BUTTON = { [BUTTON_ATTRIBUTE]: '' };
+
+export const getMapButtons = () => [...document.querySelectorAll(`[${BUTTON_ATTRIBUTE}]`)];
 
 /** `SearchPlaces` sets it while the person types. */
 const getKeyboardInset = () =>
