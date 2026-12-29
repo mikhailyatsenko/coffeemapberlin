@@ -2,7 +2,7 @@ import { ApolloProvider, ApolloClient, createHttpLink, InMemoryCache } from '@ap
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { type NavigateFunction, MemoryRouter, useNavigate } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { strapiClient } from 'shared/config/strapiClient';
 import { markHtmlTags } from 'shared/lib/htmlTags';
 import { setUser } from 'shared/stores/auth';
@@ -297,6 +297,11 @@ it('has a Collection on the first render when its code is loaded ahead', async (
 });
 
 describe('head tags of a Place page', () => {
+  // The page's code is loaded lazily, and on a busy machine the first load outlasts the wait for what the page shows.
+  beforeAll(async () => {
+    await import('pages/PlacePage/ui/PlacePage');
+  }, 30_000);
+
   it("replaces the tags that came with the HTML with the Place's own", async () => {
     answers = { 'Place a': placeAnswer('a', 'Bonanza') };
     open('/place/a', PLACE_TAGS);
