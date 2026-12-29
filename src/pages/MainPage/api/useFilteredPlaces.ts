@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useFilteredPlacesQuery } from 'shared/generated/graphql';
-import { type Filters, hasFilters } from 'shared/lib/mapAddress';
+import { type Filters, getMapPath, hasFilters } from 'shared/lib/mapAddress';
 import { toFilteredPlacesVariables } from 'shared/stores/filters';
-import { type FilterResult } from '../types';
+import { type FilterResult, type ShownFilterResult } from '../types';
 import { useKnownFilters } from './useKnownFilters';
 
 /**
- * The Places that match the Filters of the address. While they load, `result` stays what was last shown, and is
- * `null` when nothing was: every Place must not pass for the answer.
+ * The Places that match the Filters of the address. While they load, `shown` stays what was last shown, with the
+ * Filters of its own, and is `null` when nothing was: every Place must not pass for the answer.
  */
 export const useFilteredPlaces = (addressFilters: Filters) => {
   const { filters, isChecking } = useKnownFilters(addressFilters);
@@ -24,13 +24,14 @@ export const useFilteredPlaces = (addressFilters: Filters) => {
     return isChecking ? null : data?.filteredPlaces.places ?? null;
   };
   const current = getCurrent();
-  const [lastShown, setLastShown] = useState(current);
-  if (current !== null && current !== lastShown) setLastShown(current);
+  const [lastShown, setLastShown] = useState<ShownFilterResult | null>(null);
+  const isLastShown = current === lastShown?.result && getMapPath(filters) === getMapPath(lastShown.filters);
+  if (current !== null && !isLastShown) setLastShown({ result: current, filters });
 
   const failure = isChecking ? undefined : error;
   return {
     filters,
-    result: current ?? lastShown,
+    shown: lastShown,
     isLoading: current === null && !failure,
     error: failure,
   };

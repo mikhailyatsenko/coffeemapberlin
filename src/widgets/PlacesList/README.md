@@ -18,26 +18,10 @@
 ```
 src/widgets/PlacesList/
 ├── components/
-│   ├── VirtualizedList/
-│   │   ├── components/
-│   │   │   └── VirtualizedItem/
-│   │   │       ├── ui/
-│   │   │       │   ├── VirtualizedItem.tsx
-│   │   │       │   └── VirtualizedItem.module.scss
-│   │   │       ├── types/
-│   │   │       │   └── index.ts
-│   │   │       └── index.ts
-│   │   ├── ui/
-│   │   │   └── VirtualizedList.tsx
-│   │   ├── types/
-│   │   │   └── index.ts
-│   │   └── index.ts
+│   ├── VirtualizedList/       ui, model (позиция списка), lib, types
+│   ├── VirtualizedItem/
+│   ├── SEOPlacesList/
 │   └── ContainerSizeManager/
-│       ├── ui/
-│       │   └── ContainerSizeManager.tsx
-│       ├── types/
-│       │   └── index.ts
-│       └── index.ts
 ├── constants/
 │   └── index.ts
 ├── types/
@@ -52,12 +36,13 @@ src/widgets/PlacesList/
 ## Особенности
 
 ### Виртуализация
-- **Мобильная версия**: горизонтальная прокрутка с фиксированными размерами; при первом показе во вкладке (без сохранённой позиции и без `prefers-reduced-motion`) список один раз подсказывает свайп — сдвигается на 80px и возвращается
+- **Мобильная версия**: горизонтальная прокрутка с фиксированными размерами; при первом показе во вкладке (один раз за вкладку, без `prefers-reduced-motion`) список один раз подсказывает свайп — сдвигается на 80px и возвращается
 - **Десктопная версия**: вертикальная прокрутка с динамическими размерами элементов
 
 ### Производительность
 - Использование `react-window` для эффективной виртуализации
-- Кэширование высот элементов для десктопной версии
+- Кэширование высот элементов для десктопной версии (по id места)
+- Позиция хранится в памяти как первое видимое место и отступ внутри него
 - Мемоизация компонентов для предотвращения лишних ререндеров
 
 ### Адаптивность
@@ -70,10 +55,10 @@ src/widgets/PlacesList/
 ```tsx
 import { PlacesList } from 'widgets/PlacesList';
 
-<PlacesList places={places} isReady={true} />
+<PlacesList places={places} placesKey={placesKey} />
 ```
 
 ## Пропсы
 
 - `places: Place[]` - массив мест для отображения
-- `isReady?: boolean` - флаг готовности данных
+- `placesKey: string | null` - имя набора мест (Filters, Search, Favorites): новый набор начинается сверху, на возврате к тому же позиция восстанавливается; `null`, пока места грузятся

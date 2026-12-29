@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Filters in the address)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -27,9 +27,27 @@ Findings of the review of 2026-12-29 on 3welle.com:
 
 ## Acceptance criteria
 
-- [ ] Filters → a Place → "Back to map": no reload, the same Filters, list position and map view; the same through the browser's Back
-- [ ] A Place opened directly: "Back to map" leads to `/`
-- [ ] After a move and zoom of the map, a Place and back: the same centre and zoom, at 390 and 1440
-- [ ] The list scrolled down, then Search, Filters, Reset or Favorites: the new list starts at the top, also after a reload with Filters
-- [ ] The background batch doesn't move the list
-- [ ] Tests cover the link, the list's reset and restore, and the kept view
+- [x] Filters → a Place → "Back to map": no reload, the same Filters, list position and map view; the same through the browser's Back
+- [x] A Place opened directly: "Back to map" leads to `/`
+- [x] After a move and zoom of the map, a Place and back: the same centre and zoom, at 390 and 1440
+- [x] The list scrolled down, then Search, Filters, Reset or Favorites: the new list starts at the top, also after a reload with Filters
+- [x] The background batch doesn't move the list
+- [x] Tests cover the link, the list's reset and restore, and the kept view
+
+## Comments
+
+2026-12-29, implementation:
+
+- The link is `src/features/BackToMapLink`. The last address and the map's view are in `src/shared/stores/lastMap`, in memory. The address has only Filters and Search, not the parameters of others (`utm_…`).
+- "Go to homepage" on the Not found page is the same link: a Place that doesn't exist shows that page.
+- "Back to map" also brings Favorites back, as the browser's Back does. The logo and "Map" still turn them off.
+- Opening the main page at another address forgets the old view of the map. Changing Filters or Search while it is open keeps the map where it is; ticket 04 decides on moving it.
+- For ticket 04: `useFilteredPlaces` returns `shown`, a result with the Filters it belongs to. `useShownPlaces` returns `placesKey`, which names the set (Filters, Search, Favorites) and is `null` until its results are there.
+- Only the last set's position is kept, as the first visible Place and the offset inside it, in memory. So a reload starts at the top. `scroll-list` in sessionStorage is gone.
+- Between the strip and the vertical list the Place is kept and the offset inside its card dropped. If the Place left the set (a Favorite taken away), the one that took its number stands in.
+- Measured heights are kept by Place id for the whole session instead of being cleared with a new set: they stay right for the same Place, and the card is measured again when it is rendered.
+- Search counts as a new set on each letter, since the list is narrowed on each letter.
+- The hint now shows once in a tab, noted in sessionStorage (`list-hint-seen`), also when the person never scrolled.
+- Checked in the browser on the dev server with the local API at 390, 768 and 1440: Filters, a scrolled list and a moved map, a Place, the link and Back, Search, Reset; a reload with Filters and a Place opened directly at 768.
+- Code review: after new Filters the offset of the old list could be stored for the new one, so a return opened it in the middle; a return could stop at a wrong Place when the second batch came before the first. Both are fixed and tested. `LoadMap` with several jobs is noted in `architecture-debt/issues/18-loadmap-several-jobs.md`.
+- The list stays in the page when Filters find nothing, so that it knows another set was shown in between; while empty it is hidden and catches no clicks.

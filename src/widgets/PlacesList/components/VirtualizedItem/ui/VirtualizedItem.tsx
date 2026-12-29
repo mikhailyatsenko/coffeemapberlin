@@ -1,4 +1,4 @@
-import { memo, useRef, useEffect } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
 import { PlaceCard } from 'features/PlaceCard';
 import { MOBILE_ITEM_WIDTH } from '../../../constants';
 import { type VirtualizedItemProps } from '../../../types';
@@ -6,12 +6,13 @@ import { type VirtualizedItemProps } from '../../../types';
 const VirtualizedItemComponent = ({ index, style, place, isMobile, onHeightChange }: VirtualizedItemProps) => {
   const itemRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Before the paint, so that the cards don't overlap or jump
+  useLayoutEffect(() => {
     if (!isMobile && itemRef.current && onHeightChange) {
       const height = itemRef.current.offsetHeight;
-      onHeightChange(index, height);
+      onHeightChange(place.id, index, height);
     }
-  }, [index, isMobile, onHeightChange]);
+  }, [place, index, isMobile, onHeightChange]);
 
   if (isMobile) {
     return (

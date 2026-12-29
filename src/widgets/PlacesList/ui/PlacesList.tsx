@@ -6,7 +6,7 @@ import { VirtualizedList } from '../components/VirtualizedList';
 import { type PlacesListProps } from '../types';
 import cls from './PlacesList.module.scss';
 
-const PlacesListComponent = ({ places }: PlacesListProps) => {
+const PlacesListComponent = ({ places, placesKey }: PlacesListProps) => {
   // const filteredPlaces = usePlacesStore((state) => state.filteredPlaces);
 
   // if (filteredPlaces) {
@@ -14,7 +14,9 @@ const PlacesListComponent = ({ places }: PlacesListProps) => {
   // }
 
   return (
-    <div className={cls.placesListWrapper}>
+    // An empty list stays, at its size, to notice the change of Places, but must not catch clicks meant for what is
+    // under it: the message that nothing is found, the map.
+    <div className={cls.placesListWrapper} style={{ visibility: places.length ? undefined : 'hidden' }}>
       {/* Lazy loaded SEO content for search engines */}
       <Suspense fallback={null}>
         <SEOPlacesList places={places} />
@@ -23,14 +25,11 @@ const PlacesListComponent = ({ places }: PlacesListProps) => {
       {/* Virtualized version for users */}
       <div className={cls.PlacesList}>
         <ContainerSizeManager>
-          {(size) => <VirtualizedList places={places} containerSize={size} />}
+          {(size) => <VirtualizedList places={places} placesKey={placesKey} containerSize={size} />}
         </ContainerSizeManager>
       </div>
     </div>
   );
 };
 
-export const PlacesList = memo(
-  PlacesListComponent,
-  (prev, next) => prev.places === next.places && prev.isReady === next.isReady,
-);
+export const PlacesList = memo(PlacesListComponent);

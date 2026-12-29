@@ -1,6 +1,7 @@
 // import { driver } from 'driver.js';
 import React, { useCallback, useMemo, useRef, useState, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { BackToMapLink } from 'features/BackToMapLink';
 import { RateBlock, type RateBlockHandle, RateButton } from 'features/RateNow';
 import { SendReportInaccuracyForm } from 'features/SendReportInaccuracyForm';
 import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
@@ -311,10 +312,10 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
       </div>
 
       <div className={cls.breadcrumbs}>
-        <a href="/" className={cls.backBtn} aria-label="Back to map">
+        <BackToMapLink className={cls.backBtn} aria-label="Back to map">
           <span>←</span>
           <span>Back to map</span>
-        </a>
+        </BackToMapLink>
       </div>
 
       {showReportInaccuracyModal && placeId && (

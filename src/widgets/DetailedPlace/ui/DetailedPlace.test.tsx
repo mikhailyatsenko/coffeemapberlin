@@ -16,6 +16,7 @@ import {
 } from 'shared/generated/graphql';
 import { trackEvent } from 'shared/lib/analytics';
 import { setUser } from 'shared/stores/auth';
+import { openMap } from 'shared/stores/lastMap';
 import { DetailedPlace } from './DetailedPlace';
 
 vi.mock('shared/lib/analytics', () => ({ trackEvent: vi.fn() }));
@@ -672,5 +673,35 @@ describe('DetailedPlace Place photos', () => {
     await userEvent.click(placePhotos()[1]);
     expect(fullScreen()).toBeInTheDocument();
     expect(arrows()).not.toHaveLength(0);
+  });
+});
+
+describe('DetailedPlace way back to the map', () => {
+  beforeEach(() => {
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    openMap('/?rating=4');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    openMap('/');
+  });
+
+  it('leads to the main page as it was left, without a reload', async () => {
+    renderPlacePage([placeMock('a', 'Bonanza'), reviewsMock('a')], 'a');
+
+    const link = await screen.findByRole('link', { name: 'Back to map' });
+    expect(link).toHaveAttribute('href', '/?rating=4');
+    // The browser would follow a click that the router hasn't taken over.
+    expect(fireEvent.click(link)).toBe(false);
+  });
+
+  it('is the same when the Place fails to load', async () => {
+    renderPlacePage(
+      [{ request: { query: PlaceDocument, variables: { placeId: 'a' } }, error: new Error('down') }],
+      'a',
+    );
+
+    expect(await screen.findByRole('link', { name: 'Back to Map' })).toHaveAttribute('href', '/?rating=4');
   });
 });

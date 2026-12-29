@@ -16,3 +16,5 @@ Status: needs-triage
 **Update (collections ticket 11):** `src/pages/CollectionPage/ui/CollectionPage.test.tsx` holds a Place as the `collection` query returns it, and `api/_tests/collection.test.ts` repeats small helpers of `page.test.ts` (`open`, `rootOf`, `structuredDataOf`).
 
 **Update (collections ticket 14):** `NeighborhoodPage.test.tsx` and `DetailedPlace.test.tsx` repeat from `CollectionPage.test.tsx` the answer of the `collections` query, and each has a small component that shows the router's location.
+
+**Update (map-and-list ticket 03):** `MainPage.return.test.tsx` repeats from `MainPage.test.tsx` the Place fixture and the component that shows the router's location.

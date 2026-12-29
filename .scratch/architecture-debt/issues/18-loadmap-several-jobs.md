@@ -1,0 +1,9 @@
+# 18: LoadMap does several jobs
+
+Status: needs-triage
+
+**Rule:** Component doing several jobs (`docs/agents/architecture.md`, SOLID heuristics).
+
+**Where:** `src/features/LoadMap/ui/LoadMap.tsx`: flies to a Place, handles clicks on clusters and markers, picks the Place for the card, keeps the map's view and holds the markup.
+
+**Why not in map-and-list ticket 03:** it only added the kept view. Tickets 04 and 06 of `.scratch/map-and-list/` rewrite the flight and the card, so a hook in `model/` is best made with them.

@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { filterPlacesByName } from 'features/SearchPlaces';
+import { getMapPath } from 'shared/lib/mapAddress';
 import { useAuthStore } from 'shared/stores/auth';
 import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
 import { setShowFavorites, usePlacesStore } from 'shared/stores/places';
-import { type FilterResult } from '../types';
+import { type ShownFilterResult } from '../types';
 
 interface ShownPlacesOptions {
   /** `null` while it isn't known. */
-  filterResult: FilterResult | null;
+  filterResult: ShownFilterResult | null;
   searchQuery: string;
 }
 
@@ -17,6 +18,8 @@ export const useShownPlaces = ({ filterResult, searchQuery }: ShownPlacesOptions
   const showFavorites = usePlacesStore((state) => state.showFavorites);
   const user = useAuthStore((state) => state.user);
   const guestFavIds = useGuestFavoritesStore((s) => s.ids);
+
+  const result = filterResult?.result;
 
   const favoritePlaces = useMemo(() => places.filter((place) => place.properties.isFavorite), [places]);
 
@@ -31,14 +34,23 @@ export const useShownPlaces = ({ filterResult, searchQuery }: ShownPlacesOptions
       }
       setShowFavorites(false);
     }
-    return filterResult === 'all' ? places : filterResult ?? [];
-  }, [showFavorites, filterResult, places, user, favoritePlaces, guestFavIds]);
+    return result === 'all' ? places : result ?? [];
+  }, [showFavorites, result, places, user, favoritePlaces, guestFavIds]);
 
   const shownPlaces = useMemo(() => filterPlacesByName(placesToDisplay, searchQuery), [placesToDisplay, searchQuery]);
+
+  const getPlacesKey = () => {
+    const search = { searchQuery: searchQuery.trim() };
+    if (showFavorites) return places.length > 0 ? `favorites ${getMapPath(search)}` : null;
+    const isLoaded = Array.isArray(result) || places.length > 0;
+    return filterResult && isLoaded ? getMapPath({ ...filterResult.filters, ...search }) : null;
+  };
 
   return {
     places,
     shownPlaces,
+    /** Names the choice these Places are the result of (Filters, Search, Favorites); `null` until they load. */
+    placesKey: getPlacesKey(),
     showFavorites,
     favoritesQuantity: favoritePlaces.length || (!user ? guestFavIds.length : 0),
   };

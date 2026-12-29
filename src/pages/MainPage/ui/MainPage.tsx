@@ -8,43 +8,49 @@ import { EmptySearchResults, SearchPlaces } from 'features/SearchPlaces';
 import { hasPopularCollections } from 'shared/lib/collections';
 import { countFilters, getMapPath } from 'shared/lib/mapAddress';
 import { buildMainTags } from 'shared/lib/pageTags';
+import { type Place } from 'shared/stores/places';
 import { Loader } from 'shared/ui/Loader';
 import { PageHead } from 'shared/ui/PageHead';
 import { useAllPlaces } from '../api/useAllPlaces';
 import { useFilteredPlaces } from '../api/useFilteredPlaces';
 import { ErrorLoadingPlaces } from '../components/ErrorLoadingPlaces';
 import { PopularRow } from '../components/PopularRow';
+import { useKeptMapView } from '../model/useKeptMapView';
 import { useMapAddress } from '../model/useMapAddress';
 import { useShownPlaces } from '../model/useShownPlaces';
 import cls from './MainPage.module.scss';
+
+const NO_PLACES: Place[] = [];
 
 export const MainPage = () => {
   const { addressFilters, searchQuery, changeSearch, applyFilters, resetFilters } = useMapAddress();
   const allPlaces = useAllPlaces();
   const filtered = useFilteredPlaces(addressFilters);
-  const { places, shownPlaces, showFavorites, favoritesQuantity } = useShownPlaces({
-    filterResult: filtered.result,
+  const { places, shownPlaces, placesKey, showFavorites, favoritesQuantity } = useShownPlaces({
+    filterResult: filtered.shown,
     searchQuery,
   });
 
+  const addressPath = getMapPath(addressFilters);
+  const keptMapView = useKeptMapView(addressPath);
+
   const { filters } = filtered;
+  const result = filtered.shown?.result;
   const activeFilterCount = countFilters(filters);
   const hasActiveFilters = activeFilterCount > 0;
-  const isFilterResult = hasActiveFilters && Array.isArray(filtered.result);
+  const isFilterResult = hasActiveFilters && Array.isArray(result);
 
   const error = allPlaces.error ?? filtered.error;
 
   // Before every Place has loaded, "nothing found" and the number of found ones may still be wrong
-  const isResultKnown = filtered.result === 'all' ? allPlaces.isComplete : filtered.result !== null;
-  const showEmptyResults = isFilterResult && filtered.result?.length === 0;
+  const isResultKnown = result === 'all' ? allPlaces.isComplete : result !== undefined;
+  const showEmptyResults = isFilterResult && result?.length === 0;
   const showEmptySearchResults = !showEmptyResults && isResultKnown && places.length > 0 && shownPlaces.length === 0;
 
   const isPopularRowShown = !hasActiveFilters && !searchQuery.trim() && !showFavorites;
 
-  const placesGeo = {
-    type: 'FeatureCollection' as const,
-    features: showEmptyResults ? [] : shownPlaces,
-  };
+  const listedPlaces = showEmptyResults ? NO_PLACES : shownPlaces;
+  const placesGeo = { type: 'FeatureCollection' as const, features: listedPlaces };
 
   // Like the old dot, the count shows only once the Filters' results have loaded
   const filterButton = !showFavorites && (
@@ -75,23 +81,19 @@ export const MainPage = () => {
           addon={filterButton}
         />
         {isPopularRowShown && <PopularRow />}
-        {showEmptyResults ? (
-          <EmptyFilterResults onResetFilters={resetFilters} />
-        ) : (
-          <>
-            {showEmptySearchResults && (
-              <EmptySearchResults
-                query={searchQuery}
-                onClear={() => {
-                  changeSearch('');
-                }}
-              />
-            )}
-            <PlacesList places={shownPlaces} />
-          </>
+        {showEmptyResults && <EmptyFilterResults onResetFilters={resetFilters} />}
+        {showEmptySearchResults && (
+          <EmptySearchResults
+            query={searchQuery}
+            onClear={() => {
+              changeSearch('');
+            }}
+          />
         )}
+        {/* Also without Places: the list has to know that another set was shown in between. */}
+        <PlacesList places={listedPlaces} placesKey={placesKey} />
         <Suspense fallback={null}>
-          <MainMapLazy placesGeo={placesGeo} />
+          <MainMapLazy placesGeo={placesGeo} initialView={keptMapView} />
         </Suspense>
       </main>
       {/* The space is kept even while the row is hidden or loads, so that the button never moves. */}

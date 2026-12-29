@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BackToMapLink } from 'features/BackToMapLink';
 import { RoutePaths } from 'shared/constants';
 import { NOT_FOUND_TAGS } from 'shared/lib/pageTags';
 import { PageHead } from 'shared/ui/PageHead';
@@ -15,9 +16,9 @@ export const NotFoundPage = () => {
       <p className={cls.description}>The page you are looking for doesn’t exist or may have been moved.</p>
 
       <div className={cls.actions}>
-        <Link to={RoutePaths.main} className={cls.primaryAction} aria-label="Go to homepage">
+        <BackToMapLink className={cls.primaryAction} aria-label="Go to homepage">
           Go to homepage
-        </Link>
+        </BackToMapLink>
         <Link to={`/${RoutePaths.contacts}`} className={cls.secondaryAction} aria-label="Contact us">
           Contact us
         </Link>

@@ -6,6 +6,9 @@ const PARAMS = { search: 'q', neighborhood: 'neighborhood', rating: 'rating', fe
 
 export const NO_FILTERS: Filters = { minRating: 0, neighborhood: [], selectedFeatureIds: [] };
 
+/** The history state of a link that returns to the main page as it was left, Favorites included, as Back does. */
+export const MAP_RETURN = { isMapReturn: true };
+
 /** How many kinds of Filters are set, not how many values: three at most, however many Features are chosen. */
 export const countFilters = ({ minRating, neighborhood, selectedFeatureIds }: Filters) =>
   [minRating > 0, neighborhood.length > 0, selectedFeatureIds.length > 0].filter(Boolean).length;

@@ -1,6 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Place } from 'shared/stores/places';
+import { useListPositionStore } from '../model/listPositionStore';
 import { VirtualizedList } from './VirtualizedList';
 
 // The real card needs the router, Apollo and the stores; the list only positions it
@@ -29,7 +30,7 @@ describe('VirtualizedList swipe hint (mobile)', () => {
   let reducedMotion: boolean;
 
   const renderList = (containerSize = mobileSize) => {
-    const result = render(<VirtualizedList places={places} containerSize={containerSize} />);
+    const result = render(<VirtualizedList places={places} placesKey="/" containerSize={containerSize} />);
     advance(0);
     return result;
   };
@@ -37,6 +38,7 @@ describe('VirtualizedList swipe hint (mobile)', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     sessionStorage.clear();
+    useListPositionStore.setState({ position: null });
     reducedMotion = false;
     vi.stubGlobal('innerWidth', 375);
     vi.stubGlobal(
@@ -78,12 +80,15 @@ describe('VirtualizedList swipe hint (mobile)', () => {
     expect(getScrollContainer(container).scrollLeft).toBe(0);
   });
 
-  it('restores a saved position and plays no hint', () => {
-    sessionStorage.setItem('scroll-list', '812');
+  it('plays the hint once: not on a return, where the strip is as it was left', () => {
+    const { container, unmount } = renderList();
+    const list = getScrollContainer(container);
+    vi.spyOn(list, 'scrollWidth', 'get').mockReturnValue(5000);
+    list.scrollLeft = 812;
+    fireEvent.scroll(list);
+    unmount();
 
-    const { container } = renderList();
-
-    expect(getScrollContainer(container).scrollLeft).toBe(812);
+    expect(getScrollContainer(renderList().container).scrollLeft).toBe(812);
     advance(5000);
     expect(scrollTo).not.toHaveBeenCalled();
   });
@@ -146,5 +151,38 @@ describe('VirtualizedList swipe hint (mobile)', () => {
     vi.advanceTimersByTime(5000);
 
     expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('VirtualizedList position', () => {
+  const many = Array.from(
+    { length: 40 },
+    (_, i) => ({ id: String(i), properties: {}, geometry: { coordinates: [0, 0] } }) as unknown as Place,
+  );
+  const strip = (items: Place[]) => <VirtualizedList places={items} placesKey="/" containerSize={mobileSize} />;
+  const CARD = 406;
+
+  beforeEach(() => {
+    vi.stubGlobal('innerWidth', 375);
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(100_000);
+    useListPositionStore.setState({ position: null });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('stays on its Place when the rest of the Places arrives before the first ones', () => {
+    const { container, unmount } = render(strip(many));
+    getScrollContainer(container).scrollLeft = 30 * CARD;
+    fireEvent.scroll(getScrollContainer(container));
+    unmount();
+
+    const returned = render(strip(many.slice(20)));
+    expect(getScrollContainer(returned.container).scrollLeft).toBe(10 * CARD);
+    returned.rerender(strip(many));
+
+    expect(getScrollContainer(returned.container).scrollLeft).toBe(30 * CARD);
   });
 });

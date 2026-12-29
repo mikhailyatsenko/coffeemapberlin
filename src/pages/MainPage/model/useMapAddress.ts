@@ -9,6 +9,7 @@ import {
   parseMapParams,
   withMapParams,
 } from 'shared/lib/mapAddress';
+import { setMapPath } from 'shared/stores/lastMap';
 import { setShowFavorites } from 'shared/stores/places';
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -49,17 +50,19 @@ export const useMapAddress = () => {
 
   const isPop = navigationType === NavigationType.Pop;
   const isOwnEntry = !isPop && Boolean(state?.isMapWrite);
+  const isReturnLink = Boolean(state?.isMapReturn);
 
   // Before the browser paints, so that the text and the Places of the last address don't show.
   useLayoutEffect(() => {
-    const isReturn = isPop && isArrivalRef.current;
+    const isReturn = isArrivalRef.current && (isPop || isReturnLink);
     isArrivalRef.current = false;
     if (isOwnEntry) return;
     cancelPending();
     setSearchQuery(applied.searchQuery);
-    // An address shows exactly its Places; only Back from another page returns to the map as it was left.
+    // An address shows exactly its Places; only Back or "Back to map" from another page returns to the map as it
+    // was left.
     if (!isReturn) setShowFavorites(false);
-  }, [key, isOwnEntry, isPop, applied.searchQuery, cancelPending]);
+  }, [key, isOwnEntry, isPop, isReturnLink, applied.searchQuery, cancelPending]);
 
   useLayoutEffect(() => cancelPending, [cancelPending]);
 
@@ -74,6 +77,8 @@ export const useMapAddress = () => {
   const write = (selection: MapSelection, { replace }: { replace: boolean }) => {
     // The address may hold the same selection in another order.
     if (getMapPath(selection) === getMapPath(applied)) return;
+    // Not only once the page renders at the new address: the click that wrote Search may lead away before that.
+    setMapPath(getMapPath(selection));
     const next = withMapParams(params, selection).toString();
     navigate({ pathname: RoutePaths.main, search: next }, { replace, state: OWN_ENTRY });
   };

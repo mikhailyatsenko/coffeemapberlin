@@ -1,4 +1,5 @@
 import React from 'react';
+import { BackToMapLink } from 'features/BackToMapLink';
 import cls from './ErrorPlace.module.scss';
 
 interface ErrorPlaceProps {
@@ -36,9 +37,7 @@ export const ErrorPlace: React.FC<ErrorPlaceProps> = ({ error, onRetry }) => {
           <button className={cls.retryButton} onClick={handleRetry} type="button">
             Refresh Page
           </button>
-          <a href="/" className={cls.backButton}>
-            Back to Map
-          </a>
+          <BackToMapLink className={cls.backButton}>Back to Map</BackToMapLink>
         </div>
       </div>
     </div>

@@ -1,10 +1,17 @@
 import { type GeoJSONSource } from 'maplibre-gl';
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { Map as MapGL, Source, Layer, Popup, GeolocateControl, NavigationControl } from 'react-map-gl/maplibre';
-import type { MapRef, MapLayerMouseEvent, LngLatLike, MapGeoJSONFeature } from 'react-map-gl/maplibre';
+import type {
+  MapRef,
+  ViewStateChangeEvent,
+  MapLayerMouseEvent,
+  LngLatLike,
+  MapGeoJSONFeature,
+} from 'react-map-gl/maplibre';
 import { TooltipCardOnMap } from 'entities/TooltipCardOnMap';
 import { type GetPlacesQuery } from 'shared/generated/graphql';
 import { useWidth } from 'shared/hooks';
+import { type MapView, setMapView } from 'shared/stores/lastMap';
 import { usePlacesStore, setCurrentPlacePosition } from 'shared/stores/places';
 import { clusterLayer, clusterCountLayer, unclusteredPointLayer, namesLayer } from '../model/layers/layers';
 import { type LoadMapProps } from '../types';
@@ -12,7 +19,13 @@ import { type LoadMapProps } from '../types';
 type MyMapFeature = Omit<MapGeoJSONFeature, 'geometry'> & GetPlacesQuery['places']['places'][number];
 type PlaceProps = GetPlacesQuery['places']['places'][number]['properties'];
 
-export const LoadMap = ({ placesGeo }: LoadMapProps) => {
+const DEFAULT_VIEW: MapView = { latitude: 52.5182315090094, longitude: 13.397000808436752, zoom: 12 };
+
+const handleMove = ({ viewState: { longitude, latitude, zoom } }: ViewStateChangeEvent) => {
+  setMapView({ longitude, latitude, zoom });
+};
+
+export const LoadMap = ({ placesGeo, initialView }: LoadMapProps) => {
   const mapRef = useRef<MapRef>(null);
 
   const currentPlacePosition = usePlacesStore((state) => state.currentPlacePosition);
@@ -127,11 +140,9 @@ export const LoadMap = ({ placesGeo }: LoadMapProps) => {
     <>
       <MapGL
         reuseMaps
-        initialViewState={{
-          latitude: 52.5182315090094,
-          longitude: 13.397000808436752,
-          zoom: 12,
-        }}
+        initialViewState={initialView ?? DEFAULT_VIEW}
+        // Every frame, not only the end of a move: a Place may be opened while the map still flies.
+        onMove={handleMove}
         minZoom={9}
         maxZoom={18}
         mapStyle="map/style.json"
