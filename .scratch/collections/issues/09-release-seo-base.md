@@ -39,3 +39,12 @@ The owner agrees to the push and works in Search Console; an agent can do the re
 - RICH collection: PASS Breadcrumbs (1 valid), Carousels (1 valid), 0 errors, 0 warnings
 
 Still the owner's: signing in and resetting a password for real, and the week of watching.
+
+**2026-12-29, signing in and resetting a password.** Checked in production in a clean browser profile, with a test account the owner gave for it:
+
+- Signing in by email from a Collection works and keeps the page; signing out works; a wrong password shows "Invalid e-mail or password".
+- A favorite added in a Collection survives a reload. A Rating on a Place page is saved. Both were removed afterwards, and the Place's rating is back to what it was.
+- Password reset: the email arrives, its link opens the form, the old password stops working, the new one signs in, and the link can't be used twice.
+- Rich Results Test on an open Place: 3 valid items (Breadcrumbs, Local businesses, Organization), no errors, minor remarks on Local businesses.
+
+Not checked: signing in with Google, and the second visit coming from the cache. Still the owner's: the week of watching.
