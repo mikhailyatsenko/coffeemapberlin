@@ -51,3 +51,5 @@ Small decisions:
 For ticket 12: the page's code is a chunk of its own, and until it loads React shows an empty page. The first paint needs that solved as well as the embedded data.
 
 Review: `MoreLinks` was split by the rules for `components/`, its data moved to a hook. Noted for later: [the visitor's time zone on the Place page](../../architecture-debt/issues/15-opening-hours-visitor-time-zone.md), [a missing default photo in Neighborhood cards that is requested without end](../../ui-quick-fixes/issues/10-missing-default-photo-loops.md).
+
+**2026-12-29.** Tickets 11–16 deployed as `d872bb6` with nothing published: the site was checked with `curl` and in a browser at 1440 and 390 px, `/cafes/…` answers 404. Phone-sized screen, one computer, median of 5 loads. Before: main не измерено;place не измерено. After: main не измерено;place не измерено.
