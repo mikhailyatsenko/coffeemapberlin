@@ -200,7 +200,7 @@ export const COLLECTION_INTROS: Partial<
     " on Zietenstraße has both as well; it closes in the afternoon, but serves brunch and has a kids' menu. Where a mark is missing, ask the cafe before you set out.",
   ],
   'schoeneberg/dog-friendly': [
-    "Reserve a table, and say that you're bringing a dog. The mark for taking reservations appears at a larger share of dog-friendly cafes in Schöneberg than on our other dog lists; where it's missing, just ask. On Motzstraße all of them do, including ",
+    "Reserve a table, and say that you're bringing a dog. The mark for taking reservations appears at a larger share of dog-friendly cafes in Schöneberg than on our other dog lists; where it's missing, just ask. On Motzstraße all the cafes on this list have it, including ",
     { placeId: '68861721af72dc0dcf7c028c', name: 'Café Kalwil Berlin' },
     ', which is open every day and marked for great dessert. ',
     { placeId: '6b2d32a39bdf7b6e30164036', name: 'Café ISKA' },
