@@ -2,11 +2,12 @@ import { useMemo } from 'react';
 import { filterPlacesByName } from 'features/SearchPlaces';
 import { useAuthStore } from 'shared/stores/auth';
 import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
-import { setShowFavorites, usePlacesStore, type Place } from 'shared/stores/places';
+import { setShowFavorites, usePlacesStore } from 'shared/stores/places';
+import { type FilterResult } from '../types';
 
 interface ShownPlacesOptions {
-  /** What the Filters leave, `all` without Filters, `null` while that isn't known. */
-  filterResult: Place[] | 'all' | null;
+  /** `null` while it isn't known. */
+  filterResult: FilterResult | null;
   searchQuery: string;
 }
 

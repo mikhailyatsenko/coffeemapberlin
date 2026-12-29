@@ -387,6 +387,18 @@ describe('MainPage', () => {
       expect(address()).toBe('/');
     });
 
+    it('chosen while the address is still being checked are kept', async () => {
+      const user = userEvent.setup();
+      renderMap('/?neighborhood=Mitte&features=teleport', { mocks: [{ ...featuresMock, delay: 500 }] });
+
+      await user.click(await filterButton());
+      await user.click(screen.getByRole('button', { name: '4+' }));
+      await screen.findByRole('button', { name: 'Dogs allowed' });
+      await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
+
+      expect(address()).toContain('rating=4');
+    });
+
     it('leave the address on Reset, which Back undoes; Search and the parameters of others stay', async () => {
       const user = userEvent.setup();
       renderMap('/?utm_source=a&q=dog&neighborhood=Mitte');
@@ -411,10 +423,10 @@ describe('MainPage', () => {
       await expectPlaces(EVERY_PLACE);
     });
 
-    it('applied unchanged add no step to go back through', async () => {
+    it('applied unchanged add no step to go back through, however the address was written', async () => {
       const user = userEvent.setup();
       renderMap('/');
-      goTo('/?rating=4');
+      goTo('/?rating=4&fbclid=1');
 
       await user.click(await filterButton(1));
       await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
@@ -550,6 +562,19 @@ describe('MainPage', () => {
 
       await expectPlaces(['Place a', 'Place dog']);
       expect(usePlacesStore.getState().showFavorites).toBe(false);
+    });
+
+    it('is not needed to turn Favorites off: Back to other Filters does it too', async () => {
+      renderMap();
+      await expectPlaces(EVERY_PLACE);
+      goTo('/?rating=4');
+      await expectPlaces(['Place a', 'Place dog']);
+      everyPlaceIsFavorite();
+
+      goTo(-1);
+
+      expect(usePlacesStore.getState().showFavorites).toBe(false);
+      expect(await filterButton()).toBeInTheDocument();
     });
 
     it('leaves Favorites on for Search inside them and for Back', async () => {

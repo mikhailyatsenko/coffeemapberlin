@@ -50,9 +50,11 @@ What matters in today's code:
 - An unknown value is ignored but stays in the address until the next Apply or Reset. Names are compared exactly as the site writes them.
 - When the request for the filtered Places fails, the page shows "Unable to Load Places" with Retry; before, it showed every Place without a word. A reload keeps the Filters now.
 - "N found" and "No coffee shops found" wait until every Place has loaded: with Search in the address they would first speak of the first 60.
-- A pending Search is written on any click, before the click's own handler, since a click is how the page is left.
+- A pending Search is written on any click, before the click's own handler, since a click is how the page is left. A reload within 300 ms of the last letter loses that text.
 - Reset is active for a choice that isn't applied yet too. It adds a history entry only when Filters were applied. Apply without a change adds none.
-- Any opening of `/` other than Back, Forward and a reload turns Favorites off, "Show on map" from a Place's page included.
+- Favorites stay on only for Back or Forward from another page. Any other opening of `/`, and Back between two sets of Filters, turns them off, "Show on map" from a Place's page included.
 - The main page had a client-side canonical and `og:url` to `https://3welle.com` already; a test now covers an address with parameters.
 - The loading and choosing of Places moved from `MainPage.tsx` into hooks, which settles `architecture-debt/issues/09-mainpage-several-jobs.md`.
 - Checked in the browser on the dev server with the local API at 390, 768 and 1440: direct opening (also with delayed answers), Apply, Reset, Back and Forward, Search and a Place opened right after typing, the logo. The links of `/neighborhood/mitte` give as many Places as they promise (140, 96, 68, 54, 86, 89). Without parameters the main page itself sends the same requests as before.
+- Checked on the built site with the functions too: an address with parameters answers with the static page, the sitemap has none.
+- Code review: Back between two sets of Filters left Favorites on, so nothing seemed to change; Apply without a change added an entry when the address had another order or parameters of others; a choice made while the address was being checked could be lost. All three are fixed and tested. Left as they are: the whole page is replaced when the filtered request fails; `useMapAddress` holds both the history and the pending Search.

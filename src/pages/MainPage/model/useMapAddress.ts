@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { NavigationType, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { RoutePaths } from 'shared/constants';
-import { type Filters, type MapSelection, NO_FILTERS, parseMapParams, withMapParams } from 'shared/lib/mapAddress';
+import {
+  type Filters,
+  getMapPath,
+  type MapSelection,
+  NO_FILTERS,
+  parseMapParams,
+  withMapParams,
+} from 'shared/lib/mapAddress';
 import { setShowFavorites } from 'shared/stores/places';
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -27,6 +34,7 @@ export const useMapAddress = () => {
   const applied = useMemo(() => parseMapParams(params), [params]);
   const [searchQuery, setSearchQuery] = useState(applied.searchQuery);
   const pendingRef = useRef<PendingWrite | null>(null);
+  const isArrivalRef = useRef(true);
 
   const cancelPending = useCallback(() => {
     clearTimeout(pendingRef.current?.timeout);
@@ -44,11 +52,13 @@ export const useMapAddress = () => {
 
   // Before the browser paints, so that the text and the Places of the last address don't show.
   useLayoutEffect(() => {
+    const isReturn = isPop && isArrivalRef.current;
+    isArrivalRef.current = false;
     if (isOwnEntry) return;
     cancelPending();
     setSearchQuery(applied.searchQuery);
-    // A link opens exactly its Places; Back returns to the page as it was left.
-    if (!isPop) setShowFavorites(false);
+    // An address shows exactly its Places; only Back from another page returns to the map as it was left.
+    if (!isReturn) setShowFavorites(false);
   }, [key, isOwnEntry, isPop, applied.searchQuery, cancelPending]);
 
   useLayoutEffect(() => cancelPending, [cancelPending]);
@@ -62,8 +72,9 @@ export const useMapAddress = () => {
   }, [flushPending]);
 
   const write = (selection: MapSelection, { replace }: { replace: boolean }) => {
+    // The address may hold the same selection in another order.
+    if (getMapPath(selection) === getMapPath(applied)) return;
     const next = withMapParams(params, selection).toString();
-    if (next === params.toString()) return;
     navigate({ pathname: RoutePaths.main, search: next }, { replace, state: OWN_ENTRY });
   };
 

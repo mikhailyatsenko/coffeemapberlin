@@ -6,13 +6,13 @@ import { EmptyFilterResults, FilterPanel } from 'features/FilterPanel';
 import { FloatingFilterButton } from 'features/FloatingFilterButton';
 import { EmptySearchResults, SearchPlaces } from 'features/SearchPlaces';
 import { hasPopularCollections } from 'shared/lib/collections';
-import { hasFilters } from 'shared/lib/mapAddress';
+import { countFilters, getMapPath } from 'shared/lib/mapAddress';
 import { buildMainTags } from 'shared/lib/pageTags';
 import { Loader } from 'shared/ui/Loader';
 import { PageHead } from 'shared/ui/PageHead';
 import { useAllPlaces } from '../api/useAllPlaces';
 import { useFilteredPlaces } from '../api/useFilteredPlaces';
-import { ErrorLoadingPlaces } from '../components/ErrorLoadingPlaces/ui/ErrorLoadingPlaces';
+import { ErrorLoadingPlaces } from '../components/ErrorLoadingPlaces';
 import { PopularRow } from '../components/PopularRow';
 import { useMapAddress } from '../model/useMapAddress';
 import { useShownPlaces } from '../model/useShownPlaces';
@@ -28,13 +28,9 @@ export const MainPage = () => {
   });
 
   const { filters } = filtered;
-  const hasActiveFilters = hasFilters(filters);
+  const activeFilterCount = countFilters(filters);
+  const hasActiveFilters = activeFilterCount > 0;
   const isFilterResult = hasActiveFilters && Array.isArray(filtered.result);
-  // Counts kinds of Filters, not selected values, so the badge stays short however many Features are chosen
-  const activeFilterCount =
-    (filters.minRating > 0 ? 1 : 0) +
-    (filters.neighborhood.length > 0 ? 1 : 0) +
-    (filters.selectedFeatureIds.length > 0 ? 1 : 0);
 
   const error = allPlaces.error ?? filtered.error;
 
@@ -102,7 +98,12 @@ export const MainPage = () => {
       <div className={hasPopularCollections() ? cls.belowPopularRow : undefined}>
         <FloatingButtons showFavorites={showFavorites} favoritesQuantity={favoritesQuantity} />
       </div>
-      <FilterPanel appliedFilters={filters} onApplyFilters={applyFilters} onResetFilters={resetFilters} />
+      <FilterPanel
+        appliedFilters={filters}
+        addressKey={getMapPath({ ...addressFilters, searchQuery: '' })}
+        onApplyFilters={applyFilters}
+        onResetFilters={resetFilters}
+      />
     </>
   );
 };

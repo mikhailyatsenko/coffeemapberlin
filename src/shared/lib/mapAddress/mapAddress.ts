@@ -6,8 +6,11 @@ const PARAMS = { search: 'q', neighborhood: 'neighborhood', rating: 'rating', fe
 
 export const NO_FILTERS: Filters = { minRating: 0, neighborhood: [], selectedFeatureIds: [] };
 
-export const hasFilters = ({ minRating, neighborhood, selectedFeatureIds }: Filters) =>
-  minRating > 0 || neighborhood.length > 0 || selectedFeatureIds.length > 0;
+/** How many kinds of Filters are set, not how many values: three at most, however many Features are chosen. */
+export const countFilters = ({ minRating, neighborhood, selectedFeatureIds }: Filters) =>
+  [minRating > 0, neighborhood.length > 0, selectedFeatureIds.length > 0].filter(Boolean).length;
+
+export const hasFilters = (filters: Filters) => countFilters(filters) > 0;
 
 const getValues = (params: URLSearchParams, name: string) => [
   ...new Set(params.getAll(name).filter((value) => value.trim())),

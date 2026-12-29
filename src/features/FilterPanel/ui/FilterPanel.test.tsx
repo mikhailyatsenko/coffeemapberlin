@@ -100,6 +100,7 @@ const renderPanel = ({
     >
       <FilterPanel
         appliedFilters={{ ...NO_FILTERS, ...applied }}
+        addressKey="/"
         onApplyFilters={onApplyFilters}
         onResetFilters={vi.fn()}
       />

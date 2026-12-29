@@ -17,15 +17,17 @@ import cls from './FilterPanel.module.scss';
 interface FilterPanelProps {
   /** What the panel opens with. */
   appliedFilters: Filters;
+  /** Changes with the address only: a check that drops a value from `appliedFilters` must not undo what is chosen. */
+  addressKey: string;
   onApplyFilters: (filters: Filters) => void;
   onResetFilters: () => void;
 }
 
-const FilterPanelComponent = ({ appliedFilters, onApplyFilters, onResetFilters }: FilterPanelProps) => {
+const FilterPanelComponent = ({ appliedFilters, addressKey, onApplyFilters, onResetFilters }: FilterPanelProps) => {
   const isOpen = useFiltersStore((state) => state.isFilterPanelOpen);
   const { draft, setMinRating, toggleNeighborhood, clearNeighborhoods, toggleFeature, clearDraft } = useFilterDraft(
     appliedFilters,
-    isOpen,
+    `${isOpen} ${addressKey}`,
   );
   const width = useWidth();
   const isMobile = width <= 900;

@@ -2,11 +2,8 @@ import { useState } from 'react';
 import { useFilteredPlacesQuery } from 'shared/generated/graphql';
 import { type Filters, hasFilters } from 'shared/lib/mapAddress';
 import { toFilteredPlacesVariables } from 'shared/stores/filters';
-import { type Place } from 'shared/stores/places';
+import { type FilterResult } from '../types';
 import { useKnownFilters } from './useKnownFilters';
-
-/** The Places to choose from: those of the Filters, or `all` without Filters. */
-type Result = Place[] | 'all';
 
 /**
  * The Places that match the Filters of the address. While they load, `result` stays what was last shown, and is
@@ -22,7 +19,7 @@ export const useFilteredPlaces = (addressFilters: Filters) => {
     variables: toFilteredPlacesVariables(filters),
   });
 
-  const getCurrent = (): Result | null => {
+  const getCurrent = (): FilterResult | null => {
     if (!isFiltered) return 'all';
     return isChecking ? null : data?.filteredPlaces.places ?? null;
   };
