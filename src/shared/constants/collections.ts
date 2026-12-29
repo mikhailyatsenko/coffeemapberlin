@@ -11,12 +11,14 @@ export const ORTSTEILE = [
   { slug: 'schoeneberg', name: 'Schöneberg', neighborhood: 'Tempelhof-Schöneberg' },
 ] as const;
 
-/** What a Collection's Places suit. The API owns which Feature makes a theme; the words and the address are ours. */
+/** What a Collection's Places suit. The words and the address are ours. */
 export const COLLECTION_THEMES = [
   {
     slug: 'work',
     /** The theme's id in the API. */
     id: 'work',
+    /** The id of the Feature that makes the theme. The API owns this rule: a change there is repeated here. */
+    feature: 'laptopFriendly',
     label: 'Laptop-friendly',
     getHeading: (ortsteil: string) => `Laptop-friendly cafes in ${ortsteil}`,
     /** The ids of the Features a card shows, in this order. The theme's own isn't among them: every Place has it. */
@@ -25,6 +27,7 @@ export const COLLECTION_THEMES = [
   {
     slug: 'breakfast-brunch',
     id: 'breakfastBrunch',
+    feature: 'breakfastBrunch',
     label: 'Breakfast & brunch',
     getHeading: (ortsteil: string) => `Breakfast & brunch in ${ortsteil}`,
     cardFeatures: ['vegan', 'reservations', 'outdoorSeating'],
@@ -32,6 +35,7 @@ export const COLLECTION_THEMES = [
   {
     slug: 'dog-friendly',
     id: 'dogFriendly',
+    feature: 'dogsAllowed',
     label: 'Dog-friendly',
     getHeading: (ortsteil: string) => `Dog-friendly cafes in ${ortsteil}`,
     cardFeatures: ['outdoorSeating'],
@@ -39,6 +43,7 @@ export const COLLECTION_THEMES = [
   {
     slug: 'outdoor-seating',
     id: 'outdoorSeating',
+    feature: 'outdoorSeating',
     label: 'Outdoor seating',
     getHeading: (ortsteil: string) => `Cafes with outdoor seating in ${ortsteil}`,
     cardFeatures: ['dogsAllowed', 'alcohol', 'kidFriendly'],

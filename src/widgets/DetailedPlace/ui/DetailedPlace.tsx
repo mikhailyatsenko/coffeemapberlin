@@ -6,7 +6,7 @@ import { SendReportInaccuracyForm } from 'features/SendReportInaccuracyForm';
 import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
 import { usePlaceQuery } from 'shared/generated/graphql';
 import { type Characteristic } from 'shared/generated/graphql';
-import { buildPlaceTags, getCurrentHours } from 'shared/lib/pageTags';
+import { buildPlaceTags, getCurrentHours, isPermanentlyClosed } from 'shared/lib/pageTags';
 import { setCurrentPlacePosition } from 'shared/stores/places';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 import { characteristicsMap } from 'shared/ui/CharacteristicCountsIcon';
@@ -15,6 +15,7 @@ import { PageHead, PendingPageHead } from 'shared/ui/PageHead';
 import { usePlaceReviews } from '../api/usePlaceReviews';
 import { ErrorPlace } from '../components/ErrorPlace';
 import { Header } from '../components/Header';
+import { MoreLikeThis } from '../components/MoreLikeThis';
 import { NewDetailedPlaceCardSkeleton } from '../components/NewDetailedPlaceCardSkeleton';
 import { PlaceFeatures } from '../components/PlaceFeatures';
 import { ReviewsBlock } from '../components/ReviewsBlock';
@@ -22,6 +23,7 @@ import { Sidebar } from '../components/Sidebar';
 import { REVIEW_TEXT_SELECTOR } from '../constants/reviewText';
 import { getAmenityNames } from '../lib/getAmenityNames';
 import { isMissingPlace } from '../lib/isMissingPlace';
+import { usePlaceCollections } from '../model/usePlaceCollections';
 import { useShowsRateBlock } from '../model/useShowsRateBlock';
 import cls from './DetailedPlace.module.scss';
 import 'driver.js/dist/driver.css';
@@ -51,6 +53,8 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
     variables: { placeId },
     skip: !placeId,
   });
+
+  const collections = usePlaceCollections(placeData?.place?.properties);
 
   const { data: placeReviewsData, error: placeReviewsError } = usePlaceReviews(
     placeData?.place?.properties ? placeId : null,
@@ -297,6 +301,11 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
           setShowReportInaccuracyModal={setShowReportInaccuracyModal}
         >
           <PlaceFeatures key={placeId} features={features} amenityNames={getAmenityNames(additionalInfo)} />
+          <MoreLikeThis
+            collections={collections}
+            // The Header of a Place that closed for good leads there already.
+            neighborhood={isPermanentlyClosed(businessStatus) ? null : neighborhood}
+          />
         </Sidebar>
       </div>
 

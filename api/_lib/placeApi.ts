@@ -1,5 +1,5 @@
 import { MISSING_PLACE_CODES } from '../../src/shared/constants/api.js';
-import type { Geometry, PlaceProperties } from '../../src/shared/generated/graphql.js';
+import type { Feature, Geometry, Ortsteil, PlaceProperties } from '../../src/shared/generated/graphql.js';
 import type { PlaceTagsInput } from '../../src/shared/lib/pageTags/index.js';
 import { askApi, GraphqlError } from './graphql.js';
 
@@ -18,6 +18,9 @@ const PLACE_QUERY = /* GraphQL */ `
         averageRating
         ratingCount
         neighborhood
+        ortsteil {
+          id
+        }
         phone
         website
         businessStatus
@@ -26,6 +29,7 @@ const PLACE_QUERY = /* GraphQL */ `
           hours
         }
         features {
+          id
           label
         }
       }
@@ -33,7 +37,12 @@ const PLACE_QUERY = /* GraphQL */ `
   }
 `;
 
-export interface Place extends PlaceTagsInput, Pick<PlaceProperties, 'description'> {}
+export interface Place extends PlaceTagsInput, Pick<PlaceProperties, 'description'> {
+  /** Null outside the seven. */
+  ortsteil?: Pick<Ortsteil, 'id'> | null;
+  /** In catalogue order. */
+  features?: Array<Pick<Feature, 'id' | 'label'>> | null;
+}
 
 interface PlaceAnswer {
   place?: {

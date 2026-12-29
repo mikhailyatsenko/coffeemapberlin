@@ -13,7 +13,7 @@ import {
   SIMPLE_PAGE_TAGS,
   type PageTags,
 } from '../../src/shared/lib/pageTags/index.js';
-import { fetchCollection } from './collectionApi.js';
+import { fetchCollection, fetchCollectionTotals } from './collectionApi.js';
 import {
   renderArticleContent,
   renderCollectionContent,
@@ -32,22 +32,27 @@ export interface Page {
   content: string;
   /** The element with the data React starts from, for a page that has it. */
   embeddedDataHtml?: string;
+  /** Something that the page can do without failed to load. */
+  isIncomplete?: boolean;
 }
 
 /** Makes a page from the parts of its address that vary, if any. Null: there is no such page. */
 type PageBuilder = (...parameters: string[]) => Promise<Page | null>;
 
 const placePage: PageBuilder = async (id) => {
-  const place = await fetchPlace(id);
-  return place && { tags: buildPlaceTags(place), content: renderPlaceContent(place) };
+  const [place, totals] = await Promise.all([fetchPlace(id), fetchCollectionTotals()]);
+  return (
+    place && { tags: buildPlaceTags(place), content: renderPlaceContent(place, totals), isIncomplete: totals === null }
+  );
 };
 
 const neighborhoodPage: PageBuilder = async (slug) => {
-  const neighborhood = await fetchNeighborhood(slug);
+  const [neighborhood, totals] = await Promise.all([fetchNeighborhood(slug), fetchCollectionTotals()]);
   return (
     neighborhood && {
       tags: buildNeighborhoodTags({ neighborhood: neighborhood.name, places: neighborhood.places }),
-      content: renderNeighborhoodContent(neighborhood),
+      content: renderNeighborhoodContent(neighborhood, totals),
+      isIncomplete: totals === null,
     }
   );
 };

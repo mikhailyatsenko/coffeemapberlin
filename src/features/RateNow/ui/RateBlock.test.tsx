@@ -70,6 +70,7 @@ const placeWith = (markedCharacteristics: Characteristic[] | null = []): PlaceQu
         averageRating: 0,
         isFavorite: false,
         neighborhood: '',
+        ortsteil: null,
         ratingCount: 0,
         googleId: null,
         businessStatus: null,

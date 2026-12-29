@@ -1,5 +1,15 @@
 import type { CollectionIntro } from '../../src/shared/constants/collectionIntros.js';
-import { getCollectionFacts, getRelatedCollections, type Collection } from '../../src/shared/lib/collections/index.js';
+import { COLLECTION_THEMES } from '../../src/shared/constants/collections.js';
+import {
+  getCollectionFacts,
+  getCollectionLinkText,
+  getNeighborhoodCollections,
+  getPlaceCollections,
+  getRelatedCollections,
+  type Collection,
+  type CollectionTotal,
+  type LinkedCollection,
+} from '../../src/shared/lib/collections/index.js';
 import { getWeeklyHours } from '../../src/shared/lib/openingHours/index.js';
 import { getClosedMark, getCurrentHours, getRatingText } from '../../src/shared/lib/pageTags/index.js';
 import { getArticlePath, getJournalPath, getNeighborhoodPath, getPlacePath } from '../../src/shared/lib/paths/index.js';
@@ -23,10 +33,23 @@ const ratingText = ({ averageRating, ratingCount }: Place) =>
     ? `Average rating: ${getRatingText(averageRating, ratingCount, '/5')}`
     : 'This place has not been rated yet';
 
-export const renderPlaceContent = (place: Place) => {
+const collectionLink = ({ path, total }: LinkedCollection, name: string) =>
+  `<a href="${path}">${escapeHtml(getCollectionLinkText(name, total))}</a>`;
+
+/** "More like this", or nothing without Collections. */
+const moreLikeThis = (collections: LinkedCollection[]) => {
+  if (collections.length === 0) return '';
+  const items = collections.map((collection) => `<li>${collectionLink(collection, collection.theme.label)}</li>`);
+  return `<h2>More like this in ${escapeHtml(collections[0].ortsteil.name)}</h2><ul>${items.join('')}</ul>`;
+};
+
+/** Without `totals` it isn't known which Collections there are, so nothing is said of them. */
+export const renderPlaceContent = (place: Place, totals: CollectionTotal[] | null) => {
   const { name, address, description, neighborhood, features, businessStatus } = place;
   const closedMark = getClosedMark(businessStatus);
   const openingHours = getCurrentHours(place);
+  const collections = getPlaceCollections(place, totals ?? []);
+  const neighborhoodPrefix = totals && collections.length === 0 ? 'More places in ' : '';
   const hours = openingHours.length > 0 ? getWeeklyHours(openingHours) : [];
 
   return [
@@ -39,11 +62,14 @@ export const renderPlaceContent = (place: Place) => {
       'Features',
       (features ?? []).map(({ label }) => label),
     ),
+    moreLikeThis(collections),
     section(
       'Opening hours',
       hours.map((item) => `${item.day}: ${item.hours}`),
     ),
-    neighborhood ? `<p><a href="${getNeighborhoodPath(neighborhood)}">${escapeHtml(neighborhood)}</a></p>` : '',
+    neighborhood
+      ? `<p><a href="${getNeighborhoodPath(neighborhood)}">${neighborhoodPrefix}${escapeHtml(neighborhood)}</a></p>`
+      : '',
     '</main>',
   ].join('');
 };
@@ -58,9 +84,23 @@ const placeList = (places: ReadonlyArray<{ id: string; properties: Pick<Place, '
   return `<ul>${items.join('')}</ul>`;
 };
 
+/** One line of links per theme that has Collections there. */
+const fullLists = (collections: LinkedCollection[]) =>
+  COLLECTION_THEMES.map((theme) => {
+    const links = collections
+      .filter((collection) => collection.theme === theme)
+      .map((collection) => collectionLink(collection, collection.ortsteil.name));
+    return links.length > 0 ? `<h2>${escapeHtml(theme.label)}</h2><p>Full lists: ${links.join(' · ')}</p>` : '';
+  }).join('');
+
 /** Its Places in the order of the page's full list. */
-export const renderNeighborhoodContent = ({ name, places }: Neighborhood) =>
-  `<main><h1>Best Coffee Places in ${escapeHtml(name)}</h1>${placeList(sortPlaces(places))}</main>`;
+export const renderNeighborhoodContent = ({ name, places }: Neighborhood, totals: CollectionTotal[] | null) =>
+  [
+    `<main><h1>Best Coffee Places in ${escapeHtml(name)}</h1>`,
+    fullLists(getNeighborhoodCollections(name, totals ?? [])),
+    placeList(sortPlaces(places)),
+    '</main>',
+  ].join('');
 
 export const renderCollectionContent = (
   collection: Collection,

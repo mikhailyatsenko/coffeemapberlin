@@ -8,6 +8,16 @@ import pageFunction from '../page.js';
 // Only a build makes dist/index.html, so the source index.html stands in for it.
 const { INDEX_HTML } = vi.hoisted(() => ({ INDEX_HTML: { text: '' } }));
 vi.mock('node:fs/promises', () => ({ readFile: async () => INDEX_HTML.text }));
+vi.mock('../../src/shared/constants/collections.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  PUBLISHED_COLLECTIONS: [
+    { ortsteil: 'kreuzberg', theme: 'work' },
+    { ortsteil: 'kreuzberg', theme: 'breakfast-brunch' },
+    { ortsteil: 'kreuzberg', theme: 'dog-friendly' },
+    { ortsteil: 'friedrichshain', theme: 'work' },
+    { ortsteil: 'neukoelln', theme: 'work' },
+  ],
+}));
 const SOURCE_HTML = readFileSync('index.html', 'utf8');
 
 const PLACE_ID = '6b2d32a39bdf7b6e30163f55';
@@ -42,7 +52,28 @@ const fetchMock = vi.fn<typeof fetch>();
 const apiAnswers = (body: unknown, status = 200) => {
   fetchMock.mockImplementation(async () => Response.json(body, { status }));
 };
-const apiHasPlace = (overrides: Partial<Record<keyof typeof properties, unknown>> = {}) => {
+/** Answers the question about the Collections' counts apart from the one about the page itself. */
+const apiAlsoAnswersCounts = (body: unknown) => {
+  const answerPage = fetchMock.getMockImplementation() as typeof fetch;
+  fetchMock.mockImplementation(async (url, init) =>
+    JSON.stringify(init?.body).includes('collections {') ? Response.json(body) : await answerPage(url, init),
+  );
+};
+const total = (ortsteil: string, theme: string, count: number) => ({ ortsteil: { id: ortsteil }, theme, total: count });
+const COUNTS = {
+  data: {
+    collections: [
+      total('friedrichshain', 'work', 19),
+      total('kreuzberg', 'work', 26),
+      total('kreuzberg', 'breakfastBrunch', 43),
+      total('kreuzberg', 'dogFriendly', 7),
+      total('kreuzberg', 'outdoorSeating', 40),
+      total('neukoelln', 'work', 19),
+    ],
+  },
+};
+const FAILED_COUNTS = { errors: [{ message: 'Failed', extensions: { code: 'INTERNAL_SERVER_ERROR' } }], data: null };
+const apiHasPlace = (overrides: Partial<Record<keyof typeof properties | 'ortsteil', unknown>> = {}) => {
   apiAnswers({ data: { place: { id: PLACE_ID, geometry: GEOMETRY, properties: { ...properties, ...overrides } } } });
 };
 const apiHasNeighborhood = (places: Array<{ id: string; properties: Record<string, unknown> }>) => {
@@ -225,6 +256,7 @@ describe('a Place that exists', () => {
 
   it('is kept by the CDN for an hour and refreshed in the background, but not by the browser', async () => {
     apiHasPlace();
+    apiAlsoAnswersCounts(COUNTS);
 
     const { response } = await open();
 
@@ -242,10 +274,11 @@ describe('a Place that exists', () => {
       'x-guest-secret': 'secret',
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://api.3welle.com/coffee');
-    expect([...new Headers(init?.headers).keys()]).toEqual(['content-type']);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [url, init] of fetchMock.mock.calls) {
+      expect(url).toBe('https://api.3welle.com/coffee');
+      expect([...new Headers(init?.headers).keys()]).toEqual(['content-type']);
+    }
     expect(askedId()).toBe(PLACE_ID);
     expect(response.headers.has('set-cookie')).toBe(false);
   });
@@ -261,6 +294,112 @@ describe('a Place that exists', () => {
 
     expect(askedId()).toBe(PLACE_ID);
     expect(html).toContain(`<link rel="canonical" href="https://3welle.com/place/${PLACE_ID}">`);
+  });
+});
+
+/** The links to Collections in the page's own content, with their text. */
+const collectionLinksOf = (html: string) =>
+  [...rootOf(html).matchAll(/<a href="(\/cafes[^"]*)">(.*?)<\/a>/g)].map(([, href, text]) => [href, text]);
+
+describe('the links to Collections of a Place', () => {
+  const inKreuzberg = {
+    ortsteil: { id: 'kreuzberg' },
+    neighborhood: 'Friedrichshain-Kreuzberg',
+    features: ['laptopFriendly', 'dogsAllowed', 'outdoorSeating'].map((id) => ({ id, label: id })),
+  };
+
+  it('are the ones people see, under its Features', async () => {
+    apiHasPlace(inKreuzberg);
+    apiAlsoAnswersCounts(COUNTS);
+
+    const { html } = await open();
+
+    expect(rootOf(html)).toContain('</ul><h2>More like this in Kreuzberg</h2><ul>');
+    expect(collectionLinksOf(html)).toEqual([['/cafes/kreuzberg/work', 'Laptop-friendly (26)']]);
+    expect(html).not.toContain('More places in');
+  });
+
+  it('give way to its Neighborhood when there is no Collection to offer', async () => {
+    apiHasPlace({ ...inKreuzberg, ortsteil: null });
+    apiAlsoAnswersCounts(COUNTS);
+
+    const { html } = await open();
+
+    expect(collectionLinksOf(html)).toEqual([]);
+    expect(html).not.toContain('More like this');
+    expect(rootOf(html)).toContain(
+      '<a href="/neighborhood/friedrichshain-kreuzberg">More places in Friedrichshain-Kreuzberg</a>',
+    );
+  });
+
+  it.each([
+    ['fail', FAILED_COUNTS],
+    ['are missing', { data: { collections: null } }],
+  ])('are left out when the counts %s, and the page is served', async (_, counts) => {
+    apiHasPlace(inKreuzberg);
+    apiAlsoAnswersCounts(counts);
+
+    const { response, html } = await open();
+
+    expect(response.status).toBe(200);
+    // Not for an hour: the links are to come back soon.
+    expect(response.headers.get('vercel-cdn-cache-control')).toBe('max-age=300');
+    expect(rootOf(html)).toContain('<h1>Kaffee Kirsche</h1>');
+    expect(rootOf(html)).toContain('<a href="/neighborhood/friedrichshain-kreuzberg">Friedrichshain-Kreuzberg</a>');
+    expect(html).not.toMatch(/More like this|More places in|\/cafes\//);
+  });
+});
+
+it("waits only a second for the Collections' counts", async () => {
+  vi.useFakeTimers();
+  apiHasPlace();
+  const answerPage = fetchMock.getMockImplementation() as typeof fetch;
+  fetchMock.mockImplementation(async (url, init) =>
+    JSON.stringify(init?.body).includes('collections {')
+      ? await new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new Error('aborted'));
+          });
+        })
+      : await answerPage(url, init),
+  );
+
+  const page = open();
+  await vi.advanceTimersByTimeAsync(1100);
+
+  expect((await page).html).toContain('<h1>Kaffee Kirsche</h1>');
+});
+
+describe('the links to Collections of a Neighborhood', () => {
+  const openNeighborhood = async (name: string, counts: unknown = COUNTS) => {
+    const place = neighborhoodPlace('a', 'Good', 4, 1);
+    apiHasNeighborhood([{ ...place, properties: { ...place.properties, neighborhood: name } }]);
+    apiAlsoAnswersCounts(counts);
+    return await open(`/neighborhood/${name.toLowerCase()}`);
+  };
+
+  it('are the ones people see, by theme', async () => {
+    const { html } = await openNeighborhood('Friedrichshain-Kreuzberg');
+
+    expect(collectionLinksOf(html)).toEqual([
+      ['/cafes/kreuzberg/work', 'Kreuzberg (26)'],
+      ['/cafes/friedrichshain/work', 'Friedrichshain (19)'],
+      ['/cafes/kreuzberg/breakfast-brunch', 'Kreuzberg (43)'],
+    ]);
+    expect(rootOf(html)).toContain('<h2>Laptop-friendly</h2><p>Full lists: <a href="/cafes/kreuzberg/work">');
+    expect(html.match(/Full lists/g)).toHaveLength(2);
+  });
+
+  it.each([
+    ['there are none', 'Mitte', COUNTS, 'max-age=3600, stale-while-revalidate=86400'],
+    ['the counts fail', 'Friedrichshain-Kreuzberg', FAILED_COUNTS, 'max-age=300'],
+  ])('are left out when %s, and the page is served', async (_, name, counts, cdnCache) => {
+    const { response, html } = await openNeighborhood(name, counts);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('vercel-cdn-cache-control')).toBe(cdnCache);
+    expect(rootOf(html)).toContain('<a href="/place/a">Good</a>');
+    expect(html).not.toMatch(/Full lists|<h2>|\/cafes\//);
   });
 });
 
@@ -521,6 +660,7 @@ describe('a Neighborhood', () => {
       neighborhoodPlace('b', 'Good', 4.2, 9),
       neighborhoodPlace('c', 'Best & <b>', 4.9, 3),
     ]);
+    apiAlsoAnswersCounts({ data: { collections: [] } });
 
     const { response, html } = await open('/neighborhood/tempelhof-sch%C3%B6neberg');
 

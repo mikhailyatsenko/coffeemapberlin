@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { type Ref } from 'react';
+import { type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router-dom';
 import { NeighborhoodPlaceCard } from 'entities/NeighborhoodPlaceCard';
 import { RoutePaths } from 'shared/constants';
@@ -19,10 +19,12 @@ interface ShelfProps {
   onMapOpen: () => void;
   onCardOpen: () => void;
   ref?: Ref<HTMLElement>;
+  /** Shown below the map link. */
+  children?: ReactNode;
 }
 
 /** A titled grid of compact Place cards, a carousel on a phone, with "See all N on the map" under it. */
-export const Shelf = ({ id, title, places, columns, mapCount, onMapOpen, onCardOpen, ref }: ShelfProps) => (
+export const Shelf = ({ id, title, places, columns, mapCount, onMapOpen, onCardOpen, ref, children }: ShelfProps) => (
   <section ref={ref} id={id} tabIndex={-1} className={cls.section} aria-labelledby={`${id}-title`}>
     <h2 id={`${id}-title`} className={cls.title}>
       {title}
@@ -46,5 +48,6 @@ export const Shelf = ({ id, title, places, columns, mapCount, onMapOpen, onCardO
         See all {mapCount} on the map
       </Link>
     </div>
+    {children}
   </section>
 );

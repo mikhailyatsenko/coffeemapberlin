@@ -12,6 +12,7 @@ import { SWITCHER_MIN_SECTIONS } from '../constants';
 import { useScrollToHash } from '../hooks/useScrollToHash';
 import { switcherSections } from '../lib/switcherSections';
 import { useNeighborhoodAnalytics } from '../model/useNeighborhoodAnalytics';
+import { useNeighborhoodCollections } from '../model/useNeighborhoodCollections';
 import { useNeighborhoodPlaces } from '../model/useNeighborhoodPlaces';
 import { type NeighborhoodPageProps } from '../types';
 import cls from './NeighborhoodPage.module.scss';
@@ -19,6 +20,7 @@ import cls from './NeighborhoodPage.module.scss';
 export const NeighborhoodPage = ({ notFound }: NeighborhoodPageProps) => {
   const { neighborhood: slug } = useParams<{ neighborhood: string }>();
   const { status, displayNeighborhood, topRated, shortlists, all, total } = useNeighborhoodPlaces(slug);
+  const collections = useNeighborhoodCollections(displayNeighborhood);
   const { trackShortlistView, trackShortlistMapOpen, trackCardOpen, trackNeighborhoodMapOpen, trackNavClick } =
     useNeighborhoodAnalytics({
       slug,
@@ -91,6 +93,7 @@ export const NeighborhoodPage = ({ notFound }: NeighborhoodPageProps) => {
               key={`${slug}-${shortlist.id}`}
               shortlist={shortlist}
               neighborhood={displayNeighborhood}
+              collections={collections.filter(({ theme }) => theme.id === shortlist.id)}
               onView={() => {
                 trackShortlistView(shortlist.id);
               }}

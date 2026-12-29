@@ -63,6 +63,9 @@ export const GET_PLACE = gql`
         averageRating
         isFavorite
         neighborhood
+        ortsteil {
+          id
+        }
         ratingCount
         googleId
         businessStatus

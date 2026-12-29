@@ -14,3 +14,5 @@ Status: needs-triage
 **Update (collections ticket 04):** the same file now also holds Places as the `places` query returns them, as `MainPage.test.tsx` does.
 
 **Update (collections ticket 11):** `src/pages/CollectionPage/ui/CollectionPage.test.tsx` holds a Place as the `collection` query returns it, and `api/_tests/collection.test.ts` repeats small helpers of `page.test.ts` (`open`, `rootOf`, `structuredDataOf`).
+
+**Update (collections ticket 14):** `NeighborhoodPage.test.tsx` and `DetailedPlace.test.tsx` repeat from `CollectionPage.test.tsx` the answer of the `collections` query, and each has a small component that shows the router's location.

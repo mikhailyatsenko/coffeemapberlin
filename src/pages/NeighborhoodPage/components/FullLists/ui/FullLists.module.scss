@@ -1,0 +1,15 @@
+.fullLists {
+  margin-top: 8px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.link {
+  display: inline-block;
+  /* A finger needs more than the line's height. */
+  padding: 12px 0;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

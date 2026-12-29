@@ -1,10 +1,11 @@
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AddRatingDocument,
+  CollectionTotalsDocument,
   FilteredPlacesDocument,
   type FilteredPlacesQuery,
   NeighborhoodShortlistsDocument,
@@ -19,6 +20,16 @@ import { setShowFavorites, usePlacesStore } from 'shared/stores/places';
 import { NeighborhoodPage } from './NeighborhoodPage';
 
 vi.mock('shared/lib/analytics', () => ({ trackEvent: vi.fn() }));
+vi.mock('shared/constants/collections', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  PUBLISHED_COLLECTIONS: [
+    { ortsteil: 'friedrichshain', theme: 'work' },
+    { ortsteil: 'friedrichshain', theme: 'dog-friendly' },
+    { ortsteil: 'kreuzberg', theme: 'work' },
+    { ortsteil: 'kreuzberg', theme: 'dog-friendly' },
+    { ortsteil: 'neukoelln', theme: 'work' },
+  ],
+}));
 vi.mock('shared/lib/guest', async (importOriginal) => {
   const ensureGuestIdentity = vi.fn();
   return {
@@ -105,6 +116,20 @@ const shortlistsMock = (neighborhood: string, shortlists: Shortlists): MockedRes
   },
 });
 
+const totalsMock = (totals: Array<[ortsteil: string, theme: ShortlistId, total: number]>): MockedResponse => ({
+  request: { query: CollectionTotalsDocument },
+  result: {
+    data: {
+      collections: totals.map(([id, theme, total]) => ({
+        __typename: 'CollectionSummary',
+        ortsteil: { __typename: 'Ortsteil', id },
+        theme,
+        total,
+      })),
+    },
+  },
+});
+
 /** A Shortlist of `count` Places whose ids start with `prefix`. */
 const shortlist = (prefix: string, count: number): ShortlistData => ({
   places: Array.from({ length: Math.min(count, 5) }, (_, i) => place(`${prefix}${i}`, 4.5 - i / 10, 5)),
@@ -177,10 +202,21 @@ const renderPage = ({
           <Route path="/neighborhood/:neighborhood" element={<NeighborhoodPage notFound={<p>Not found</p>} />} />
           <Route path="/neighborhood" element={<NeighborhoodPage notFound={<p>Not found</p>} />} />
           <Route path="/place/:id" element={<p>Place page</p>} />
+          <Route path="/cafes/:ortsteil/:theme" element={<CollectionProbe />} />
         </Routes>
       </MemoryRouter>
     </MockedProvider>,
   );
+
+/** Stands in for a Collection's page: its address and what the link to it says about the visit. */
+const CollectionProbe = () => {
+  const { pathname, state } = useLocation();
+  return (
+    <p>
+      {pathname} {JSON.stringify(state)}
+    </p>
+  );
+};
 
 const trackedEvents = (name: string) => vi.mocked(trackEvent).mock.calls.filter(([eventName]) => eventName === name);
 
@@ -522,6 +558,79 @@ describe('NeighborhoodPage', () => {
     expect(trackedEvents('shortlist_map_click')).toEqual([
       ['shortlist_map_click', { neighborhood: 'Mitte', shortlist: 'work', count: 7, actor: 'guest' }],
     ]);
+  });
+
+  describe('full lists under a Shortlist', () => {
+    const inNeighborhood = (neighborhood: string) => {
+      const only = place('a', 4.8, 10);
+      only.properties.neighborhood = neighborhood;
+      return [only];
+    };
+    const shortlists = { work: shortlist('w', 45), dogFriendly: shortlist('d', 60), outdoorSeating: shortlist('o', 9) };
+    const TOTALS: Parameters<typeof totalsMock>[0] = [
+      ['friedrichshain', ShortlistId.work, 19],
+      ['friedrichshain', ShortlistId.dogFriendly, 7],
+      ['kreuzberg', ShortlistId.work, 26],
+      ['kreuzberg', ShortlistId.dogFriendly, 8],
+      ['kreuzberg', ShortlistId.outdoorSeating, 40],
+      ['neukoelln', ShortlistId.work, 19],
+    ];
+    const openKreuzberg = (mock: MockedResponse) => {
+      const slug = 'friedrichshain-kreuzberg';
+      renderPage({ topRated: [], all: inNeighborhood('Friedrichshain-Kreuzberg'), shortlists, slug, mocks: [mock] });
+    };
+
+    it('are linked below the map link by Ortsteil with their counts', async () => {
+      openKreuzberg(totalsMock(TOTALS));
+
+      const line = await within(await screen.findByRole('region', { name: /^work$/i })).findByText(/^Full lists:/);
+      expect(line).toHaveTextContent(/^Full lists: Kreuzberg \(26\) · Friedrichshain \(19\)$/);
+      expect(within(line).getByRole('link', { name: 'Kreuzberg (26)' })).toHaveAttribute(
+        'href',
+        '/cafes/kreuzberg/work',
+      );
+      const mapLink = within(section(/^work$/i)).getByRole('link', { name: 'See all 45 on the map' });
+      expect(mapLink.compareDocumentPosition(line)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('leave out a Collection with fewer than 8 Places or without a page', async () => {
+      openKreuzberg(totalsMock(TOTALS));
+
+      const dogFriendly = await screen.findByRole('region', { name: /dog friendly/i });
+      expect(await within(dogFriendly).findByText(/^Full lists:/)).toHaveTextContent(/^Full lists: Kreuzberg \(8\)$/);
+      expect(section(/outdoor seating/i)).not.toHaveTextContent('Full lists');
+    });
+
+    it('tell the Collection that the visit comes from a Neighborhood', async () => {
+      openKreuzberg(totalsMock(TOTALS));
+
+      await userEvent.click(await screen.findByRole('link', { name: 'Friedrichshain (19)' }));
+
+      expect(screen.getByText('/cafes/friedrichshain/work {"source":"neighborhood"}')).toBeInTheDocument();
+    });
+
+    it('have no line in a Neighborhood without Collections', async () => {
+      const totals = vi.fn(() => totalsMock(TOTALS).result as { data: Record<string, unknown> });
+      renderPage({
+        topRated: [],
+        all: inNeighborhood('Mitte'),
+        shortlists,
+        mocks: [{ request: { query: CollectionTotalsDocument }, result: totals }],
+      });
+
+      await screen.findByRole('region', { name: /^work$/i });
+      await waitFor(() => {
+        expect(totals).toHaveBeenCalled();
+      });
+      expect(screen.queryByText(/Full lists/)).not.toBeInTheDocument();
+    });
+
+    it('are left out when the counts fail to load, and the page stays', async () => {
+      openKreuzberg({ request: { query: CollectionTotalsDocument }, error: new Error('down') });
+
+      expect(await screen.findByRole('link', { name: 'See all 45 on the map' })).toBeInTheDocument();
+      expect(screen.queryByText(/Full lists|couldn’t load/i)).not.toBeInTheDocument();
+    });
   });
 
   describe('header', () => {

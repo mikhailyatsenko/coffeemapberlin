@@ -4,8 +4,8 @@ import type { Page } from './pages.js';
 import { fillTemplate } from './template.js';
 
 const FOUND_CDN_CACHE = 'max-age=3600, stale-while-revalidate=86400';
-/** Shorter, so that a new page doesn't stay missing. */
-const NOT_FOUND_CDN_CACHE = 'max-age=300';
+/** Shorter, so that a new page doesn't stay missing, nor one without its links stay so. */
+const BRIEF_CDN_CACHE = 'max-age=300';
 
 const UNCACHED = { 'cache-control': 'no-store' };
 
@@ -19,13 +19,13 @@ const cachedByCdn = (cdnCache: string) => ({
 });
 
 export const foundPage = (template: string, page: Page) =>
-  htmlResponse(fillTemplate(template, page), 200, cachedByCdn(FOUND_CDN_CACHE));
+  htmlResponse(fillTemplate(template, page), 200, cachedByCdn(page.isIncomplete ? BRIEF_CDN_CACHE : FOUND_CDN_CACHE));
 
 export const notFoundPage = (template: string) =>
   htmlResponse(
     fillTemplate(template, { tags: NOT_FOUND_TAGS, content: NOT_FOUND_CONTENT }),
     404,
-    cachedByCdn(NOT_FOUND_CDN_CACHE),
+    cachedByCdn(BRIEF_CDN_CACHE),
   );
 
 /** The page as it was before the function: React does all the work. */

@@ -42,6 +42,25 @@ export const getLinkedCollections = (totals: readonly CollectionTotal[]): Linked
     }),
   );
 
+/** The links on a Neighborhood's page: the Collections of its Ortsteile. */
+export const getNeighborhoodCollections = (neighborhood: string, totals: readonly CollectionTotal[]) =>
+  getLinkedCollections(totals).filter(({ ortsteil }) => ortsteil.neighborhood === neighborhood);
+
+interface PlaceInOrtsteil {
+  ortsteil?: { id: string } | null;
+  features?: ReadonlyArray<{ id: string }> | null;
+}
+
+/** "More like this" on a Place's page: its Ortsteil's Collections, of the themes whose Feature it has. */
+export const getPlaceCollections = ({ ortsteil, features }: PlaceInOrtsteil, totals: readonly CollectionTotal[]) =>
+  getLinkedCollections(totals).filter(
+    (collection) =>
+      collection.ortsteil.slug === ortsteil?.id && features?.some(({ id }) => id === collection.theme.feature),
+  );
+
+/** "Kreuzberg (26)"; the name is what tells the links of a group apart. */
+export const getCollectionLinkText = (name: string, total: number) => `${name} (${total})`;
+
 /** The links at the end of a Collection's page: the other themes here, and this theme elsewhere. */
 export const getRelatedCollections = ({ ortsteil, theme }: Collection, totals: readonly CollectionTotal[]) => {
   const linked = getLinkedCollections(totals);

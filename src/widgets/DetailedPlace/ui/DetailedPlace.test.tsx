@@ -2,21 +2,32 @@ import { type ApolloClient, useApolloClient } from '@apollo/client';
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
 import {
   BusinessStatus,
+  CollectionTotalsDocument,
   PlaceDocument,
   type PlaceQuery,
   PlaceReviewsDocument,
   type PlaceReviewsQuery,
+  ShortlistId,
 } from 'shared/generated/graphql';
 import { trackEvent } from 'shared/lib/analytics';
 import { setUser } from 'shared/stores/auth';
 import { DetailedPlace } from './DetailedPlace';
 
 vi.mock('shared/lib/analytics', () => ({ trackEvent: vi.fn() }));
+vi.mock('shared/constants/collections', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  PUBLISHED_COLLECTIONS: [
+    { ortsteil: 'kreuzberg', theme: 'work' },
+    { ortsteil: 'kreuzberg', theme: 'breakfast-brunch' },
+    { ortsteil: 'kreuzberg', theme: 'dog-friendly' },
+    { ortsteil: 'friedrichshain', theme: 'work' },
+  ],
+}));
 
 const unmarked = { __typename: 'CharacteristicData', pressed: false, count: 0 } as const;
 
@@ -33,6 +44,10 @@ interface PlaceData {
   characteristicCounts?: typeof zeroCounts | null;
   /** Labels in catalogue order. */
   features?: string[] | null;
+  /** By id, for when the id matters. */
+  featureIds?: string[];
+  ortsteil?: string | null;
+  averageRating?: number;
   additionalInfo?: Record<string, Array<Record<string, boolean>>> | null;
   businessStatus?: BusinessStatus;
   neighborhood?: string;
@@ -44,7 +59,10 @@ const place = (
   name: string,
   {
     characteristicCounts = zeroCounts,
-    features = [],
+    featureIds,
+    features = featureIds ?? [],
+    ortsteil = null,
+    averageRating = 0,
     additionalInfo = null,
     businessStatus = BusinessStatus.OPERATIONAL,
     neighborhood = '',
@@ -65,15 +83,17 @@ const place = (
         address: '',
         images: [],
         instagram: null,
-        averageRating: 0,
+        averageRating,
         isFavorite: false,
         neighborhood,
+        ortsteil: ortsteil && { __typename: 'Ortsteil', id: ortsteil },
         ratingCount: 0,
         googleId: null,
         businessStatus,
         openingHours,
         additionalInfo,
-        features: features?.map((label) => ({ __typename: 'Feature', id: `id-${label}`, label })) ?? null,
+        features:
+          features?.map((label) => ({ __typename: 'Feature', id: featureIds ? label : `id-${label}`, label })) ?? null,
         phone: null,
         website: null,
         characteristicCounts,
@@ -126,6 +146,13 @@ const failingReviewsMock = (placeId: string): MockedResponse => ({
   error: new Error('Network down'),
 });
 
+/** No Collection has Places, for the tests that aren't about them. */
+const noCollectionsMock: MockedResponse = {
+  request: { query: CollectionTotalsDocument },
+  maxUsageCount: Number.POSITIVE_INFINITY,
+  result: { data: { collections: [] } },
+};
+
 /** A stand-in for the browser's viewport check: the test says when the block becomes visible. */
 let reportVisibility: (isIntersecting: boolean) => void = () => {};
 
@@ -153,11 +180,22 @@ const CaptureClient = () => {
   return null;
 };
 
+/** The address, and what the link to it says about the visit. */
+const LocationProbe = () => {
+  const { pathname, state } = useLocation();
+  return (
+    <p data-testid="location">
+      {pathname} {JSON.stringify(state)}
+    </p>
+  );
+};
+
 const renderPlacePage = (mocks: MockedResponse[], placeId: string) => {
   const page = (id: string) => (
-    <MockedProvider mocks={mocks}>
+    <MockedProvider mocks={[...mocks, noCollectionsMock]}>
       <MemoryRouter>
         <CaptureClient />
+        <LocationProbe />
         <DetailedPlace placeId={id} notFound={<p>Not found</p>} />
       </MemoryRouter>
     </MockedProvider>
@@ -380,6 +418,127 @@ describe('DetailedPlace Features', () => {
     expect(screen.getByText('Bonanza')).toBeInTheDocument();
     expect(showAllButton()).toHaveAttribute('aria-expanded', 'false');
     expect(itemsOf('All details')).toBeNull();
+  });
+});
+
+describe('DetailedPlace links to more Places', () => {
+  const TOTALS: Array<[ortsteil: string, theme: ShortlistId, total: number]> = [
+    ['kreuzberg', ShortlistId.work, 26],
+    ['kreuzberg', ShortlistId.breakfastBrunch, 43],
+    ['kreuzberg', ShortlistId.dogFriendly, 7],
+    ['kreuzberg', ShortlistId.outdoorSeating, 40],
+    ['friedrichshain', ShortlistId.work, 19],
+  ];
+  const totalsMock: MockedResponse = {
+    request: { query: CollectionTotalsDocument },
+    result: {
+      data: {
+        collections: TOTALS.map(([id, theme, total]) => ({
+          __typename: 'CollectionSummary',
+          ortsteil: { __typename: 'Ortsteil', id },
+          theme,
+          total,
+        })),
+      },
+    },
+  };
+  const ALL_THEMES = ['laptopFriendly', 'wifi', 'breakfastBrunch', 'dogsAllowed', 'outdoorSeating'];
+  const IN_KREUZBERG: PlaceData = {
+    ortsteil: 'kreuzberg',
+    neighborhood: 'Friedrichshain-Kreuzberg',
+    featureIds: ALL_THEMES,
+  };
+
+  const openPlace = async (data: PlaceData, totals = totalsMock) => {
+    renderPlacePage([placeMock('a', 'Bonanza', data), reviewsMock('a'), totals], 'a');
+    await findBeansHeading();
+    // Lets the counts, or their failure, arrive.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+  };
+  const moreLikeThis = () => screen.queryByRole('region', { name: /^More like this/ });
+  const linksIn = (element: HTMLElement) =>
+    within(element)
+      .getAllByRole('link')
+      .map((link) => [link.textContent, link.getAttribute('href')]);
+  const neighborhoodLink = () => screen.queryByRole('link', { name: /^More places in/ });
+
+  beforeEach(() => {
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    setUser(null);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([4.6, 3.2])(
+    'offer the Collections of its Ortsteil that have a page and 8 Places, rated %f itself',
+    async (averageRating) => {
+      await openPlace({ ...IN_KREUZBERG, averageRating });
+
+      const block = screen.getByRole('region', { name: 'More like this in Kreuzberg' });
+      expect(linksIn(block)).toEqual([
+        ['Laptop-friendly (26)', '/cafes/kreuzberg/work'],
+        ['Breakfast & brunch (43)', '/cafes/kreuzberg/breakfast-brunch'],
+      ]);
+      expect(screen.getByRole('list', { name: 'Features' }).compareDocumentPosition(block)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(neighborhoodLink()).not.toBeInTheDocument();
+    },
+  );
+
+  it('offer only the themes whose Feature the Place has', async () => {
+    await openPlace({ ...IN_KREUZBERG, featureIds: ['wifi', 'breakfastBrunch'] });
+
+    expect(linksIn(screen.getByRole('region', { name: 'More like this in Kreuzberg' }))).toEqual([
+      ['Breakfast & brunch (43)', '/cafes/kreuzberg/breakfast-brunch'],
+    ]);
+  });
+
+  it('tell the Collection that the visit comes from a Place', async () => {
+    await openPlace(IN_KREUZBERG);
+
+    await userEvent.click(screen.getByRole('link', { name: 'Laptop-friendly (26)' }));
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/cafes/kreuzberg/work {"source":"place"}');
+  });
+
+  it.each<[string, PlaceData]>([
+    ['outside the seven Ortsteile', { ...IN_KREUZBERG, ortsteil: null }],
+    ['without a theme’s Feature', { ...IN_KREUZBERG, featureIds: ['wifi'] }],
+    ['without Features', { ...IN_KREUZBERG, features: null, featureIds: undefined }],
+    ['whose only Collection has under 8 Places', { ...IN_KREUZBERG, featureIds: ['dogsAllowed'] }],
+  ])('lead to the Neighborhood from a Place %s', async (_, data) => {
+    await openPlace(data);
+
+    expect(moreLikeThis()).not.toBeInTheDocument();
+    expect(neighborhoodLink()).toHaveAccessibleName('More places in Friedrichshain-Kreuzberg');
+    expect(neighborhoodLink()).toHaveAttribute('href', '/neighborhood/friedrichshain-kreuzberg');
+  });
+
+  it('leave the Neighborhood to the header of a Place that closed for good', async () => {
+    await openPlace({ ortsteil: null, neighborhood: 'Mitte', businessStatus: BusinessStatus.CLOSED_PERMANENTLY });
+
+    expect(screen.getByRole('link', { name: 'Find another place in Mitte' })).toBeInTheDocument();
+    expect(neighborhoodLink()).not.toBeInTheDocument();
+  });
+
+  it('are absent when there is no Neighborhood either', async () => {
+    await openPlace({ ortsteil: null, neighborhood: '', featureIds: ALL_THEMES });
+
+    expect(moreLikeThis()).not.toBeInTheDocument();
+    expect(neighborhoodLink()).not.toBeInTheDocument();
+  });
+
+  it('are left out when the counts fail to load, and the page stays', async () => {
+    await openPlace(IN_KREUZBERG, { request: { query: CollectionTotalsDocument }, error: new Error('down') });
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Bonanza' })).toBeInTheDocument();
+    expect(moreLikeThis()).not.toBeInTheDocument();
+    expect(neighborhoodLink()).not.toBeInTheDocument();
   });
 });
 
