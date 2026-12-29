@@ -17,7 +17,7 @@ A draft uses only what the site's data holds. It must not claim a visit, an atmo
 - [x] The check command of 16 passes
 - [ ] The six popular Collections are chosen by the owner; those not yet published stay hidden
 - [x] Published on `main` with the owner's consent
-- [ ] In production: `curl` of all 8, the sitemap has them, the counts on Neighborhood pages match, Favorites and the map work, Rich Results Test passes on one
+- [x] In production: `curl` of all 8, the sitemap has them, the counts on Neighborhood pages match, Favorites and the map work, Rich Results Test passes on one
 
 ## Comments
 
@@ -66,3 +66,5 @@ Review: it recomputed every claim. Fixed: Kreuzberg / Outdoor named "wine, beer 
 **2026-12-29, the same failure again.** The separate review found all 8 texts right; only `check:intros` ended with code 2, and again it passed when run by hand. It gave up after a single request without an answer. Now it asks up to three times (`scripts/_lib/introReport.ts`), and still ends with code 2 when none is answered. The time limit is the same. Why the API is sometimes silent isn't known: that belongs to the backend.
 
 **2026-12-29.** Published as `eaaf423`. Each text was compared with the public API by a separate session, by the owner's decision above instead of the owner's approval. Production was checked with `curl` (every published Collection, the sitemap, the counts on Neighborhood pages) and in a browser at 1440 and 390 px. Phone-sized screen, one computer, median of 5 loads. Before: main не измерено;place LCP 1052 ms, CLS 0. After: main LCP 844 ms, CLS 0;place LCP 880 ms, CLS 0.
+
+**2026-12-29.** Rich Results Test and the sitemap: see Comments of [09](09-release-seo-base.md).
