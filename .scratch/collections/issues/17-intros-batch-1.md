@@ -60,3 +60,5 @@ Small decisions:
 Checked: the full test suite, types, lint, `npm run check:intros` against production, and the built site through the functions with the production API: 8 pages answer 200, `mitte/work` 404, the sitemap lists the 8. In a browser at 390 px: one Collection and the popular row with its three published links.
 
 Review: it recomputed every claim. Fixed: Kreuzberg / Outdoor named "wine, beer or cocktails" where the data supports only "alcohol"; the openings of Kreuzberg / Breakfast and Prenzlauer Berg / Outdoor didn't set the area apart; the test let some numbers through.
+
+**2026-12-29, the check after the review.** `npm run check:intros` once ended with code 2: the production API gave no answer in 10 seconds, so the check wasn't finished. Code 2 says nothing about the texts; a problem with a named Place is code 1. The cause of the silence wasn't looked into. Run again four times, it ended with code 0 each time, with all 16 named Places fine. No remark about a text came with that failure, so the texts are unchanged. On code 2, run the command again before touching a text.
