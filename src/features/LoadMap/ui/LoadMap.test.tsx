@@ -10,12 +10,26 @@ import { LoadMap } from './LoadMap';
 type MapProps = ComponentProps<typeof MapGL>;
 
 let mapProps: MapProps;
-let namesLayout: unknown;
+interface DrawnLayer {
+  id: string;
+  type: string;
+  layout?: Record<string, unknown>;
+}
+/** The layers of the last render, from the bottom up. */
+let layers: DrawnLayer[] = [];
+const getLayer = (id: string) => layers.find((layer) => layer.id === id);
+const getNamesLayout = () => JSON.stringify(getLayer('place_title')?.layout);
 /** Where the only Place is on the map, which is 390 by 700 pixels. */
 let marker = { x: 0, y: 0 };
 const container = document.createElement('div');
 Object.defineProperties(container, { clientWidth: { value: 390 }, clientHeight: { value: 700 } });
-const map = { getContainer: () => container, project: () => marker, fitBounds: vi.fn() };
+const map = {
+  getContainer: () => container,
+  project: () => marker,
+  fitBounds: vi.fn(),
+  hasImage: () => false,
+  addImage: vi.fn(),
+};
 
 // The real map needs WebGL.
 vi.mock('react-map-gl/maplibre', () => ({
@@ -27,8 +41,8 @@ vi.mock('react-map-gl/maplibre', () => ({
     return children;
   },
   Source: ({ children }: { children: ReactElement[] }) => children,
-  Layer: ({ id, layout }: { id: string; layout?: unknown }) => {
-    if (id === 'place_title') namesLayout = layout;
+  Layer: (layer: DrawnLayer) => {
+    layers = [...layers.filter(({ id }) => id !== layer.id), layer];
     return null;
   },
   Popup: () => null,
@@ -67,6 +81,7 @@ const renderMap = (initialView: MapView | null, features: PlacesDataWithGeo['fea
 
 describe('LoadMap', () => {
   beforeEach(() => {
+    layers = [];
     openMap('/?q=another-map');
     openMap('/');
   });
@@ -91,16 +106,31 @@ describe('LoadMap', () => {
     expect(getKeptMapView('/')).toEqual({ longitude: 13.3, latitude: 52.5, zoom: 14 });
   });
 
-  it('turns a name to the left of its marker while the right edge would cut it, also on a return to a kept view', () => {
+  it('gives a name only the left of its marker while the right edge would cut it, also on a return to a kept view', () => {
     marker = { x: 340, y: 300 };
     renderMap({ longitude: 13.2, latitude: 52.5, zoom: 12 }, [PLACE]);
-    expect(JSON.stringify(namesLayout)).toContain('["literal",["1"]]');
+    expect(getNamesLayout()).toContain('["literal",["1"]]],["literal",["right"');
 
-    marker = { x: 100, y: 300 };
+    marker = { x: 195, y: 300 };
     act(() => {
       const event: unknown = {};
       mapProps.onMoveEnd?.(event as Parameters<NonNullable<MapProps['onMoveEnd']>>[0]);
     });
-    expect(JSON.stringify(namesLayout)).toContain('["literal",[]]');
+    expect(getNamesLayout()).not.toContain('"1"');
+  });
+
+  it('lets names give way to each other and, by a layer placed before them, to circles and clusters', () => {
+    renderMap(null, [PLACE]);
+
+    const names = getLayer('place_title');
+    expect(names?.layout?.['text-allow-overlap']).toBeFalsy();
+    // The map places the labels of the top layer first.
+    const symbolLayers = layers.filter(({ type }) => type === 'symbol');
+    const room = symbolLayers.at(-1);
+    expect(room?.id).toBe('taken-room');
+    expect(room?.layout).toMatchObject({ 'icon-allow-overlap': true });
+    expect(map.addImage).toHaveBeenCalledWith(room?.layout?.['icon-image'], expect.anything());
+    // The counts stay, whatever is around them.
+    expect(getLayer('cluster-count')?.layout).toMatchObject({ 'text-allow-overlap': true });
   });
 });

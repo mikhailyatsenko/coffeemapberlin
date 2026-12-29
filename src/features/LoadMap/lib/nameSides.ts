@@ -28,22 +28,33 @@ const getNameSize = (name: string) => {
   };
 };
 
-/** The Places whose names would be cut or covered on the right of their markers and are whole on the left. */
-export const getLeftNameIds = (map: MapRef, places: NamedMarker[]) => {
+export interface NameSides {
+  onlyLeft: string[];
+  onlyRight: string[];
+}
+
+/**
+ * The Places whose names can stand only on one side of their markers, as the edge or a button would cut or cover them
+ * on the other. The right is also for those that are whole on neither. All the rest may take either side.
+ */
+export const getNameSides = (map: MapRef, places: NamedMarker[]): NameSides => {
   const container = map.getContainer();
   const area = getFreeArea(container);
   const obstacles = getObstacles(container);
   const isWhole = (name: Box) =>
     name.left >= area.left && name.right <= area.right && !obstacles.some((obstacle) => overlap(name, obstacle));
 
-  return places
-    .filter(({ geometry, properties }) => {
-      const { x, y } = map.project(geometry.coordinates as [number, number]);
-      if (x < area.left || x > area.right || y < area.top || y > area.bottom) return false;
-      const { width, halfHeight } = getNameSize(properties.name);
-      const reach = NAME_SIZE * NAME_OFFSET + width + NAME_MARGIN;
-      const lines = { top: y - halfHeight, bottom: y + halfHeight };
-      return !isWhole({ ...lines, left: x, right: x + reach }) && isWhole({ ...lines, left: x - reach, right: x });
-    })
-    .map(({ id }) => id);
+  const sides: NameSides = { onlyLeft: [], onlyRight: [] };
+  places.forEach(({ id, geometry, properties }) => {
+    const { x, y } = map.project(geometry.coordinates as [number, number]);
+    if (x < area.left || x > area.right || y < area.top || y > area.bottom) return;
+    const { width, halfHeight } = getNameSize(properties.name);
+    const reach = NAME_SIZE * NAME_OFFSET + width + NAME_MARGIN;
+    const lines = { top: y - halfHeight, bottom: y + halfHeight };
+    const isWholeOnLeft = isWhole({ ...lines, left: x - reach, right: x });
+    const isWholeOnRight = isWhole({ ...lines, left: x, right: x + reach });
+    if (!isWholeOnLeft) sides.onlyRight.push(id);
+    else if (!isWholeOnRight) sides.onlyLeft.push(id);
+  });
+  return sides;
 };

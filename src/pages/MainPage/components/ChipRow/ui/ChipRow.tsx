@@ -1,7 +1,9 @@
 import clsx from 'clsx';
-import { type ReactNode, useRef } from 'react';
+import { Children, type ReactNode, useRef } from 'react';
 import { MAP_COVER } from 'shared/lib/mapCover';
+import { useFocusedChip } from '../hooks/useFocusedChip';
 import { useHiddenSides } from '../hooks/useHiddenSides';
+import { useWheelScroll } from '../hooks/useWheelScroll';
 import cls from './ChipRow.module.scss';
 
 interface ChipRowProps {
@@ -13,16 +15,19 @@ interface ChipRowProps {
   children: ReactNode;
 }
 
-/** One line of chips over the map that scrolls sideways and fades where more is hidden. */
+/** One line of chips over the map that scrolls sideways, also with the wheel, and fades where more is hidden. */
 export const ChipRow = ({ as: Element, label, title, children }: ChipRowProps) => {
   const rowRef = useRef<HTMLElement>(null);
   const { start, end } = useHiddenSides(rowRef);
+  useWheelScroll(rowRef);
+  const showFocusedChip = useFocusedChip(rowRef, Children.count(children));
 
   return (
     <Element
       ref={rowRef}
       className={clsx(cls.row, start && cls.fadeStart, end && cls.fadeEnd)}
       aria-label={label}
+      onFocus={showFocusedChip}
       {...MAP_COVER}
     >
       <div className={cls.title}>{title}</div>

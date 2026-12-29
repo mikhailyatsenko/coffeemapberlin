@@ -16,13 +16,15 @@ import {
   clusterLayer,
   getHighlightLayer,
   getNamesLayer,
+  getTakenRoomLayer,
   NAMES_LAYER_ID,
   unclusteredPointLayer,
-} from '../model/layers/layers';
+} from '../lib/layers';
 import { useMapCamera } from '../model/useMapCamera';
 import { useMapClicks } from '../model/useMapClicks';
 import { useNameSides } from '../model/useNameSides';
 import { useOpenCard } from '../model/useOpenCard';
+import { useRoomImage } from '../model/useRoomImage';
 import { type LoadMapProps } from '../types';
 
 const INTERACTIVE_LAYER_IDS = [unclusteredPointLayer.id!, clusterLayer.id!, NAMES_LAYER_ID];
@@ -42,7 +44,8 @@ export const LoadMap = ({ initialView, ...target }: LoadMapProps) => {
     },
     onClickElsewhere: close,
   });
-  const { leftNameIds, updateNameSides } = useNameSides(map, placesGeo.features);
+  const { nameSides, updateNameSides } = useNameSides(map, placesGeo.features);
+  useRoomImage(map);
   const screenWidth = useWidth();
 
   return (
@@ -72,8 +75,9 @@ export const LoadMap = ({ initialView, ...target }: LoadMapProps) => {
         <Layer {...clusterLayer} />
         <Layer {...clusterCountLayer} />
         <Layer {...unclusteredPointLayer} />
-        <Layer {...getNamesLayer(leftNameIds)} />
+        <Layer {...getNamesLayer(nameSides, openPlace?.id)} />
         <Layer {...getHighlightLayer(openPlace?.id)} />
+        <Layer {...getTakenRoomLayer(openPlace?.id)} />
       </Source>
       {openPlace && (
         <Popup

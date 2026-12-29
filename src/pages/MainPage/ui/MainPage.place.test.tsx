@@ -42,6 +42,7 @@ vi.mock('react-map-gl/maplibre', async () => {
     getContainer: () => container,
     getZoom: () => 12,
     project: () => ({ x: 0, y: 0 }),
+    hasImage: () => true,
     isMoving,
     on: () => {},
     off: () => {},

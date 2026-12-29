@@ -24,6 +24,9 @@ export const NAME_MAX_WIDTH = 10;
 /** Between a name and what would cut or cover it. */
 export const NAME_MARGIN = 4;
 
+/** Around a name where it would touch another name or a circle. */
+export const NAME_PADDING = 1;
+
 /** For a Place that is asked for: near enough for its marker not to be in a cluster. */
 export const PLACE_ZOOM = 17;
 

@@ -1,6 +1,6 @@
 import { type GeoJSONSource } from 'maplibre-gl';
 import { type LngLatLike, type MapLayerMouseEvent, type MapRef } from 'react-map-gl/maplibre';
-import { clusterLayer } from './layers/layers';
+import { clusterLayer } from '../lib/layers';
 
 interface MapClicksOptions {
   map: MapRef | null;

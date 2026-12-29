@@ -1,9 +1,9 @@
 import { type MapRef } from 'react-map-gl/maplibre';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MAP_COVER } from 'shared/lib/mapCover';
-import { getLeftNameIds } from './nameSides';
+import { getNameSides } from './nameSides';
 
-type Places = Parameters<typeof getLeftNameIds>[1];
+type Places = Parameters<typeof getNameSides>[1];
 
 const HEIGHT = 700;
 
@@ -37,7 +37,7 @@ const place = (id: string, x: number, y = 300, name = 'Kaffeerösterei Kiezbohne
   properties: { name },
 });
 
-describe('getLeftNameIds', () => {
+describe('getNameSides', () => {
   afterEach(() => {
     document.body.replaceChildren();
   });
@@ -46,11 +46,16 @@ describe('getLeftNameIds', () => {
     [390, 0],
     [768, 470],
     [1440, 470],
-  ])('turns the names the right edge would cut at %i, with %i covered by the list', (width, listWidth) => {
+  ])('keeps the names from the edges at %i, with %i covered by the list', (width, listWidth) => {
     const { map } = addMap(width, listWidth);
-    const places = [place('west', listWidth + 40), place('east', width - 72), place('short', width - 72, 300, 'Bo')];
+    const places = [
+      place('west', listWidth + 40),
+      place('east', width - 72),
+      place('short', width - 72, 300, 'Bo'),
+      place('middle', listWidth + (width - listWidth) / 2),
+    ];
 
-    expect(getLeftNameIds(map, places)).toEqual(['east']);
+    expect(getNameSides(map, places)).toEqual({ onlyLeft: ['east'], onlyRight: ['west'] });
   });
 
   it("turns a name that would run under the map's buttons or the note about its data", () => {
@@ -59,13 +64,14 @@ describe('getLeftNameIds', () => {
     addElement(new DOMRect(1160, 664, 270, 26), container).className = 'maplibregl-ctrl';
 
     const places = [place('buttons', 1290, 560), place('above', 1290, 400), place('note', 1100, 670)];
-    expect(getLeftNameIds(map, places)).toEqual(['buttons', 'note']);
+    expect(getNameSides(map, places)).toEqual({ onlyLeft: ['buttons', 'note'], onlyRight: [] });
   });
 
-  it('leaves a name where it is when the left side is no better, or its marker is out of sight', () => {
+  it('takes the right when neither side is whole, and either while the marker is out of sight', () => {
     const { map } = addMap(200);
-    expect(
-      getLeftNameIds(map, [place('narrow', 100), place('outside', 260), place('under', 190, HEIGHT + 20)]),
-    ).toEqual([]);
+    expect(getNameSides(map, [place('narrow', 100), place('outside', 260), place('under', 190, HEIGHT + 20)])).toEqual({
+      onlyLeft: [],
+      onlyRight: ['narrow'],
+    });
   });
 });
