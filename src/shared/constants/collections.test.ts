@@ -21,9 +21,9 @@ const wordsIn = (intro: CollectionIntro) =>
 const ADDRESS_NUMBERS =
   /(?<=(?:stra(?:ß|ss)e|str\.|allee|platz|pl\.|ufer|damm|weg) )\d+(?:\s?[a-z]\b)?(?:[-–]\d+)?|(?<=stra(?:ß|ss)e des )17\. juni(?: \d+)?/gi;
 
-/** Counts go stale. "One" isn't here: it's more often a pronoun. */
+/** Counts and fractions go stale. "One" isn't here: it's more often a pronoun. */
 const NUMBERS =
-  /\d+|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|dozens?|hundreds?)\b/gi;
+  /\d+|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|dozens?|hundreds?|half|thirds?|quarters?)\b/gi;
 
 /** The numbers and the word "best" in our own words: a Place's name may hold either. */
 const bannedWordsIn = (intro: CollectionIntro) =>
@@ -87,6 +87,7 @@ describe('the Collections', () => {
       'mitte/work says "12"',
       'mitte/work says "fifteen"',
     ]);
+    expect(problemsWith('More than half of the cafes.')).toEqual(['mitte/work says "half"']);
     expect(problemsWith({ placeId: 'a', name: 'Best Coffee 36' })).toEqual([]);
     expect(problemsWith('On Paul-Lincke-Ufer 17, Schönhauser Allee 43A and Straße des 17. Juni 135.')).toEqual([]);
   });
