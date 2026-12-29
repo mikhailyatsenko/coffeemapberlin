@@ -12,11 +12,11 @@
 - **31.** At 1440 the Popular row (`src/pages/MainPage/components/PopularRow`) is cut in the middle of "Dog-friend" by a hard edge, without an arrow or a fade; its scrollbar is hidden.
 
 ## Decisions
-
 - Names may be placed at another side of their marker or left out when there is no room; circles and cluster counts are always drawn. No name lies on a circle or a cluster. The name of the highlighted Place wins over others. The higher rated Place wins otherwise.
 - A name that isn't drawn appears on zooming in; markers stay clickable as now.
 - The row fades on the side where more is hidden, on both sides in the middle, not at all when everything fits. On a wide screen with a mouse there are also arrow buttons, or the wheel scrolls it: choose the simpler one that works by keyboard too. The same behaviour for the row of applied Filters from ticket 05: one shared piece, not two copies.
 - Chips under a fade stay readable once scrolled or focused.
+- Circle layers take no part in label collision: turning `text-allow-overlap` off only separates names from each other. Reserve the room of circles and clusters with invisible symbols of their size, in a layer above the names (placement runs from the top layer down).
 
 ## Acceptance criteria
 

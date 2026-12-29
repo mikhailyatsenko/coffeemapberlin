@@ -18,14 +18,15 @@ What matters in today's code:
 - The main page is served as a static `index.html` for `/` with any query (`vercel.json`). A query with `token` has a meaning of its own there: don't use that name.
 
 ## Decisions
-
-- Parameters: `q` (Search), `neighborhood` (repeated or comma-separated, one form chosen and kept), `rating`, `features` (Feature ids). Readable, stable order, absent when unset. Values that don't exist are ignored, never an error; an unknown parameter (`utm_…`) is left alone.
+- Parameters: `q` (Search), `neighborhood` (repeated or comma-separated, one form chosen and kept), `rating`, `features` (Feature ids). Readable, stable order, absent when unset. The pure module drops malformed values and ratings outside the panel's options. Neighborhood and Feature names are checked against the existing queries, asked only when the address has such a parameter, and unknown ones are dropped (the server doesn't ignore them: the result would be empty); if those queries fail, the values are used as they are. An unknown parameter (`utm_…`) is left alone.
 - The address is the truth for the applied state of the main page. Opening `/` without parameters shows everything: the logo and "Map" links reset. Favorites (a personal view) are not in the address.
 - Only applied Filters go to the address: Apply and Reset add a history entry, so the browser's Back undoes them. Typing in Search replaces the entry (debounced), it doesn't add one per letter.
 - Unapplied choices in the panel are a draft: closing without Apply forgets them, and reopening shows the applied ones. The live count in the panel keeps counting the draft.
 - Links from a Neighborhood page carry the parameters in their `href`, so they also work in a new tab. They still open exactly the same Places as now.
 - The address is for people, not for search engines: no parameters in canonical, Open Graph or the sitemap, no new indexable pages. If the main page has no canonical today, a client-side one to `https://3welle.com/` for addresses with parameters is welcome when it fits `src/shared/lib/pageTags` simply (docs/adr/0003).
 - The parsing and building of parameters is one pure, tested module in a layer both the main page and the Neighborhood page may import.
+- A pending Search write is flushed before leaving the main page and never runs after it. Back/Forward cancels it and updates the input.
+- Opening `/` from the logo or "Map", and any link with Filters, also turns Favorites off (`showNeighborhoodOnMap` does it today; don't lose it with plain links).
 
 ## Acceptance criteria
 

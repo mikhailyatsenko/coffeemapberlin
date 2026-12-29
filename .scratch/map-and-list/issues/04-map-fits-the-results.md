@@ -11,13 +11,13 @@
 Finding 12: after Filters some markers stay under the list or outside the screen. Only a Collection's map fits its Places (`src/pages/CollectionPage/components/PlacesMap`, for reference); `src/features/LoadMap` never moves by itself.
 
 ## Decisions
-
 - The map fits all shown Places when the applied Filters change, when Search settles (after typing stops, not on each letter), when Favorites are switched on, and on opening an address with Filters or Search.
 - Padding leaves out what lies on the map: the list on the left on a wide screen, Search with the rows under it at the top, the strip of cards at the bottom on a phone. Take real sizes where it is simple; a small extra margin so that names are readable.
 - A single Place or a tight group: zoom no closer than about 15-16. No results: the map stays.
 - After a reset to all Places the map returns to its default view of Berlin rather than fitting far-off Places.
 - The kept view of ticket 03 wins on a return from a Place: no fitting then. Data arriving in the background and a Favorite toggled must not move the map either. Once the person has moved the map, it moves again only with a new set.
 - `prefers-reduced-motion`: jump, no flight.
+- A set counts as changed when its own results are shown, not when the address changes: while a request runs, `MainPage` still shows the earlier `filteredPlaces` (or all Places). Keep with `filteredPlaces` the Filters they belong to. Fit to those results.
 
 ## Acceptance criteria
 
