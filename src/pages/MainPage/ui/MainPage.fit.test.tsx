@@ -30,7 +30,7 @@ const { fitBounds, flyTo, mapProps } = vi.hoisted(() => ({
 vi.mock('react-map-gl/maplibre', async () => {
   const { useEffect, useImperativeHandle, useRef } = await import('react');
   const container = document.createElement('div');
-  const map = { fitBounds, flyTo, getContainer: () => container };
+  const map = { fitBounds, flyTo, getContainer: () => container, project: () => ({ x: 0, y: 0 }) };
   return {
     Map: ({ ref, ...props }: MapProps & { ref: Ref<unknown> }) => {
       const onLoadRef = useRef(props.onLoad);

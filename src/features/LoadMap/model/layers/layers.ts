@@ -1,4 +1,6 @@
+import type { ExpressionSpecification } from 'maplibre-gl';
 import type { LayerProps } from 'react-map-gl/maplibre';
+import { NAME_MAX_WIDTH, NAME_OFFSET, NAME_SIZE } from '../../constants';
 
 export const clusterLayer: LayerProps = {
   id: 'clusters',
@@ -41,20 +43,26 @@ export const unclusteredPointLayer: LayerProps = {
   },
 };
 
-export const namesLayer: LayerProps = {
-  id: 'place_title',
-  type: 'symbol',
-  source: 'places',
-  filter: ['!', ['has', 'point_count']],
-  layout: {
-    'text-field': '{name}',
-    'text-justify': 'left',
-    'text-max-width': 15,
-    'text-size': 13,
-    'text-allow-overlap': true,
-    'text-anchor': 'left',
-    'text-offset': [1, 0],
-  },
+export const NAMES_LAYER_ID = 'place_title';
+
+/** Names stand on the right of their markers, those of the given Places on the left. */
+export const getNamesLayer = (leftNameIds: string[]): LayerProps => {
+  const isOnLeft: ExpressionSpecification = ['in', ['get', 'id'], ['literal', leftNameIds]];
+  return {
+    id: NAMES_LAYER_ID,
+    type: 'symbol',
+    source: 'places',
+    filter: ['!', ['has', 'point_count']],
+    layout: {
+      'text-field': '{name}',
+      'text-justify': 'auto',
+      'text-max-width': NAME_MAX_WIDTH,
+      'text-size': NAME_SIZE,
+      'text-allow-overlap': true,
+      'text-anchor': ['case', isOnLeft, 'right', 'left'],
+      'text-offset': ['case', isOnLeft, ['literal', [-NAME_OFFSET, 0]], ['literal', [NAME_OFFSET, 0]]],
+    },
+  };
 };
 
 /** The marker of the Place whose card is open, over all the others. */

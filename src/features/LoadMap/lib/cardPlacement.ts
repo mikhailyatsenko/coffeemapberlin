@@ -6,7 +6,8 @@ import { type Box, getCardShift } from './cardShift';
 /** The library's own buttons and the note about the map's data. */
 const CONTROLS = '.maplibregl-ctrl';
 
-const getFreeArea = (map: HTMLElement): Box => {
+/** The part of the map that nothing big covers, in the map's own pixels. */
+export const getFreeArea = (map: HTMLElement): Box => {
   const cover = getMapCover(map);
   return {
     left: cover.left,
@@ -29,7 +30,8 @@ const getBoxOnMap = (element: Element, map: HTMLElement): Box => {
   return { left: left - origin.left, top: top - origin.top, right: right - origin.left, bottom: bottom - origin.top };
 };
 
-const getObstacles = (map: HTMLElement) =>
+/** The small things that lie on the map, those that are seen now. */
+export const getObstacles = (map: HTMLElement) =>
   [...getMapButtons(), ...map.querySelectorAll(CONTROLS)]
     .map((element) => getBoxOnMap(element, map))
     .filter(({ left, top, right, bottom }) => right > left && bottom > top);

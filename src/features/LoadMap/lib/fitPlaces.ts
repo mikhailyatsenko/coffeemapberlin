@@ -1,6 +1,6 @@
 import { getMapCover } from 'shared/lib/mapCover';
 import { type PlacesDataWithGeo } from 'shared/types';
-import { FIT_MARGIN } from '../constants';
+import { DATA_NOTE_HEIGHT, FIT_MARGIN } from '../constants';
 
 type Corner = [number, number];
 
@@ -17,11 +17,12 @@ export const getPlacesBounds = (places: PlacesDataWithGeo['features']): [Corner,
 /** What lies on the map and a margin, which gives way where little is left: the library doesn't fit into nothing. */
 export const getFitPadding = (map: HTMLElement) => {
   const cover = getMapCover(map);
+  const bottom = Math.max(cover.bottom, DATA_NOTE_HEIGHT);
   const maxMarginX = Math.max(0, (map.clientWidth - cover.left - cover.right) / 4);
-  const maxMarginY = Math.max(0, (map.clientHeight - cover.top - cover.bottom) / 4);
+  const maxMarginY = Math.max(0, (map.clientHeight - cover.top - bottom) / 4);
   return {
     top: cover.top + Math.min(FIT_MARGIN.top, maxMarginY),
-    bottom: cover.bottom + Math.min(FIT_MARGIN.bottom, maxMarginY),
+    bottom: bottom + Math.min(FIT_MARGIN.bottom, maxMarginY),
     left: cover.left + Math.min(FIT_MARGIN.left, maxMarginX),
     right: cover.right + Math.min(FIT_MARGIN.right, maxMarginX),
   };

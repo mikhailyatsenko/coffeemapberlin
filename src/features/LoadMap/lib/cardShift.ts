@@ -14,7 +14,7 @@ const grow = ({ left, top, right, bottom }: Box, by: number): Box => ({
   bottom: bottom + by,
 });
 
-const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+export const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 /** The shortest move that brings the card into the area and off the obstacles. Without room for it the start counts. */
 const getShift = (card: Box, area: Box, obstacles: Box[]) => {

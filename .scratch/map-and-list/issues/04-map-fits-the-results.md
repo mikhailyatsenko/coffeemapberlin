@@ -40,3 +40,10 @@ Finding 12: after Filters some markers stay under the list or outside the screen
 - Taking away the last Favorite while only Favorites are shown leads back to all Places, as before. That is another set, so the map moves to it.
 - Checked in the browser on the dev server with the local API at 390 (with reduced motion), 768 and 1440: an address with Filters, Apply, Search and clearing it, nothing found, a single Place, a moved map with a Place and Back, all Places. The coordinates of every result were compared with the uncovered part of the map. In the build the map stays in its own lazy chunk, which the entry doesn't import.
 - Code review: a tall keyboard made the strip pass for something at the top, Back after a failed request opened the map on Berlin, and a tap on a cluster or "Find my location" didn't count as the person's move. All three are fixed; the keyboard, the return after an error and "Find my location" have tests.
+
+2026-12-29, after the check before release:
+
+- Names of the outermost Places were cut by the right edge ("Kaffeerösterei Kiezbohne") or lay under the note about the map's data ("Bonanza Coffee Roasters"). The margin of 72 on the right was narrower than most names, and the note wasn't counted as covering the map.
+- A name that would be cut or covered on the right now stands on the left of its marker (`features/LoadMap/lib/nameSides.ts`), measured after every move of the map. A wider margin was tried first: at 768 it moved the map so far away that the Places merged into clusters without names.
+- Names break into lines at 10 letter sizes instead of 15, so one side always has room, also beside the list at 768. The fit leaves out the height of the note at the bottom.
+- Measured in the build at 390, 768 and 1440 for 10 Neighborhoods, 4 searches and a rating: no name is cut or covered by the edge, the list, the note or the buttons. Names over circles and each other are still ticket 08.

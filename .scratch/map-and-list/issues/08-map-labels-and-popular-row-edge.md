@@ -24,3 +24,10 @@
 - [ ] The Popular row and the row of applied Filters show at 390, 768 and 1440 that there is more, and every chip can be reached by mouse, touch and keyboard
 - [ ] No layout shift
 - [ ] Tests cover the edges of the row
+
+## Comments
+
+2026-12-29, done early after the check before release (see the comments of 04 and 05):
+
+- `ChipRow` already fades on the sides where more is hidden. What is left for the row: arrows or the wheel, and a chip that is only partly in sight, which Chrome doesn't scroll to when it takes the focus ("Treptow-Köpenick" at 768).
+- `features/LoadMap/lib/nameSides.ts` puts a name on the left of its marker when the edge or a button would cut it on the right. Collision with circles and other names has to keep that: the map's own variable anchors don't know the edge.

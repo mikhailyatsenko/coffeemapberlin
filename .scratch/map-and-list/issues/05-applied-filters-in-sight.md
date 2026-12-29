@@ -50,3 +50,7 @@
 - Checked in the browser on the dev server with the local API at 390, 768 and 1440: the row, removal by click and by keyboard, Back, an empty result and its removal, Search with no result, layout shifts. The map keeps its place and size. In the build the map stays in its own lazy chunk.
 - Known small shift: on a direct opening of an address with Features, their chips change width when the names load.
 - Code review: counts were asked for again after Search or Favorites, a request that never ends hid the empty message, and the old number or message stayed beside new Filters. All are fixed; the first two and the number have tests.
+
+2026-12-29, after the check before release:
+
+- At 768 the row was cut by a hard edge in the middle of the first chip. `ChipRow` now fades on each side where more is hidden, and not at all when everything fits; the Popular row gets the same. The arrows or the wheel for a mouse stay with ticket 08.

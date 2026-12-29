@@ -10,8 +10,19 @@ export const MAX_FIT_ZOOM = 15.5;
 
 export const FIT_DURATION_MS = 1000;
 
-/** Around the fitted Places, for their markers; on the right for the names beside them too. */
+/** Around the fitted Places, for their markers; on the right for the map's buttons too. */
 export const FIT_MARGIN = { top: 32, bottom: 32, left: 32, right: 72 };
+
+/** The note about the map's data at the bottom. The library fills it in later than the first fit. */
+export const DATA_NOTE_HEIGHT = 40;
+
+/** The names beside the markers. The offset and the width are in letter sizes, the unit of the map's style. */
+export const NAME_SIZE = 13;
+export const NAME_OFFSET = 1;
+/** Narrow enough for a name to fit on one side of its marker or the other, also beside the list on a tablet. */
+export const NAME_MAX_WIDTH = 10;
+/** Between a name and what would cut or cover it. */
+export const NAME_MARGIN = 4;
 
 /** For a Place that is asked for: near enough for its marker not to be in a cluster. */
 export const PLACE_ZOOM = 17;

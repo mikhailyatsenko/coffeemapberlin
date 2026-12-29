@@ -15,15 +15,17 @@ import {
   clusterCountLayer,
   clusterLayer,
   getHighlightLayer,
-  namesLayer,
+  getNamesLayer,
+  NAMES_LAYER_ID,
   unclusteredPointLayer,
 } from '../model/layers/layers';
 import { useMapCamera } from '../model/useMapCamera';
 import { useMapClicks } from '../model/useMapClicks';
+import { useNameSides } from '../model/useNameSides';
 import { useOpenCard } from '../model/useOpenCard';
 import { type LoadMapProps } from '../types';
 
-const INTERACTIVE_LAYER_IDS = [unclusteredPointLayer.id!, clusterLayer.id!, namesLayer.id!];
+const INTERACTIVE_LAYER_IDS = [unclusteredPointLayer.id!, clusterLayer.id!, NAMES_LAYER_ID];
 
 export const LoadMap = ({ initialView, ...target }: LoadMapProps) => {
   const { placesGeo } = target;
@@ -40,6 +42,7 @@ export const LoadMap = ({ initialView, ...target }: LoadMapProps) => {
     },
     onClickElsewhere: close,
   });
+  const { leftNameIds, updateNameSides } = useNameSides(map, placesGeo.features);
   const screenWidth = useWidth();
 
   return (
@@ -48,6 +51,8 @@ export const LoadMap = ({ initialView, ...target }: LoadMapProps) => {
       initialViewState={initialView ?? DEFAULT_VIEW}
       // Every frame, not only the end of a move: a Place may be opened while the map still flies.
       onMove={handleMove}
+      onMoveEnd={updateNameSides}
+      onResize={updateNameSides}
       minZoom={MIN_ZOOM}
       maxZoom={18}
       mapStyle="map/style.json"
@@ -67,7 +72,7 @@ export const LoadMap = ({ initialView, ...target }: LoadMapProps) => {
         <Layer {...clusterLayer} />
         <Layer {...clusterCountLayer} />
         <Layer {...unclusteredPointLayer} />
-        <Layer {...namesLayer} />
+        <Layer {...getNamesLayer(leftNameIds)} />
         <Layer {...getHighlightLayer(openPlace?.id)} />
       </Source>
       {openPlace && (
