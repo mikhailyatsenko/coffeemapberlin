@@ -1,0 +1,13 @@
+.place {
+  display: block;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  color: #111111;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}

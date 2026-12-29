@@ -1,6 +1,7 @@
 import { type MockedResponse, MockedProvider } from '@apollo/client/testing';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ReactNode } from 'react';
 import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -33,6 +34,41 @@ vi.mock('shared/constants/collectionIntros', () => ({
   },
 }));
 
+/** Stands in for the map library, which needs WebGL: what the map was given, and ways to click a marker and to break it. */
+interface MapProps {
+  initialViewState: { bounds: number[] };
+  children: ReactNode;
+  onClick: (event: object) => void;
+  onLoad: () => void;
+  onSourceData: (event: object) => void;
+  onError: (event: object) => void;
+}
+interface MarkerSource {
+  features: Array<{ geometry: { coordinates: number[] }; properties: { id: string; name: string } }>;
+}
+const mapLibrary = vi.hoisted(() => ({
+  isRequested: false,
+  map: undefined as MapProps | undefined,
+  markers: undefined as MarkerSource | undefined,
+}));
+vi.mock('react-map-gl/maplibre', () => {
+  mapLibrary.isRequested = true;
+  return {
+    Map: (props: MapProps) => {
+      mapLibrary.map = props;
+      return <div data-testid="map">{props.children}</div>;
+    },
+    Source: ({ data }: { data: MarkerSource }) => {
+      mapLibrary.markers = data;
+      return null;
+    },
+    Popup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+    Layer: () => null,
+    NavigationControl: () => null,
+    GeolocateControl: () => null,
+  };
+});
+
 type Place = CollectionQuery['collection']['places'][number];
 type Properties = Place['properties'];
 
@@ -48,10 +84,15 @@ const FEATURE_LABELS = {
 
 const place = (
   id: string,
-  { featureIds = [], ...overrides }: Partial<Properties> & { featureIds?: Array<keyof typeof FEATURE_LABELS> } = {},
+  {
+    featureIds = [],
+    at = [13.4, 52.5],
+    ...overrides
+  }: Partial<Properties> & { featureIds?: Array<keyof typeof FEATURE_LABELS>; at?: [lng: number, lat: number] } = {},
 ): Place => ({
   __typename: 'Place',
   id,
+  geometry: { __typename: 'Geometry', type: 'Point', coordinates: at },
   properties: {
     __typename: 'PlaceProperties',
     id,
@@ -113,7 +154,11 @@ const articlesMock: MockedResponse = {
 };
 
 /** A Place as the HTML function embeds it: it knows nothing of the visitor. */
-const anonymous = ({ id, properties: { isFavorite, ...properties } }: Place) => ({ id, properties });
+const anonymous = ({ id, geometry, properties: { isFavorite, ...properties } }: Place) => ({
+  id,
+  geometry,
+  properties,
+});
 
 /** The page's HTML arrives with this inside its data element. */
 const arriveWithData = (text: string) => {
@@ -453,6 +498,10 @@ describe('the Collection page with data in its HTML', () => {
     ['empty', ''],
     ['null', 'null'],
     ['without Places', '{"path":"/cafes/kreuzberg/work"}'],
+    [
+      'with a Place that lacks its coordinates',
+      '{"path":"/cafes/kreuzberg/work","places":[{"id":"n","properties":{"id":"n","name":"N"}}]}',
+    ],
     ['with a Place that lacks its details', '{"path":"/cafes/kreuzberg/work","places":[{"id":"n"}, null]}'],
   ])('loads the Places itself when the data is %s', async (_, text) => {
     arriveWithData(text);
@@ -573,6 +622,169 @@ describe('links to more', () => {
   });
 });
 
+// First among the tests of the map: the library stays loaded after it.
+describe('the map', () => {
+  const PLACES = [
+    place('west', { at: [13.38, 52.49] }),
+    place('north', { at: [13.41, 52.51] }),
+    place('east', { at: [13.44, 52.5] }),
+  ];
+  const mapButton = async (name: string) => await screen.findByRole('button', { name });
+  const openMap = async () => {
+    open({ places: PLACES });
+    await card('Place west');
+    await userEvent.click(await mapButton('Show on map'));
+    await screen.findByTestId('map');
+  };
+  /** A press on the map at this point, within reach of the markers of these Places. */
+  const press = (at: [lng: number, lat: number], reached: Place[]) => {
+    act(() => {
+      mapLibrary.map?.onClick({
+        lngLat: { lng: at[0], lat: at[1] },
+        features: reached.map(({ id }) => ({ properties: { id } })),
+      });
+    });
+  };
+  const popupLink = () => within(screen.getByTestId('map')).queryByRole('link');
+
+  it('is not requested before the button is pressed, and is opened and closed by keyboard', async () => {
+    const user = userEvent.setup();
+    open({ places: PLACES });
+    await card('Place west');
+    const show = await mapButton('Show on map');
+    expect(show).toHaveAttribute('aria-expanded', 'false');
+    expect(mapLibrary.isRequested).toBe(false);
+
+    show.focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByTestId('map')).toBeInTheDocument();
+    const hide = await mapButton('Hide map');
+    expect(hide).toHaveAttribute('aria-expanded', 'true');
+    expect(hide).toHaveFocus();
+    expect(cards()).toEqual(['Place west', 'Place north', 'Place east']);
+
+    await user.keyboard('{Enter}');
+
+    expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+    expect(await mapButton('Show on map')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it("shows exactly the Collection's Places, fitted to them", async () => {
+    await openMap();
+
+    expect(
+      mapLibrary.markers?.features.map(({ geometry, properties }) => [properties.name, geometry.coordinates]),
+    ).toEqual([
+      ['Place west', [13.38, 52.49]],
+      ['Place north', [13.41, 52.51]],
+      ['Place east', [13.44, 52.5]],
+    ]);
+    // West, south, east, north.
+    expect(mapLibrary.map?.initialViewState.bounds).toEqual([13.38, 52.49, 13.44, 52.51]);
+  });
+
+  it('leads from a marker to the Place page, by the marker nearest to the finger', async () => {
+    await openMap();
+    expect(popupLink()).not.toBeInTheDocument();
+
+    press([13.439, 52.5], PLACES);
+    expect(popupLink()).toHaveTextContent('Place east');
+    press([13.5, 52.5], []);
+    expect(popupLink()).not.toBeInTheDocument();
+    press([13.411, 52.51], PLACES);
+    expect(popupLink()).toHaveAttribute('href', '/place/north');
+    await userEvent.click(popupLink()!);
+
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
+    expect(trackedEvents('collection_card_click').map(([, params]) => params)).toEqual([
+      { ortsteil: 'kreuzberg', theme: 'work', actor: 'guest', place_id: 'north', section: 'map' },
+    ]);
+  });
+
+  it('says that it loads until it is drawn', async () => {
+    await openMap();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the map…');
+
+    act(() => mapLibrary.map?.onLoad());
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['the library or the style', {}],
+    ['the source of the streets', { sourceId: 'carto' }],
+  ])('says so when %s fails to load, keeps the list, and can be tried again', async (_, event) => {
+    await openMap();
+
+    act(() => mapLibrary.map?.onError(event));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load the map. All the Places are in the list below.');
+    expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+    expect(cards()).toHaveLength(3);
+
+    await userEvent.click(await mapButton('Hide map'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await userEvent.click(await mapButton('Show on map'));
+    expect(await screen.findByTestId('map')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a single tile', false, { sourceId: 'carto', tile: {} }],
+    ['anything after it is drawn', true, { sourceId: 'carto' }],
+  ])('stays when what fails is %s', async (_, isDrawn, event) => {
+    await openMap();
+    act(() => mapLibrary.map?.onSourceData({ sourceId: 'carto', tile: {} }));
+
+    act(() => {
+      if (isDrawn) mapLibrary.map?.onLoad();
+      mapLibrary.map?.onError(event);
+      if (!isDrawn) mapLibrary.map?.onLoad();
+    });
+
+    expect(screen.getByTestId('map')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says so when no tile of the streets has loaded, which the library takes for a loaded map', async () => {
+    await openMap();
+
+    act(() => {
+      mapLibrary.map?.onSourceData({ sourceId: 'collection', tile: {} });
+      mapLibrary.map?.onError({ sourceId: 'carto', tile: {} });
+      mapLibrary.map?.onLoad();
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load the map.');
+  });
+
+  it('fits the Places of the refresh when it was opened before them', async () => {
+    arriveWithPlaces([PLACES[0]]);
+    open({ mocks: [{ ...collectionMock('kreuzberg', 'work', PLACES), delay: 300 }, totalsMock, articlesMock] });
+    await userEvent.click(await mapButton('Show on map'));
+    await screen.findByTestId('map');
+    expect(mapLibrary.map?.initialViewState.bounds).toEqual([13.38, 52.49, 13.38, 52.49]);
+    const firstMap = screen.getByTestId('map');
+
+    await card('Place east');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('map')).not.toBe(firstMap);
+    });
+    expect(mapLibrary.map?.initialViewState.bounds).toEqual([13.38, 52.49, 13.44, 52.51]);
+  });
+
+  it('has a button that waits for the Places, and none without them', async () => {
+    open({
+      mocks: [{ request: collectionMock('kreuzberg', 'work', []).request, error: new Error('down'), delay: 20 }],
+    });
+    expect(await mapButton('Show on map')).toBeDisabled();
+
+    await screen.findByText(/Couldn’t load the Places/);
+    expect(screen.queryByRole('button', { name: 'Show on map' })).not.toBeInTheDocument();
+  });
+});
+
 describe('head tags', () => {
   const robots = () => document.head.querySelector('meta[name="robots"]')?.getAttribute('content');
 
@@ -660,6 +872,21 @@ describe('GA events', () => {
 
     expect(trackedEvents('collection_card_click')).toEqual([
       ['collection_card_click', { ...COLLECTION, place_id: 'a', section: 'intro' }],
+    ]);
+  });
+
+  it('send each opening of the map, after the view, and not its closing', async () => {
+    arriveWithPlaces(placesOf(8));
+    open({
+      mocks: [{ ...collectionMock('kreuzberg', 'work', placesOf(8)), delay: Infinity }, totalsMock, articlesMock],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show on map' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hide map' }));
+
+    expect(vi.mocked(trackEvent).mock.calls).toEqual([
+      ['collection_view', { ...COLLECTION, count: 8, source: 'none' }],
+      ['collection_map_open', { ...COLLECTION, count: 8 }],
     ]);
   });
 

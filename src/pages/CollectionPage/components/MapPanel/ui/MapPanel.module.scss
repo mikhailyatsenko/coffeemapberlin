@@ -1,0 +1,25 @@
+.map {
+  position: relative; /* for the loading line */
+  isolation: isolate; /* keeps the library's own layers inside */
+  height: 360px;
+  margin-top: 12px;
+  overflow: hidden;
+  background: var(--bg-tertiary);
+  border-radius: 12px;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.error {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}

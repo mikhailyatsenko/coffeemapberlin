@@ -8,6 +8,7 @@ import { useCollectionAnalytics } from '../../../model/useCollectionAnalytics';
 import { useCollectionPlaces } from '../../../model/useCollectionPlaces';
 import { Breadcrumbs } from '../../Breadcrumbs';
 import { CollectionIntro } from '../../CollectionIntro';
+import { CollectionMap } from '../../CollectionMap';
 import { CollectionPlaceCard, CollectionPlaceCardSkeleton } from '../../CollectionPlaceCard';
 import { MoreLinks } from '../../MoreLinks';
 import cls from './CollectionContent.module.scss';
@@ -19,7 +20,11 @@ export const CollectionContent = ({ collection }: { collection: Collection }) =>
   const { ortsteil, theme, heading } = collection;
   const { places, isFromHtml, isSettled, hasFailed } = useCollectionPlaces(collection);
   const intro = COLLECTION_INTROS[`${ortsteil.slug}/${theme.slug}`];
-  const { trackPlaceOpen, trackCollectionOpen } = useCollectionAnalytics(collection, places?.length, isSettled);
+  const { trackMapOpen, trackPlaceOpen, trackCollectionOpen } = useCollectionAnalytics(
+    collection,
+    places?.length,
+    isSettled,
+  );
 
   useEffect(() => {
     // People may have scrolled the HTML while the code loaded.
@@ -46,6 +51,15 @@ export const CollectionContent = ({ collection }: { collection: Collection }) =>
           intro={intro}
           onPlaceOpen={(placeId) => {
             trackPlaceOpen(placeId, 'intro');
+          }}
+        />
+      )}
+      {!hasFailed && places?.length !== 0 && (
+        <CollectionMap
+          places={places}
+          onOpen={trackMapOpen}
+          onPlaceOpen={(placeId) => {
+            trackPlaceOpen(placeId, 'map');
           }}
         />
       )}

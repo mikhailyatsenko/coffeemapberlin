@@ -279,7 +279,11 @@ it("takes the last page's tags away while the next page's code loads", async () 
 
 // Before any other test opens a Collection's address and so loads its code.
 it('has a Collection on the first render when its code is loaded ahead', async () => {
-  const place = { id: 'a', properties: { id: 'a', name: 'Bonanza', averageRating: 4.6, ratingCount: 12 } };
+  const place = {
+    id: 'a',
+    geometry: { type: 'Point', coordinates: [13.4, 52.5] },
+    properties: { id: 'a', name: 'Bonanza', averageRating: 4.6, ratingCount: 12 },
+  };
   const data = document.createElement('script');
   data.type = 'application/json';
   data.id = 'collection-data';

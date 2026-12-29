@@ -1166,7 +1166,7 @@ export type CollectionQueryVariables = Exact<{
 }>;
 
 
-export interface CollectionQuery { __typename?: 'Query', collection: { __typename?: 'Collection', places: Array<{ __typename?: 'Place', id: string, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, averageRating?: number | null, ratingCount: number, isFavorite: boolean, openingHours?: Array<{ __typename?: 'OpeningHour', day: string, hours: string }> | null, features?: Array<{ __typename?: 'Feature', id: string, label: string }> | null } }> } }
+export interface CollectionQuery { __typename?: 'Query', collection: { __typename?: 'Collection', places: Array<{ __typename?: 'Place', id: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, averageRating?: number | null, ratingCount: number, isFavorite: boolean, openingHours?: Array<{ __typename?: 'OpeningHour', day: string, hours: string }> | null, features?: Array<{ __typename?: 'Feature', id: string, label: string }> | null } }> } }
 
 export type CollectionTotalsQueryVariables = Exact<Record<string, never>>;
 
@@ -2778,6 +2778,10 @@ export const CollectionDocument = gql`
   collection(ortsteil: $ortsteil, theme: $theme) {
     places {
       id
+      geometry {
+        type
+        coordinates
+      }
       properties {
         id
         name

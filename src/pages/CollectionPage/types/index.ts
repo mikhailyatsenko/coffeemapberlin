@@ -13,4 +13,4 @@ export type CollectionPlace =
   | (AnonymousPlace & { properties: { isFavorite?: undefined } });
 
 /** Where on the page a Place was opened, as sent with `collection_card_click`. */
-export type CollectionSection = 'intro' | 'list';
+export type CollectionSection = 'intro' | 'list' | 'map';

@@ -3,7 +3,9 @@ import type { CollectionQuery } from '../../generated/graphql.js';
 type ApiPlace = CollectionQuery['collection']['places'][number];
 
 /** A Place of a Collection without what depends on the visitor. */
-export type AnonymousPlace = Pick<ApiPlace, 'id'> & { properties: Omit<ApiPlace['properties'], 'isFavorite'> };
+export type AnonymousPlace = Pick<ApiPlace, 'id' | 'geometry'> & {
+  properties: Omit<ApiPlace['properties'], 'isFavorite'>;
+};
 
 /** The id of the <script> in which the HTML function passes a Collection's data to React. */
 export const EMBEDDED_COLLECTION_ID = 'collection-data';

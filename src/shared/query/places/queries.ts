@@ -210,6 +210,10 @@ export const GET_COLLECTION = gql`
     collection(ortsteil: $ortsteil, theme: $theme) {
       places {
         id
+        geometry {
+          type
+          coordinates
+        }
         properties {
           id
           name
