@@ -1,6 +1,5 @@
 import { memo } from 'react';
 import searchIcon from 'shared/assets/search-icon-alt.svg';
-import { resetFilters } from 'shared/stores/filters';
 import cls from './EmptyFilterResults.module.scss';
 
 interface EmptyFilterResultsProps {
@@ -8,11 +7,6 @@ interface EmptyFilterResultsProps {
 }
 
 const EmptyFilterResultsComponent = ({ onResetFilters }: EmptyFilterResultsProps) => {
-  const handleReset = () => {
-    resetFilters();
-    onResetFilters();
-  };
-
   return (
     <div className={cls.container}>
       <div className={cls.content}>
@@ -22,7 +16,7 @@ const EmptyFilterResultsComponent = ({ onResetFilters }: EmptyFilterResultsProps
           No places match your current filters. Try adjusting your search criteria or reset the filters to see all
           places.
         </p>
-        <button className={cls.resetButton} onClick={handleReset} type="button">
+        <button className={cls.resetButton} onClick={onResetFilters} type="button">
           Reset Filters
         </button>
       </div>

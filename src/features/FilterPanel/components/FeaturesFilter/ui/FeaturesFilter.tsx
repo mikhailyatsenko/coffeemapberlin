@@ -1,6 +1,5 @@
 import { memo, useId } from 'react';
 import { type FeatureGroupsQuery } from 'shared/generated/graphql';
-import { toggleFeature } from 'shared/stores/filters';
 import { BadgePill } from 'shared/ui/BadgePill';
 import cls from './FeaturesFilter.module.scss';
 
@@ -9,9 +8,10 @@ interface FeaturesFilterProps {
   /** In display order. */
   groups: FeatureGroupsQuery['featureGroups'];
   selectedFeatureIds: string[];
+  onToggle: (featureId: string) => void;
 }
 
-const FeaturesFilterComponent = ({ isMobile, groups, selectedFeatureIds }: FeaturesFilterProps) => {
+const FeaturesFilterComponent = ({ isMobile, groups, selectedFeatureIds, onToggle }: FeaturesFilterProps) => {
   const titleIdPrefix = useId();
 
   if (groups.length === 0) return null;
@@ -35,7 +35,7 @@ const FeaturesFilterComponent = ({ isMobile, groups, selectedFeatureIds }: Featu
                     key={id}
                     className={cls.featureButton}
                     onClick={() => {
-                      toggleFeature(id);
+                      onToggle(id);
                     }}
                     type="button"
                     aria-pressed={isSelected}

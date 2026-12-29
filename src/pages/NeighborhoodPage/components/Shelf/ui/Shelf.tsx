@@ -2,7 +2,6 @@ import clsx from 'clsx';
 import { type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router-dom';
 import { NeighborhoodPlaceCard } from 'entities/NeighborhoodPlaceCard';
-import { RoutePaths } from 'shared/constants';
 import { type NeighborhoodPlace } from '../../../types';
 import { type ShelfColumns } from '../types';
 import cls from './Shelf.module.scss';
@@ -15,6 +14,8 @@ interface ShelfProps {
   columns: ShelfColumns;
   /** How many Places "See all N on the map" shows. */
   mapCount: number;
+  /** The map's address with these Places. */
+  mapPath: string;
   /** Called on "See all N on the map", before the map opens. */
   onMapOpen: () => void;
   onCardOpen: () => void;
@@ -24,7 +25,18 @@ interface ShelfProps {
 }
 
 /** A titled grid of compact Place cards, a carousel on a phone, with "See all N on the map" under it. */
-export const Shelf = ({ id, title, places, columns, mapCount, onMapOpen, onCardOpen, ref, children }: ShelfProps) => (
+export const Shelf = ({
+  id,
+  title,
+  places,
+  columns,
+  mapCount,
+  mapPath,
+  onMapOpen,
+  onCardOpen,
+  ref,
+  children,
+}: ShelfProps) => (
   <section ref={ref} id={id} tabIndex={-1} className={cls.section} aria-labelledby={`${id}-title`}>
     <h2 id={`${id}-title`} className={cls.title}>
       {title}
@@ -44,7 +56,7 @@ export const Shelf = ({ id, title, places, columns, mapCount, onMapOpen, onCardO
       ))}
     </ul>
     <div className={cls.seeAll}>
-      <Link to={RoutePaths.main} className={cls.seeAllLink} onClick={onMapOpen}>
+      <Link to={mapPath} className={cls.seeAllLink} onClick={onMapOpen}>
         See all {mapCount} on the map
       </Link>
     </div>

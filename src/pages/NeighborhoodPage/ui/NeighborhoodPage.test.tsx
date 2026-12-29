@@ -15,8 +15,6 @@ import { trackEvent } from 'shared/lib/analytics';
 import type * as guestModule from 'shared/lib/guest';
 import { ensureGuestIdentity } from 'shared/lib/guest';
 import { setUser } from 'shared/stores/auth';
-import { resetFilters, setSearchQuery, useFiltersStore } from 'shared/stores/filters';
-import { setShowFavorites, usePlacesStore } from 'shared/stores/places';
 import { NeighborhoodPage } from './NeighborhoodPage';
 
 vi.mock('shared/lib/analytics', () => ({ trackEvent: vi.fn() }));
@@ -198,7 +196,7 @@ const renderPage = ({
     >
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/" element={<p>Map</p>} />
+          <Route path="/" element={<MapProbe />} />
           <Route path="/neighborhood/:neighborhood" element={<NeighborhoodPage notFound={<p>Not found</p>} />} />
           <Route path="/neighborhood" element={<NeighborhoodPage notFound={<p>Not found</p>} />} />
           <Route path="/place/:id" element={<p>Place page</p>} />
@@ -207,6 +205,17 @@ const renderPage = ({
       </MemoryRouter>
     </MockedProvider>,
   );
+
+/** Stands in for the map: the address says which Places it shows. */
+const MapProbe = () => {
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <p>Map</p>
+      <p>{pathname + search}</p>
+    </>
+  );
+};
 
 /** Stands in for a Collection's page: its address and what the link to it says about the visit. */
 const CollectionProbe = () => {
@@ -284,9 +293,6 @@ describe('NeighborhoodPage', () => {
   afterEach(() => {
     vi.mocked(trackEvent).mockClear();
     vi.mocked(ensureGuestIdentity).mockReset();
-    resetFilters();
-    setSearchQuery('');
-    setShowFavorites(false);
     vi.unstubAllGlobals();
     observed.clear();
   });
@@ -536,8 +542,6 @@ describe('NeighborhoodPage', () => {
   });
 
   it('opens the map filtered by the Neighborhood, the Shortlist’s Features and 4+ Rating on "See all N on the map"', async () => {
-    setSearchQuery('bonanza');
-    setShowFavorites(true);
     renderPage({
       topRated: [],
       all: [place('a', 4.8, 10)],
@@ -548,13 +552,7 @@ describe('NeighborhoodPage', () => {
     await userEvent.click(within(work).getByRole('link', { name: 'See all 7 on the map' }));
 
     expect(await screen.findByText('Map')).toBeInTheDocument();
-    expect(useFiltersStore.getState()).toMatchObject({
-      neighborhood: ['Mitte'],
-      selectedFeatureIds: ['laptopFriendly', 'wifi'],
-      minRating: 4,
-      searchQuery: '',
-    });
-    expect(usePlacesStore.getState().showFavorites).toBe(false);
+    expect(screen.getByText('/?neighborhood=Mitte&rating=4&features=laptopFriendly&features=wifi')).toBeInTheDocument();
     expect(trackedEvents('shortlist_map_click')).toEqual([
       ['shortlist_map_click', { neighborhood: 'Mitte', shortlist: 'work', count: 7, actor: 'guest' }],
     ]);
@@ -656,22 +654,13 @@ describe('NeighborhoodPage', () => {
     });
 
     it('opens the map filtered by the Neighborhood only on "Open on the map"', async () => {
-      setSearchQuery('bonanza');
-      setShowFavorites(true);
-      useFiltersStore.setState({ selectedFeatureIds: ['wifi'], minRating: 4 });
       const great = place('a', 4.8, 10);
       renderPage({ topRated: [great], all: [great, place('b', 4.1, 3)] });
 
       await userEvent.click(await screen.findByRole('link', { name: 'Open on the map' }));
 
       expect(await screen.findByText('Map')).toBeInTheDocument();
-      expect(useFiltersStore.getState()).toMatchObject({
-        neighborhood: ['Mitte'],
-        selectedFeatureIds: [],
-        minRating: 0,
-        searchQuery: '',
-      });
-      expect(usePlacesStore.getState().showFavorites).toBe(false);
+      expect(screen.getByText('/?neighborhood=Mitte')).toBeInTheDocument();
       expect(trackedEvents('neighborhood_map_open')).toEqual([
         ['neighborhood_map_open', { neighborhood: 'Mitte', places_total: 2, actor: 'guest' }],
       ]);
@@ -690,22 +679,13 @@ describe('NeighborhoodPage', () => {
     });
 
     it('opens the map filtered by the Neighborhood and 4.5+ Rating on "See all N on the map"', async () => {
-      setSearchQuery('bonanza');
-      setShowFavorites(true);
-      useFiltersStore.setState({ selectedFeatureIds: ['wifi'] });
       renderPage({ topRated: eight, all: eight });
 
       const topRated = await screen.findByRole('region', { name: /top rated/i });
       await userEvent.click(within(topRated).getByRole('link', { name: 'See all 8 on the map' }));
 
       expect(await screen.findByText('Map')).toBeInTheDocument();
-      expect(useFiltersStore.getState()).toMatchObject({
-        neighborhood: ['Mitte'],
-        selectedFeatureIds: [],
-        minRating: 4.5,
-        searchQuery: '',
-      });
-      expect(usePlacesStore.getState().showFavorites).toBe(false);
+      expect(screen.getByText('/?neighborhood=Mitte&rating=4.5')).toBeInTheDocument();
       expect(trackedEvents('shortlist_map_click')).toEqual([
         ['shortlist_map_click', { neighborhood: 'Mitte', shortlist: 'top_rated', count: 8, actor: 'guest' }],
       ]);

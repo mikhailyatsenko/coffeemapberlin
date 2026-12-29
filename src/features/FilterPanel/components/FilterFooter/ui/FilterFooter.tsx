@@ -4,7 +4,7 @@ import { type ResultCount } from '../../../types/resultCount';
 import cls from './FilterFooter.module.scss';
 
 interface FilterFooterProps {
-  hasActiveFilters: boolean;
+  canReset: boolean;
   resultCount: ResultCount;
   onReset: () => void;
   onApply: () => void;
@@ -24,7 +24,7 @@ const ResultCountText = ({ resultCount }: { resultCount: ResultCount }) => {
   return resultCount.total === 1 ? '1 place matches' : `${resultCount.total} places match`;
 };
 
-const FilterFooterComponent = ({ hasActiveFilters, resultCount, onReset, onApply }: FilterFooterProps) => {
+const FilterFooterComponent = ({ canReset, resultCount, onReset, onApply }: FilterFooterProps) => {
   const isUpdating = resultCount.status === 'ready' && resultCount.isUpdating;
 
   return (
@@ -33,7 +33,7 @@ const FilterFooterComponent = ({ hasActiveFilters, resultCount, onReset, onApply
         <ResultCountText resultCount={resultCount} />
       </p>
       <div className={cls.actions}>
-        <button className={cls.resetButton} disabled={!hasActiveFilters} onClick={onReset} type="button">
+        <button className={cls.resetButton} disabled={!canReset} onClick={onReset} type="button">
           Reset
         </button>
         <button className={cls.applyButton} onClick={onApply} type="button">

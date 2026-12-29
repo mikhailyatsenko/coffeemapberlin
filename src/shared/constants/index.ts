@@ -5,3 +5,4 @@ export * from './api';
 export * from './characteristicCounts';
 export * from './collections';
 export * from './site';
+export * from './ratings';

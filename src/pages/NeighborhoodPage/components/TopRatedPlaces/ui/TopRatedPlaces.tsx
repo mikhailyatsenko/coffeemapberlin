@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
+import { getMapPath } from 'shared/lib/mapAddress';
 import { sortPlaces } from 'shared/lib/sortPlaces';
 import { TOP_RATED_ANCHOR, TOP_RATED_MIN_RATING } from '../../../constants';
-import { showNeighborhoodOnMap } from '../../../model/showNeighborhoodOnMap';
 import { type NeighborhoodPlace } from '../../../types';
 import { Shelf } from '../../Shelf';
 import { TOP_RATED_COLUMNS, TOP_RATED_SHELF_SIZE } from '../constants';
@@ -26,10 +26,8 @@ export const TopRatedPlaces = ({ places, neighborhood, onCardOpen, onMapOpen }: 
       places={bestPlaces}
       columns={TOP_RATED_COLUMNS}
       mapCount={places.length}
-      onMapOpen={() => {
-        showNeighborhoodOnMap(neighborhood, { minRating: TOP_RATED_MIN_RATING });
-        onMapOpen();
-      }}
+      mapPath={getMapPath({ neighborhood: [neighborhood], minRating: TOP_RATED_MIN_RATING })}
+      onMapOpen={onMapOpen}
       onCardOpen={onCardOpen}
     />
   );

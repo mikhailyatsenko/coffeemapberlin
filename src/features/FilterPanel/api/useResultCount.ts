@@ -1,24 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useFilteredPlacesCountQuery } from 'shared/generated/graphql';
-import { toFilteredPlacesVariables, useFiltersStore } from 'shared/stores/filters';
+import { type Filters } from 'shared/lib/mapAddress';
+import { toFilteredPlacesVariables } from 'shared/stores/filters';
 import { type ResultCount } from '../types/resultCount';
 
 const DEBOUNCE_MS = 300;
 
 /**
- * Counts the Places the current Filters match, with the same variables "Apply Filters" fetches.
+ * Counts the Places the Filters chosen in the modal match, with the same variables "Apply Filters" fetches.
  * Asks at once when the modal opens, then 300 ms after the last change.
  */
-export const useResultCount = (): ResultCount => {
-  const isOpen = useFiltersStore((state) => state.isFilterPanelOpen);
-  const minRating = useFiltersStore((state) => state.minRating);
-  const neighborhood = useFiltersStore((state) => state.neighborhood);
-  const selectedFeatureIds = useFiltersStore((state) => state.selectedFeatureIds);
-
-  const variables = useMemo(
-    () => toFilteredPlacesVariables({ minRating, neighborhood, selectedFeatureIds }),
-    [minRating, neighborhood, selectedFeatureIds],
-  );
+export const useResultCount = (filters: Filters, isOpen: boolean): ResultCount => {
+  const variables = useMemo(() => toFilteredPlacesVariables(filters), [filters]);
   const [debouncedVariables, setDebouncedVariables] = useState(variables);
   const [lastTotal, setLastTotal] = useState<number | null>(null);
 

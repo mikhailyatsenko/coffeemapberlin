@@ -45,7 +45,6 @@ export const setCurrentPlacePosition = (position: PlacesState['currentPlacePosit
 
 export const revalidatePlaces = () => {
   setPlaces([]);
-  // setFilteredPlaces(null);
   setShowFavorites(false);
   setCurrentPlacePosition(null);
   setInitialBatchLoaded(false);

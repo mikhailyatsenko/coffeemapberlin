@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -30,11 +30,29 @@ What matters in today's code:
 
 ## Acceptance criteria
 
-- [ ] Applying Filters or typing in Search updates the address; reload and a new tab show the same Places, the same badge and the same text in Search
-- [ ] Back and Forward go through applied Filters, and the list, the map, the panel and Search follow
-- [ ] Reset and clearing Search clean the address
-- [ ] Links "on the map" from a Neighborhood page open the same Places as before, also in a new tab
-- [ ] Wrong values in the address don't break the page
-- [ ] On a direct opening with Filters the list doesn't first show all Places as if they were the result
-- [ ] Without parameters the page loads as before: no additional requests, no later first render
-- [ ] Tests: the module, MainPage from an address, Back
+- [x] Applying Filters or typing in Search updates the address; reload and a new tab show the same Places, the same badge and the same text in Search
+- [x] Back and Forward go through applied Filters, and the list, the map, the panel and Search follow
+- [x] Reset and clearing Search clean the address
+- [x] Links "on the map" from a Neighborhood page open the same Places as before, also in a new tab
+- [x] Wrong values in the address don't break the page
+- [x] On a direct opening with Filters the list doesn't first show all Places as if they were the result
+- [x] Without parameters the page loads as before: no additional requests, no later first render
+- [x] Tests: the module, MainPage from an address, Back
+
+## Comments
+
+2026-12-29, implementation:
+
+- The form of a Filter with several values is a repeated parameter: `/?q=bon&neighborhood=Mitte&neighborhood=Pankow&rating=4.5&features=wifi`. Values are sorted, so the same Filters have one address however they were chosen. The module is `src/shared/lib/mapAddress`; the panel takes its ratings from the same constant (`MIN_RATINGS`).
+- The applied Filters and Search are no longer in `shared/stores/filters`, which now holds only whether the panel is open. The main page reads them from the address (`pages/MainPage/model/useMapAddress.ts`), the panel keeps its draft itself.
+- For tickets 03 and 04: `filteredPlaces` is gone from the places store. `pages/MainPage/api/useFilteredPlaces.ts` gives the result, which stays the last shown one while new Filters load.
+- On a direct opening with Filters the list and the map stay empty under the loader until the answer comes. The Places are asked for together with the lists of Neighborhoods and Features, so the check costs no time; only an address with an unknown value asks twice.
+- An unknown value is ignored but stays in the address until the next Apply or Reset. Names are compared exactly as the site writes them.
+- When the request for the filtered Places fails, the page shows "Unable to Load Places" with Retry; before, it showed every Place without a word. A reload keeps the Filters now.
+- "N found" and "No coffee shops found" wait until every Place has loaded: with Search in the address they would first speak of the first 60.
+- A pending Search is written on any click, before the click's own handler, since a click is how the page is left.
+- Reset is active for a choice that isn't applied yet too. It adds a history entry only when Filters were applied. Apply without a change adds none.
+- Any opening of `/` other than Back, Forward and a reload turns Favorites off, "Show on map" from a Place's page included.
+- The main page had a client-side canonical and `og:url` to `https://3welle.com` already; a test now covers an address with parameters.
+- The loading and choosing of Places moved from `MainPage.tsx` into hooks, which settles `architecture-debt/issues/09-mainpage-several-jobs.md`.
+- Checked in the browser on the dev server with the local API at 390, 768 and 1440: direct opening (also with delayed answers), Apply, Reset, Back and Forward, Search and a Place opened right after typing, the logo. The links of `/neighborhood/mitte` give as many Places as they promise (140, 96, 68, 54, 86, 89). Without parameters the main page itself sends the same requests as before.

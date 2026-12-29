@@ -1,0 +1,53 @@
+import { MIN_RATINGS, RoutePaths } from 'shared/constants';
+import { type Filters, type MapSelection } from './types';
+
+/** The main page's parameters, in the order they are written. A Filter with several values repeats its own. */
+const PARAMS = { search: 'q', neighborhood: 'neighborhood', rating: 'rating', features: 'features' } as const;
+
+export const NO_FILTERS: Filters = { minRating: 0, neighborhood: [], selectedFeatureIds: [] };
+
+export const hasFilters = ({ minRating, neighborhood, selectedFeatureIds }: Filters) =>
+  minRating > 0 || neighborhood.length > 0 || selectedFeatureIds.length > 0;
+
+const getValues = (params: URLSearchParams, name: string) => [
+  ...new Set(params.getAll(name).filter((value) => value.trim())),
+];
+
+/**
+ * What the address asks for, without the values that can't be right. Whether a Neighborhood or a Feature exists
+ * is for the caller to check: only the server knows them.
+ */
+export const parseMapParams = (params: URLSearchParams): MapSelection => {
+  const rating = Number(params.get(PARAMS.rating));
+  const searchQuery = params.get(PARAMS.search) ?? '';
+  return {
+    minRating: MIN_RATINGS.find((option) => option === rating) ?? 0,
+    neighborhood: getValues(params, PARAMS.neighborhood),
+    selectedFeatureIds: getValues(params, PARAMS.features),
+    searchQuery: searchQuery.trim() ? searchQuery : '',
+  };
+};
+
+/** The parameters with this selection instead of the one they held; those of others (`utm_…`) stay. */
+export const withMapParams = (params: URLSearchParams, selection: MapSelection) => {
+  const next = new URLSearchParams(params);
+  Object.values(PARAMS).forEach((name) => {
+    next.delete(name);
+  });
+  if (selection.searchQuery.trim()) next.set(PARAMS.search, selection.searchQuery);
+  // Sorted, so that the same Filters have one address however they were chosen.
+  [...selection.neighborhood].sort().forEach((name) => {
+    next.append(PARAMS.neighborhood, name);
+  });
+  if (selection.minRating > 0) next.set(PARAMS.rating, String(selection.minRating));
+  [...selection.selectedFeatureIds].sort().forEach((id) => {
+    next.append(PARAMS.features, id);
+  });
+  return next;
+};
+
+/** The main page's address with these Filters and Search; what is left out is unset. */
+export const getMapPath = (selection: Partial<MapSelection>) => {
+  const params = withMapParams(new URLSearchParams(), { ...NO_FILTERS, searchQuery: '', ...selection }).toString();
+  return params ? `${RoutePaths.main}?${params}` : RoutePaths.main;
+};

@@ -1,5 +1,4 @@
 import { memo } from 'react';
-import { setMinRating } from 'shared/stores/filters';
 import BeanIcon from 'shared/ui/RatingWidget/ui/BeanIcon';
 import RatingWidget from 'shared/ui/RatingWidget/ui/RatingWidget';
 import { RATING_OPTIONS } from '../../../constants';
@@ -7,9 +6,10 @@ import cls from './RatingFilter.module.scss';
 
 interface RatingFilterProps {
   minRating: number;
+  onChange: (minRating: number) => void;
 }
 
-const RatingFilterComponent = ({ minRating }: RatingFilterProps) => {
+const RatingFilterComponent = ({ minRating, onChange }: RatingFilterProps) => {
   return (
     <div className={cls.filterSection}>
       <div className={cls.titleSection}>
@@ -24,7 +24,7 @@ const RatingFilterComponent = ({ minRating }: RatingFilterProps) => {
             key={option.value}
             className={`${cls.ratingButton} ${minRating === option.value ? cls.selected : ''}`}
             onClick={() => {
-              setMinRating(option.value);
+              onChange(option.value);
             }}
             type="button"
           >

@@ -3,10 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EmptyFilterResults } from './EmptyFilterResults';
 
-vi.mock('shared/stores/filters', () => ({
-  resetFilters: vi.fn(),
-}));
-
 describe('EmptyFilterResults', () => {
   it('renders the search icon as an image, not emoji text', () => {
     const { container } = render(<EmptyFilterResults onResetFilters={vi.fn()} />);

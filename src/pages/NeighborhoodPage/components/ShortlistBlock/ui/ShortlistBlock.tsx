@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { type LinkedCollection } from 'shared/lib/collections';
+import { getMapPath } from 'shared/lib/mapAddress';
 import { SHORTLIST_MIN_RATING, SHORTLISTS } from '../../../constants';
-import { showNeighborhoodOnMap } from '../../../model/showNeighborhoodOnMap';
 import { type NeighborhoodShortlist } from '../../../types';
 import { FullLists } from '../../FullLists';
 import { Shelf } from '../../Shelf';
@@ -40,10 +40,12 @@ export const ShortlistBlock = ({
       places={shortlist.places}
       columns={SHORTLIST_SHELF_SIZE}
       mapCount={shortlist.total}
-      onMapOpen={() => {
-        showNeighborhoodOnMap(neighborhood, { featureIds: shortlist.featureIds, minRating: SHORTLIST_MIN_RATING });
-        onMapOpen();
-      }}
+      mapPath={getMapPath({
+        neighborhood: [neighborhood],
+        selectedFeatureIds: shortlist.featureIds,
+        minRating: SHORTLIST_MIN_RATING,
+      })}
+      onMapOpen={onMapOpen}
       onCardOpen={onCardOpen}
     >
       <FullLists collections={collections} />

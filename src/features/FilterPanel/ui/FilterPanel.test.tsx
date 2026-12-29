@@ -9,13 +9,8 @@ import {
   type FeatureGroupsQuery,
   type FilteredPlacesCountQueryVariables,
 } from 'shared/generated/graphql';
-import {
-  resetFilters,
-  setFilterPanelOpen,
-  setNeighborhood,
-  setSelectedFeatureIds,
-  useFiltersStore,
-} from 'shared/stores/filters';
+import { type Filters, NO_FILTERS } from 'shared/lib/mapAddress';
+import { setFilterPanelOpen, useFiltersStore } from 'shared/stores/filters';
 import { FilterPanel } from './FilterPanel';
 
 const NEIGHBORHOODS = ['Mitte', 'Pankow', 'Charlottenburg-Wilmersdorf'];
@@ -77,6 +72,12 @@ const renderPanel = ({
   countMocks = COUNT_MOCKS,
   featureGroups = featureGroupsMock(FEATURE_GROUPS),
   onApplyFilters = vi.fn(),
+  applied = {},
+}: {
+  countMocks?: MockedResponse[];
+  featureGroups?: MockedResponse;
+  onApplyFilters?: (filters: Filters) => void;
+  applied?: Partial<Filters>;
 } = {}) =>
   render(
     <MockedProvider
@@ -97,14 +98,17 @@ const renderPanel = ({
         },
       ]}
     >
-      <FilterPanel onApplyFilters={onApplyFilters} onResetFilters={vi.fn()} hasActiveFilters={false} />
+      <FilterPanel
+        appliedFilters={{ ...NO_FILTERS, ...applied }}
+        onApplyFilters={onApplyFilters}
+        onResetFilters={vi.fn()}
+      />
     </MockedProvider>,
   );
 
 describe('FilterPanel', () => {
   afterEach(() => {
     setFilterPanelOpen(false);
-    resetFilters();
   });
 
   it('shows a spinner while the Features load, then the Features', async () => {
@@ -207,9 +211,8 @@ describe('FilterPanel', () => {
     });
 
     it('opens with the Features selected before still pressed', async () => {
-      setSelectedFeatureIds(['kidFriendly']);
       setFilterPanelOpen(true);
-      renderPanel();
+      renderPanel({ applied: { selectedFeatureIds: ['kidFriendly'] } });
 
       expect(await screen.findByRole('button', { name: 'Kid-friendly' })).toHaveAttribute('aria-pressed', 'true');
       expect(screen.getByRole('button', { name: 'Wi-Fi' })).toHaveAttribute('aria-pressed', 'false');
@@ -232,7 +235,8 @@ describe('FilterPanel', () => {
     ])('leaves the section out when the catalogue %s; Rating and Neighborhood still work', async (_, result) => {
       const user = userEvent.setup();
       setFilterPanelOpen(true);
-      renderPanel({ featureGroups: featureGroupsMock(result) });
+      const onApplyFilters = vi.fn();
+      renderPanel({ featureGroups: featureGroupsMock(result), onApplyFilters });
 
       await waitFor(() => {
         expect(screen.queryByRole('status', { name: /loading features/i })).not.toBeInTheDocument();
@@ -241,8 +245,23 @@ describe('FilterPanel', () => {
 
       await user.click(screen.getByRole('button', { name: '4+' }));
       await user.click(await screen.findByRole('button', { name: 'Mitte' }));
-      expect(useFiltersStore.getState()).toMatchObject({ minRating: 4, neighborhood: ['Mitte'] });
+      await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
+      expect(onApplyFilters).toHaveBeenCalledWith({ minRating: 4, neighborhood: ['Mitte'], selectedFeatureIds: [] });
     });
+  });
+
+  it('resets a choice that isn’t applied yet too', async () => {
+    const user = userEvent.setup();
+    setFilterPanelOpen(true);
+    renderPanel();
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
+
+    const mitte = await screen.findByRole('button', { name: 'Mitte' });
+    await user.click(mitte);
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+
+    expect(mitte).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
   });
 
   describe('Live result count', () => {
@@ -288,9 +307,8 @@ describe('FilterPanel', () => {
     });
 
     it('reads "1 place matches" for a single Place', async () => {
-      setNeighborhood(['Pankow']);
       setFilterPanelOpen(true);
-      renderPanel();
+      renderPanel({ applied: { neighborhood: ['Pankow'] } });
 
       expect(await screen.findByText('1 place matches')).toBeInTheDocument();
     });

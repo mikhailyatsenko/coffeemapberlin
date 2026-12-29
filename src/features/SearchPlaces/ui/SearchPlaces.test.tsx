@@ -1,84 +1,82 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setSearchQuery, useFiltersStore } from 'shared/stores/filters';
 import { EmptySearchResults } from './EmptySearchResults';
 import { SearchPlaces } from './SearchPlaces';
 
 const getInput = () => screen.getByRole('searchbox', { name: /search coffee shops by name/i });
 
-describe('SearchPlaces', () => {
-  beforeEach(() => {
-    setSearchQuery('');
-  });
+/** Holds the text as the main page does. */
+const Search = ({ initialQuery = '', resultsCount = 0 }: { initialQuery?: string; resultsCount?: number }) => {
+  const [query, setQuery] = useState(initialQuery);
+  return <SearchPlaces query={query} onQueryChange={setQuery} resultsCount={resultsCount} />;
+};
 
-  it('writes the typed query to the filters store', async () => {
-    render(<SearchPlaces resultsCount={0} />);
+describe('SearchPlaces', () => {
+  it('passes on what is typed', async () => {
+    render(<Search />);
 
     await userEvent.type(getInput(), 'bonanza');
 
-    expect(useFiltersStore.getState().searchQuery).toBe('bonanza');
     expect(getInput()).toHaveValue('bonanza');
   });
 
-  it('shows the results count only while searching', () => {
-    const { rerender } = render(<SearchPlaces resultsCount={42} />);
+  it('shows the results count only while searching, once it is known', () => {
+    const props = { onQueryChange: vi.fn() };
+    const { rerender } = render(<SearchPlaces {...props} query="" resultsCount={42} />);
     expect(screen.queryByText(/found/)).not.toBeInTheDocument();
 
-    setSearchQuery('   ');
-    rerender(<SearchPlaces resultsCount={42} />);
+    rerender(<SearchPlaces {...props} query="   " resultsCount={42} />);
     expect(screen.queryByText(/found/)).not.toBeInTheDocument();
 
-    setSearchQuery('bon');
-    rerender(<SearchPlaces resultsCount={4} />);
+    rerender(<SearchPlaces {...props} query="bon" />);
+    expect(screen.queryByText(/found/)).not.toBeInTheDocument();
+
+    rerender(<SearchPlaces {...props} query="bon" resultsCount={4} />);
     expect(screen.getByText('4 found')).toBeInTheDocument();
 
-    rerender(<SearchPlaces resultsCount={0} />);
+    rerender(<SearchPlaces {...props} query="bon" resultsCount={0} />);
     expect(screen.getByText('0 found')).toBeInTheDocument();
   });
 
   it('clears the query with the clear button', async () => {
-    setSearchQuery('bonanza');
-    render(<SearchPlaces resultsCount={4} />);
+    render(<Search initialQuery="bonanza" resultsCount={4} />);
 
     await userEvent.click(screen.getByRole('button', { name: /clear search/i }));
 
-    expect(useFiltersStore.getState().searchQuery).toBe('');
     expect(getInput()).toHaveValue('');
     expect(screen.queryByRole('button', { name: /clear search/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/found/)).not.toBeInTheDocument();
   });
 
   it('clears the query on Escape', async () => {
-    render(<SearchPlaces resultsCount={1} />);
+    render(<Search />);
 
     await userEvent.type(getInput(), 'barn{Escape}');
 
-    expect(useFiltersStore.getState().searchQuery).toBe('');
+    expect(getInput()).toHaveValue('');
   });
 });
 
 describe('EmptySearchResults', () => {
-  beforeEach(() => {
-    setSearchQuery('zzz');
-  });
-
-  const renderEmpty = (query: string) =>
+  const renderEmpty = (query: string, onClear = vi.fn()) =>
     render(
       <MemoryRouter>
-        <EmptySearchResults query={query} />
+        <EmptySearchResults query={query} onClear={onClear} />
       </MemoryRouter>,
     );
 
   it('shows the trimmed query and clears it on click', async () => {
-    renderEmpty('  zzz  ');
+    const onClear = vi.fn();
+    renderEmpty('  zzz  ', onClear);
 
     expect(screen.getByText('“zzz”')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /clear search/i }));
 
-    expect(useFiltersStore.getState().searchQuery).toBe('');
+    expect(onClear).toHaveBeenCalledTimes(1);
   });
 
   it('offers to suggest the missing Place', () => {
@@ -105,7 +103,6 @@ describe('SearchPlaces keyboard inset', () => {
   const getInset = () => document.documentElement.style.getPropertyValue('--keyboard-inset');
 
   beforeEach(() => {
-    setSearchQuery('');
     viewport = new FakeVisualViewport();
     vi.stubGlobal('visualViewport', viewport);
     vi.stubGlobal('innerHeight', 800);
@@ -117,7 +114,7 @@ describe('SearchPlaces keyboard inset', () => {
   });
 
   it('exposes the keyboard height while the input is focused', async () => {
-    render(<SearchPlaces resultsCount={0} />);
+    render(<Search />);
     expect(getInset()).toBe('');
 
     await userEvent.click(getInput());
@@ -130,7 +127,7 @@ describe('SearchPlaces keyboard inset', () => {
   });
 
   it('accounts for the visual viewport being scrolled (iOS)', async () => {
-    render(<SearchPlaces resultsCount={0} />);
+    render(<Search />);
     await userEvent.click(getInput());
 
     act(() => {
@@ -140,7 +137,7 @@ describe('SearchPlaces keyboard inset', () => {
   });
 
   it('removes the inset when the input loses focus', async () => {
-    render(<SearchPlaces resultsCount={0} />);
+    render(<Search />);
     await userEvent.click(getInput());
     act(() => {
       viewport.openKeyboard(300);
@@ -157,7 +154,7 @@ describe('SearchPlaces keyboard inset', () => {
 
   it('does nothing when visualViewport is unsupported', async () => {
     vi.stubGlobal('visualViewport', undefined);
-    render(<SearchPlaces resultsCount={0} />);
+    render(<Search />);
 
     await userEvent.click(getInput());
 

@@ -1,29 +1,30 @@
 import { memo, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { setSearchQuery, useFiltersStore } from 'shared/stores/filters';
 import { useKeyboardInset } from '../lib/useKeyboardInset';
 import cls from './SearchPlaces.module.scss';
 
 interface SearchPlacesProps {
-  resultsCount: number;
+  query: string;
+  onQueryChange: (query: string) => void;
+  /** Left out while it isn't known yet. */
+  resultsCount?: number;
   /** Rendered to the right of the input, e.g. the filters button */
   addon?: ReactNode;
 }
 
-const SearchPlacesComponent = ({ resultsCount, addon }: SearchPlacesProps) => {
-  const searchQuery = useFiltersStore((state) => state.searchQuery);
-  const isSearching = searchQuery.trim().length > 0;
+const SearchPlacesComponent = ({ query, onQueryChange, resultsCount, addon }: SearchPlacesProps) => {
+  const isSearching = query.trim().length > 0;
   const [isFocused, setIsFocused] = useState(false);
 
   // Keep the results list visible above the mobile keyboard while typing
   useKeyboardInset(isFocused);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setSearchQuery(e.target.value);
+    onQueryChange(e.target.value);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
-      setSearchQuery('');
+      onQueryChange('');
     }
   };
 
@@ -37,7 +38,7 @@ const SearchPlacesComponent = ({ resultsCount, addon }: SearchPlacesProps) => {
         <input
           className={cls.input}
           type="search"
-          value={searchQuery}
+          value={query}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           onFocus={() => {
@@ -51,17 +52,17 @@ const SearchPlacesComponent = ({ resultsCount, addon }: SearchPlacesProps) => {
           autoComplete="off"
           enterKeyHint="search"
         />
-        {isSearching && (
+        {isSearching && resultsCount !== undefined && (
           <span className={cls.resultsCount} aria-live="polite">
             {resultsCount} found
           </span>
         )}
-        {searchQuery && (
+        {query && (
           <button
             className={cls.clearButton}
             type="button"
             onClick={() => {
-              setSearchQuery('');
+              onQueryChange('');
             }}
             aria-label="Clear search"
           >

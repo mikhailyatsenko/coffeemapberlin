@@ -1,22 +1,28 @@
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  Link,
+  MemoryRouter,
+  type NavigateFunction,
+  Route,
+  Routes,
+  type To,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  AvailableNeighborhoodsDocument,
   CollectionTotalsDocument,
+  FeatureGroupsDocument,
+  FilteredPlacesCountDocument,
   FilteredPlacesDocument,
   GetPlacesDocument,
   type FilteredPlacesQueryVariables,
   type GetPlacesQuery,
 } from 'shared/generated/graphql';
-import {
-  resetFilters,
-  setMinRating,
-  setNeighborhood,
-  setSearchQuery,
-  setSelectedFeatureIds,
-} from 'shared/stores/filters';
+import { setFilterPanelOpen } from 'shared/stores/filters';
 import { setShowFavorites, usePlacesStore } from 'shared/stores/places';
 import { MainPage } from './MainPage';
 
@@ -76,30 +82,82 @@ const getPlacesMock = (variables: Record<string, unknown>, places: Place[]): Moc
   result: { data: { places: { __typename: 'PlacesResult', places, total: places.length } } },
 });
 
-const filteredResult = vi.fn(() => ({
-  data: {
-    filteredPlaces: {
-      __typename: 'FilteredPlacesResult',
-      places: [
-        {
-          ...place('dog'),
-          properties: {
-            ...place('dog').properties,
-            ratingCount: 3,
-            favoriteCount: 0,
-            ownRating: null,
-          },
-        },
-      ],
-      total: 1,
-    },
-  },
-}));
+/** What the server answers to Filters, by the ids of the Places; Filters it has no answer for find nothing. */
+const FILTERED: Array<[FilteredPlacesQueryVariables, string[]]> = [
+  [{ minRating: 4, neighborhood: ['Mitte'], featureIds: ['dogsAllowed'] }, ['dog']],
+  [{ neighborhood: ['Mitte'] }, ['dog', 'mitte']],
+  [{ minRating: 4 }, ['a', 'dog']],
+];
+const asKey = ({ minRating, neighborhood, featureIds }: FilteredPlacesQueryVariables) =>
+  JSON.stringify([minRating, neighborhood, featureIds]);
+const filteredRequest = vi.fn();
 
-const ALL_FILTERS_VARIABLES: FilteredPlacesQueryVariables = {
-  minRating: 4,
-  neighborhood: ['Mitte'],
-  featureIds: ['dogsAllowed'],
+const filteredMock = (delay = 0): MockedResponse<Record<string, unknown>, FilteredPlacesQueryVariables> => ({
+  request: { query: FilteredPlacesDocument },
+  variableMatcher: () => true,
+  delay,
+  maxUsageCount: Number.POSITIVE_INFINITY,
+  result: (variables) => {
+    filteredRequest(variables);
+    const ids = FILTERED.find(([filters]) => asKey(filters) === asKey(variables))?.[1] ?? [];
+    return {
+      data: {
+        filteredPlaces: {
+          __typename: 'FilteredPlacesResult',
+          places: ids.map((id) => ({
+            ...place(id),
+            properties: { ...place(id).properties, favoriteCount: 0, ownRating: null, shortlistIds: [] },
+          })),
+          total: ids.length,
+        },
+      },
+    };
+  },
+});
+
+const neighborhoodsRequest = vi.fn();
+const featuresRequest = vi.fn();
+
+const neighborhoodsMock: MockedResponse = {
+  request: { query: AvailableNeighborhoodsDocument },
+  result: () => {
+    neighborhoodsRequest();
+    return {
+      data: {
+        availableNeighborhoods: {
+          __typename: 'AvailableNeighborhoodsResponse',
+          neighborhoods: ['Mitte', 'Pankow'],
+          total: 2,
+        },
+      },
+    };
+  },
+};
+
+const featuresMock: MockedResponse = {
+  request: { query: FeatureGroupsDocument },
+  result: () => {
+    featuresRequest();
+    return {
+      data: {
+        featureGroups: [
+          {
+            __typename: 'FeatureGroup',
+            id: 'company',
+            label: "Who's coming",
+            features: [{ __typename: 'Feature', id: 'dogsAllowed', label: 'Dogs allowed' }],
+          },
+        ],
+      },
+    };
+  },
+};
+
+const countMock: MockedResponse = {
+  request: { query: FilteredPlacesCountDocument },
+  variableMatcher: () => true,
+  maxUsageCount: Number.POSITIVE_INFINITY,
+  result: { data: { filteredPlaces: { __typename: 'PlacesResponse', total: 12 } } },
 };
 
 const totalsMock = (neukoelln = 19): MockedResponse => {
@@ -134,112 +192,380 @@ const VisitedCollection = () => {
   );
 };
 
-const renderMap = (
-  filteredVariables: FilteredPlacesQueryVariables = ALL_FILTERS_VARIABLES,
-  totals: MockedResponse = totalsMock(),
-) =>
+let navigate: NavigateFunction;
+const Address = () => {
+  navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <output aria-label="Address">{decodeURIComponent(pathname + search)}</output>
+      <Link to="/">Logo</Link>
+      <Link to="/place/a">A Place</Link>
+    </>
+  );
+};
+const address = () => screen.getByRole('status', { name: 'Address' }).textContent;
+const goTo = (to: To | number) => {
+  act(() => {
+    if (typeof to === 'number') navigate(to);
+    else navigate(to);
+  });
+};
+
+const renderMap = (path = '/', { totals = totalsMock(), mocks = [] as MockedResponse[] } = {}) =>
   render(
     <MockedProvider
       mocks={[
+        // The first mock that fits answers, so a test's own go before the usual ones.
+        ...mocks,
         getPlacesMock({ limit: 60, offset: 0 }, [place('a'), place('b'), place('dog')]),
         getPlacesMock({ offset: 60 }, []),
-        {
-          request: {
-            query: FilteredPlacesDocument,
-            variables: filteredVariables,
-          },
-          result: filteredResult,
-        },
+        filteredMock(),
+        neighborhoodsMock,
+        featuresMock,
+        countMock,
         totals,
       ]}
     >
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
+        <Address />
         <Routes>
           <Route path="/" element={<MainPage />} />
+          <Route path="/place/:id" element={<p>Place page</p>} />
           <Route path="/cafes/:ortsteil/:theme" element={<VisitedCollection />} />
         </Routes>
       </MemoryRouter>
     </MockedProvider>,
   );
 
+const EVERY_PLACE = ['Place a', 'Place b', 'Place dog'];
+const ALL_FILTERS = '/?neighborhood=Mitte&rating=4&features=dogsAllowed';
+const searchInput = () => screen.getByRole('searchbox', { name: /search coffee shops/i });
+const filterButton = async (active?: number) =>
+  await screen.findByRole('button', { name: active ? `Open filters, ${active} active` : 'Open filters' });
+
 const mapPlaces = () =>
   within(screen.getByRole('list', { name: 'Map' }))
     .queryAllByRole('listitem')
     .map((item) => item.textContent);
 
+const expectPlaces = async (names: string[]) => {
+  await waitFor(() => {
+    expect(mapPlaces()).toEqual(names);
+  });
+};
+const settle = async (ms = 20) => {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+};
+
 describe('MainPage', () => {
   afterEach(() => {
-    resetFilters();
-    setSearchQuery('');
+    // Before the stores are reset: a page still mounted would fill them again.
+    cleanup();
+    setFilterPanelOpen(false);
     setShowFavorites(false);
-    filteredResult.mockClear();
-    usePlacesStore.setState({
-      places: [],
-      filteredPlaces: null,
-      hasInitialBatchLoaded: false,
-      hasMoreBatchLoaded: false,
+    vi.clearAllMocks();
+    usePlacesStore.setState({ places: [], hasInitialBatchLoaded: false, hasMoreBatchLoaded: false });
+  });
+
+  describe('opened from an address', () => {
+    it('shows every Place without parameters and asks for nothing more', async () => {
+      renderMap('/?utm_source=newsletter');
+
+      await expectPlaces(EVERY_PLACE);
+      await settle();
+      expect((await filterButton()).textContent).toBe('');
+      expect(filteredRequest).not.toHaveBeenCalled();
+      expect(neighborhoodsRequest).not.toHaveBeenCalled();
+      expect(featuresRequest).not.toHaveBeenCalled();
+      expect(address()).toBe('/?utm_source=newsletter');
+    });
+
+    it('shows the Places of its Filters and Search, the count on the button and the text in Search', async () => {
+      renderMap(`${ALL_FILTERS}&q=dog`);
+
+      expect(searchInput()).toHaveValue('dog');
+      await expectPlaces(['Place dog']);
+      expect((await filterButton(3)).textContent).toBe('3');
+      expect(filteredRequest).toHaveBeenCalledTimes(1);
+    });
+
+    it('never shows every Place as the result while its Filters load', async () => {
+      renderMap('/?neighborhood=Mitte', { mocks: [filteredMock(500)] });
+
+      await waitFor(() => {
+        expect(usePlacesStore.getState().places).toHaveLength(3);
+      });
+      expect(mapPlaces()).toEqual([]);
+      expect(screen.queryByText(/no coffee shops found|no places found/i)).toBeNull();
+      await expectPlaces(['Place dog', 'Place mitte']);
+    });
+
+    it('drops values that don’t exist instead of finding nothing', async () => {
+      renderMap('/?neighborhood=Mitte&neighborhood=Atlantis&features=teleport&rating=99');
+
+      await expectPlaces(['Place dog', 'Place mitte']);
+      expect(await filterButton(1)).toBeInTheDocument();
+    });
+
+    it('shows every Place when none of its values exist', async () => {
+      renderMap('/?neighborhood=Atlantis&rating=abc');
+
+      await expectPlaces(EVERY_PLACE);
+      expect(await filterButton()).toBeInTheDocument();
+    });
+
+    it('uses the values as they are when the lists to check them against fail', async () => {
+      renderMap(ALL_FILTERS, {
+        mocks: [
+          { request: { query: AvailableNeighborhoodsDocument }, error: new Error('down') },
+          { request: { query: FeatureGroupsDocument }, error: new Error('down') },
+        ],
+      });
+
+      await expectPlaces(['Place dog']);
+      expect(await filterButton(3)).toBeInTheDocument();
+    });
+
+    it('says that loading failed rather than showing other Places when the request fails', async () => {
+      renderMap('/?rating=4', {
+        mocks: [{ request: { query: FilteredPlacesDocument }, variableMatcher: () => true, error: new Error('down') }],
+      });
+
+      expect(await screen.findByRole('heading', { name: 'Unable to Load Places' })).toBeInTheDocument();
     });
   });
 
-  it('shows the filtered Places at once when it opens with Filters already active', async () => {
-    setNeighborhood(['Mitte']);
-    setSelectedFeatureIds(['dogsAllowed']);
-    setMinRating(4);
-    renderMap();
+  describe('Filters', () => {
+    it('go to the address on Apply, not before, and Back and Forward go through them', async () => {
+      const user = userEvent.setup();
+      renderMap();
+      await expectPlaces(EVERY_PLACE);
 
-    await vi.waitFor(() => {
-      expect(mapPlaces()).toEqual(['Place dog']);
+      await user.click(await filterButton());
+      await user.click(await screen.findByRole('button', { name: 'Mitte' }));
+      expect(address()).toBe('/');
+      await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
+      expect(address()).toBe('/?neighborhood=Mitte');
+      await expectPlaces(['Place dog', 'Place mitte']);
+
+      await user.click(await filterButton(1));
+      await user.click(await screen.findByRole('button', { name: 'Dogs allowed' }));
+      await user.click(screen.getByRole('button', { name: '4+' }));
+      await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
+      expect(address()).toBe(ALL_FILTERS);
+      await expectPlaces(['Place dog']);
+
+      goTo(-1);
+      await expectPlaces(['Place dog', 'Place mitte']);
+      await user.click(await filterButton(1));
+      expect(await screen.findByRole('button', { name: 'Mitte' })).toHaveAttribute('aria-pressed', 'true');
+      expect(await screen.findByRole('button', { name: 'Dogs allowed' })).toHaveAttribute('aria-pressed', 'false');
+      await user.click(screen.getByRole('button', { name: 'Close filters' }));
+
+      goTo(-1);
+      await expectPlaces(EVERY_PLACE);
+      expect(await filterButton()).toBeInTheDocument();
+
+      goTo(2);
+      await expectPlaces(['Place dog']);
+      expect(await filterButton(3)).toBeInTheDocument();
     });
-    expect(filteredResult).toHaveBeenCalledTimes(1);
-  });
 
-  it('drops the results of earlier Filters instead of showing them until the new ones load', async () => {
-    usePlacesStore.setState({ filteredPlaces: [place('stale')] });
-    setNeighborhood(['Mitte']);
-    setSelectedFeatureIds(['dogsAllowed']);
-    setMinRating(4);
-    renderMap();
+    it('chosen but not applied are forgotten when the panel closes', async () => {
+      const user = userEvent.setup();
+      renderMap();
 
-    expect(mapPlaces()).not.toContain('Place stale');
-    await vi.waitFor(() => {
-      expect(mapPlaces()).toEqual(['Place dog']);
+      await user.click(await filterButton());
+      await user.click(await screen.findByRole('button', { name: 'Mitte' }));
+      await user.click(screen.getByRole('button', { name: 'Close filters' }));
+      await user.click(await filterButton());
+
+      expect(await screen.findByRole('button', { name: 'Mitte' })).toHaveAttribute('aria-pressed', 'false');
+      expect(address()).toBe('/');
+    });
+
+    it('leave the address on Reset, which Back undoes; Search and the parameters of others stay', async () => {
+      const user = userEvent.setup();
+      renderMap('/?utm_source=a&q=dog&neighborhood=Mitte');
+      await expectPlaces(['Place dog']);
+
+      await user.click(await filterButton(1));
+      await user.click(screen.getByRole('button', { name: 'Reset' }));
+      expect(address()).toBe('/?utm_source=a&q=dog');
+      expect(await filterButton()).toBeInTheDocument();
+
+      goTo(-1);
+      expect(address()).toBe('/?utm_source=a&q=dog&neighborhood=Mitte');
+      expect(await filterButton(1)).toBeInTheDocument();
+    });
+
+    it('that find nothing can be reset from the message', async () => {
+      renderMap('/?neighborhood=Pankow');
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Reset Filters' }));
+
+      expect(address()).toBe('/');
+      await expectPlaces(EVERY_PLACE);
+    });
+
+    it('applied unchanged add no step to go back through', async () => {
+      const user = userEvent.setup();
+      renderMap('/');
+      goTo('/?rating=4');
+
+      await user.click(await filterButton(1));
+      await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
+      goTo(-1);
+
+      expect(address()).toBe('/');
     });
   });
 
-  it('shows every Place and fetches nothing filtered when it opens without Filters', async () => {
-    renderMap();
+  describe('Search', () => {
+    it('goes to the address once typing stops, in place of the entry', async () => {
+      renderMap('/place/a');
+      goTo('/?rating=4');
+      await expectPlaces(['Place a', 'Place dog']);
 
-    await vi.waitFor(() => {
-      expect(mapPlaces()).toEqual(['Place a', 'Place b', 'Place dog']);
+      fireEvent.change(searchInput(), { target: { value: 'd' } });
+      fireEvent.change(searchInput(), { target: { value: 'dog' } });
+      expect(address()).toBe('/?rating=4');
+      await expectPlaces(['Place dog']);
+      await waitFor(() => {
+        expect(address()).toBe('/?q=dog&rating=4');
+      });
+      expect(searchInput()).toHaveValue('dog');
+
+      goTo(-1);
+      expect(address()).toBe('/place/a');
     });
-    expect(filteredResult).not.toHaveBeenCalled();
-  });
 
-  it('shows on the filter button how many kinds of Filters are active', async () => {
-    setMinRating(4);
-    renderMap({ minRating: 4 });
+    it('cleans the address when cleared', async () => {
+      renderMap('/?q=dog');
 
-    const button = await screen.findByRole('button', { name: 'Open filters, 1 active' });
-    expect(button.textContent).toBe('1');
-  });
+      await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
 
-  it('counts the Features as one kind of Filter however many are selected', async () => {
-    setNeighborhood(['Mitte']);
-    setSelectedFeatureIds(['dogsAllowed', 'wifi']);
-    setMinRating(4);
-    renderMap({ minRating: 4, neighborhood: ['Mitte'], featureIds: ['dogsAllowed', 'wifi'] });
-
-    const button = await screen.findByRole('button', { name: 'Open filters, 3 active' });
-    expect(button.textContent).toBe('3');
-  });
-
-  it('shows no count on the filter button when no Filters are active', async () => {
-    renderMap();
-
-    await vi.waitFor(() => {
-      expect(mapPlaces()).toEqual(['Place a', 'Place b', 'Place dog']);
+      expect(address()).toBe('/');
+      await expectPlaces(EVERY_PLACE);
     });
-    expect(screen.getByRole('button', { name: 'Open filters' }).textContent).toBe('');
+
+    it('is written before the main page is left, so that Back brings it back', async () => {
+      renderMap();
+      await expectPlaces(EVERY_PLACE);
+
+      fireEvent.change(searchInput(), { target: { value: 'dog' } });
+      await userEvent.click(screen.getByRole('link', { name: 'A Place' }));
+      expect(address()).toBe('/place/a');
+      await settle(400);
+      expect(address()).toBe('/place/a');
+
+      goTo(-1);
+      expect(address()).toBe('/?q=dog');
+      expect(searchInput()).toHaveValue('dog');
+    });
+
+    it('typed before Apply stays with the entry it was typed in', async () => {
+      const user = userEvent.setup();
+      renderMap('/');
+      await expectPlaces(EVERY_PLACE);
+      fireEvent.change(searchInput(), { target: { value: 'dog' } });
+
+      await user.click(await filterButton());
+      await user.click(screen.getByRole('button', { name: '4+' }));
+      await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
+      expect(address()).toBe('/?q=dog&rating=4');
+
+      goTo(-1);
+      expect(address()).toBe('/?q=dog');
+    });
+
+    it('follows Back, which drops what was being typed', async () => {
+      renderMap('/?q=bon');
+      goTo('/?q=dog');
+      expect(searchInput()).toHaveValue('dog');
+
+      fireEvent.change(searchInput(), { target: { value: 'dogs' } });
+      goTo(-1);
+      expect(searchInput()).toHaveValue('bon');
+      await settle(400);
+      expect(address()).toBe('/?q=bon');
+      expect(searchInput()).toHaveValue('bon');
+    });
+
+    it('doesn’t say that nothing is found before every Place has loaded', async () => {
+      renderMap('/?q=zzz', { mocks: [{ ...getPlacesMock({ offset: 60 }, [place('zzz')]), delay: 500 }] });
+
+      await waitFor(() => {
+        expect(usePlacesStore.getState().places).toHaveLength(3);
+      });
+      expect(screen.queryByText(/found/i)).toBeNull();
+    });
+  });
+
+  describe('a link to the map', () => {
+    const everyPlaceIsFavorite = () => {
+      act(() => {
+        usePlacesStore.setState(({ places }) => ({
+          places: places.map((item) => ({ ...item, properties: { ...item.properties, isFavorite: true } })),
+        }));
+        setShowFavorites(true);
+      });
+    };
+
+    it('without parameters resets Filters, Search and Favorites', async () => {
+      renderMap('/?rating=4&q=dog');
+      await expectPlaces(['Place dog']);
+      everyPlaceIsFavorite();
+
+      await userEvent.click(screen.getByRole('link', { name: 'Logo' }));
+
+      expect(address()).toBe('/');
+      expect(searchInput()).toHaveValue('');
+      await expectPlaces(EVERY_PLACE);
+      expect(usePlacesStore.getState().showFavorites).toBe(false);
+    });
+
+    it('resets Search typed a moment ago too', async () => {
+      renderMap();
+      await expectPlaces(EVERY_PLACE);
+      fireEvent.change(searchInput(), { target: { value: 'dog' } });
+
+      await userEvent.click(screen.getByRole('link', { name: 'Logo' }));
+      await settle(400);
+
+      expect(address()).toBe('/');
+      expect(searchInput()).toHaveValue('');
+    });
+
+    it('with Filters turns Favorites off', async () => {
+      renderMap();
+      await expectPlaces(EVERY_PLACE);
+      goTo('/place/a');
+      everyPlaceIsFavorite();
+
+      goTo('/?rating=4');
+
+      await expectPlaces(['Place a', 'Place dog']);
+      expect(usePlacesStore.getState().showFavorites).toBe(false);
+    });
+
+    it('leaves Favorites on for Search inside them and for Back', async () => {
+      renderMap();
+      await expectPlaces(EVERY_PLACE);
+      everyPlaceIsFavorite();
+
+      fireEvent.change(searchInput(), { target: { value: 'dog' } });
+      await waitFor(() => {
+        expect(address()).toBe('/?q=dog');
+      });
+      goTo('/place/a');
+      goTo(-1);
+
+      expect(usePlacesStore.getState().showFavorites).toBe(true);
+    });
   });
 
   describe('the row of popular Collections', () => {
@@ -258,7 +584,7 @@ describe('MainPage', () => {
     });
 
     it('leaves out a Collection with too few Places', async () => {
-      renderMap(undefined, totalsMock(7));
+      renderMap('/', { totals: totalsMock(7) });
 
       expect(within(await findRow()).queryByRole('link', { name: /Neukölln/ })).toBeNull();
     });
@@ -272,59 +598,37 @@ describe('MainPage', () => {
     });
 
     it.each([
-      [
-        'a minimum Average rating',
-        () => {
-          setMinRating(4);
-        },
-        resetFilters,
-      ],
-      [
-        'a Neighborhood',
-        () => {
-          setNeighborhood(['Mitte']);
-        },
-        resetFilters,
-      ],
-      [
-        'a Feature',
-        () => {
-          setSelectedFeatureIds(['dogsAllowed']);
-        },
-        resetFilters,
-      ],
-      [
-        'Search',
-        () => {
-          setSearchQuery('place');
-        },
-        () => {
-          setSearchQuery('');
-        },
-      ],
-      [
-        'Favorites',
-        () => {
-          usePlacesStore.setState(({ places }) => ({
-            places: places.map((item) => ({ ...item, properties: { ...item.properties, isFavorite: true } })),
-          }));
-          setShowFavorites(true);
-        },
-        () => {
-          setShowFavorites(false);
-        },
-      ],
-    ])('is hidden while %s is on and comes back after', async (_, turnOn, turnOff) => {
+      ['a minimum Average rating', '/?rating=4'],
+      ['a Neighborhood', '/?neighborhood=Mitte'],
+      ['a Feature', '/?features=dogsAllowed'],
+      ['Search', '/?q=place'],
+    ])('is hidden while %s is on and comes back after', async (_, path) => {
       renderMap();
       await findRow();
-      await vi.waitFor(() => {
-        expect(mapPlaces()).toHaveLength(3);
-      });
 
-      act(turnOn);
+      goTo(path);
       expect(queryRow()).toBeNull();
 
-      act(turnOff);
+      goTo('/');
+      expect(await findRow()).toBeTruthy();
+    });
+
+    it('is hidden while Favorites are on and comes back after', async () => {
+      renderMap();
+      await findRow();
+      await expectPlaces(EVERY_PLACE);
+
+      act(() => {
+        usePlacesStore.setState(({ places }) => ({
+          places: places.map((item) => ({ ...item, properties: { ...item.properties, isFavorite: true } })),
+        }));
+        setShowFavorites(true);
+      });
+      expect(queryRow()).toBeNull();
+
+      act(() => {
+        setShowFavorites(false);
+      });
       expect(await findRow()).toBeTruthy();
     });
 
@@ -335,7 +639,7 @@ describe('MainPage', () => {
         { request: { query: CollectionTotalsDocument }, result: { data: { collections: [] } } },
       ],
     ])('is left out when %s, and the page works as before', async (_, totals) => {
-      renderMap(undefined, totals);
+      renderMap('/', { totals });
 
       await vi.waitFor(() => {
         expect(mapPlaces()).toEqual(['Place a', 'Place b', 'Place dog']);

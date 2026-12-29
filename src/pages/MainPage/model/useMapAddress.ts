@@ -1,0 +1,98 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { NavigationType, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { RoutePaths } from 'shared/constants';
+import { type Filters, type MapSelection, NO_FILTERS, parseMapParams, withMapParams } from 'shared/lib/mapAddress';
+import { setShowFavorites } from 'shared/stores/places';
+
+const SEARCH_DEBOUNCE_MS = 300;
+
+/** Marks the entries the main page writes itself, to tell them from links that open it. */
+const OWN_ENTRY = { isMapWrite: true };
+
+interface PendingWrite {
+  timeout: ReturnType<typeof setTimeout>;
+  write: () => void;
+}
+
+/**
+ * The applied Filters and Search, which live in the address. Filters get a history entry of their own. Search is
+ * typed into the state at once and into the present entry when typing stops, or before anything is clicked: a click
+ * may lead away from the page, and the entry has to hold the text by then.
+ */
+export const useMapAddress = () => {
+  const { search, key, state } = useLocation();
+  const navigationType = useNavigationType();
+  const navigate = useNavigate();
+  const params = useMemo(() => new URLSearchParams(search), [search]);
+  const applied = useMemo(() => parseMapParams(params), [params]);
+  const [searchQuery, setSearchQuery] = useState(applied.searchQuery);
+  const pendingRef = useRef<PendingWrite | null>(null);
+
+  const cancelPending = useCallback(() => {
+    clearTimeout(pendingRef.current?.timeout);
+    pendingRef.current = null;
+  }, []);
+
+  const flushPending = useCallback(() => {
+    const pending = pendingRef.current;
+    cancelPending();
+    pending?.write();
+  }, [cancelPending]);
+
+  const isPop = navigationType === NavigationType.Pop;
+  const isOwnEntry = !isPop && Boolean(state?.isMapWrite);
+
+  // Before the browser paints, so that the text and the Places of the last address don't show.
+  useLayoutEffect(() => {
+    if (isOwnEntry) return;
+    cancelPending();
+    setSearchQuery(applied.searchQuery);
+    // A link opens exactly its Places; Back returns to the page as it was left.
+    if (!isPop) setShowFavorites(false);
+  }, [key, isOwnEntry, isPop, applied.searchQuery, cancelPending]);
+
+  useLayoutEffect(() => cancelPending, [cancelPending]);
+
+  useEffect(() => {
+    // On the way down, before the click's own handler navigates.
+    document.addEventListener('click', flushPending, true);
+    return () => {
+      document.removeEventListener('click', flushPending, true);
+    };
+  }, [flushPending]);
+
+  const write = (selection: MapSelection, { replace }: { replace: boolean }) => {
+    const next = withMapParams(params, selection).toString();
+    if (next === params.toString()) return;
+    navigate({ pathname: RoutePaths.main, search: next }, { replace, state: OWN_ENTRY });
+  };
+
+  const changeSearch = (query: string) => {
+    cancelPending();
+    setSearchQuery(query);
+    const writeSearch = () => {
+      write({ ...applied, searchQuery: query }, { replace: true });
+    };
+    if (!query) {
+      writeSearch();
+      return;
+    }
+    pendingRef.current = { timeout: setTimeout(flushPending, SEARCH_DEBOUNCE_MS), write: writeSearch };
+  };
+
+  const applyFilters = (filters: Filters) => {
+    flushPending();
+    write({ ...filters, searchQuery }, { replace: false });
+  };
+
+  return {
+    /** As the address has them: a Neighborhood or a Feature among them may not exist. */
+    addressFilters: applied,
+    searchQuery,
+    changeSearch,
+    applyFilters,
+    resetFilters: () => {
+      applyFilters(NO_FILTERS);
+    },
+  };
+};

@@ -1,14 +1,16 @@
 import { memo } from 'react';
 import { NeighborhoodGrid, NeighborhoodGridCell } from 'entities/NeighborhoodGrid';
 import { useAvailableNeighborhoodsQuery } from 'shared/generated/graphql';
-import { setNeighborhood, toggleNeighborhood } from 'shared/stores/filters';
 import cls from './NeighborhoodFilter.module.scss';
 
 interface NeighborhoodFilterProps {
   neighborhood: string[];
+  onToggle: (name: string) => void;
+  /** Called on "All". */
+  onClear: () => void;
 }
 
-const NeighborhoodFilterComponent = ({ neighborhood }: NeighborhoodFilterProps) => {
+const NeighborhoodFilterComponent = ({ neighborhood, onToggle, onClear }: NeighborhoodFilterProps) => {
   const { data, loading, error } = useAvailableNeighborhoodsQuery();
   const availableNeighborhoods: string[] = data?.availableNeighborhoods.neighborhoods ?? [];
 
@@ -18,12 +20,7 @@ const NeighborhoodFilterComponent = ({ neighborhood }: NeighborhoodFilterProps) 
 
     return (
       <NeighborhoodGrid label="Neighborhood">
-        <NeighborhoodGridCell
-          pressed={neighborhood.length === 0}
-          onClick={() => {
-            setNeighborhood([]);
-          }}
-        >
+        <NeighborhoodGridCell pressed={neighborhood.length === 0} onClick={onClear}>
           All
         </NeighborhoodGridCell>
         {availableNeighborhoods.map((name) => (
@@ -31,7 +28,7 @@ const NeighborhoodFilterComponent = ({ neighborhood }: NeighborhoodFilterProps) 
             key={name}
             pressed={neighborhood.includes(name)}
             onClick={() => {
-              toggleNeighborhood(name);
+              onToggle(name);
             }}
           >
             {name}

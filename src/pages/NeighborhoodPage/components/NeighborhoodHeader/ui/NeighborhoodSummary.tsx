@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
-import { RoutePaths } from 'shared/constants';
-import { showNeighborhoodOnMap } from '../../../model/showNeighborhoodOnMap';
+import { getMapPath } from 'shared/lib/mapAddress';
 import { formatNeighborhoodNumbers } from '../lib/formatNeighborhoodNumbers';
 import { type NeighborhoodNumbers } from '../types';
 import cls from './NeighborhoodHeader.module.scss';
@@ -17,14 +16,7 @@ interface NeighborhoodSummaryProps {
 export const NeighborhoodSummary = ({ neighborhood, numbers, onMapOpen }: NeighborhoodSummaryProps) => (
   <div className={cls.summary}>
     <p className={cls.numbers}>{formatNeighborhoodNumbers(numbers)}</p>
-    <Link
-      to={RoutePaths.main}
-      className={cls.mapLink}
-      onClick={() => {
-        showNeighborhoodOnMap(neighborhood);
-        onMapOpen();
-      }}
-    >
+    <Link to={getMapPath({ neighborhood: [neighborhood] })} className={cls.mapLink} onClick={onMapOpen}>
       Open on the map
     </Link>
   </div>

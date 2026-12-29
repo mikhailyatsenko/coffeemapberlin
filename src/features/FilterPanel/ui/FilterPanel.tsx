@@ -1,7 +1,8 @@
 import { useEffect, memo, useCallback } from 'react';
 import { useFeatureGroupsQuery } from 'shared/generated/graphql';
 import { useWidth } from 'shared/hooks/useWidth';
-import { resetFilters, setFilterPanelOpen, useFiltersStore } from 'shared/stores/filters';
+import { type Filters, hasFilters } from 'shared/lib/mapAddress';
+import { setFilterPanelOpen, useFiltersStore } from 'shared/stores/filters';
 import { Spinner } from 'shared/ui/Loader';
 import { PortalToBody } from 'shared/ui/Portals/PortalToBody';
 import { useResultCount } from '../api/useResultCount';
@@ -10,24 +11,26 @@ import { FilterFooter } from '../components/FilterFooter';
 import { FilterHeader } from '../components/FilterHeader';
 import { NeighborhoodFilter } from '../components/NeighborhoodFilter';
 import { RatingFilter } from '../components/RatingFilter';
+import { useFilterDraft } from '../model/useFilterDraft';
 import cls from './FilterPanel.module.scss';
 
 interface FilterPanelProps {
-  onApplyFilters: () => void;
+  /** What the panel opens with. */
+  appliedFilters: Filters;
+  onApplyFilters: (filters: Filters) => void;
   onResetFilters: () => void;
-  hasActiveFilters: boolean;
 }
 
-const FilterPanelComponent = ({ onApplyFilters, onResetFilters, hasActiveFilters }: FilterPanelProps) => {
-  // Use separate selectors to avoid creating new objects on each render
+const FilterPanelComponent = ({ appliedFilters, onApplyFilters, onResetFilters }: FilterPanelProps) => {
   const isOpen = useFiltersStore((state) => state.isFilterPanelOpen);
-  const minRating = useFiltersStore((state) => state.minRating);
-  const neighborhood = useFiltersStore((state) => state.neighborhood);
-  const selectedFeatureIds = useFiltersStore((state) => state.selectedFeatureIds);
+  const { draft, setMinRating, toggleNeighborhood, clearNeighborhoods, toggleFeature, clearDraft } = useFilterDraft(
+    appliedFilters,
+    isOpen,
+  );
   const width = useWidth();
   const isMobile = width <= 900;
 
-  const resultCount = useResultCount();
+  const resultCount = useResultCount(draft, isOpen);
 
   const { data: featuresData, loading: loadingFeatures } = useFeatureGroupsQuery({ skip: !isOpen });
   const featureGroups = featuresData?.featureGroups ?? [];
@@ -37,14 +40,14 @@ const FilterPanelComponent = ({ onApplyFilters, onResetFilters, hasActiveFilters
   }, []);
 
   const handleReset = useCallback(() => {
-    resetFilters();
+    clearDraft();
     onResetFilters();
-  }, [onResetFilters]);
+  }, [clearDraft, onResetFilters]);
 
   const handleApply = useCallback(() => {
-    onApplyFilters();
+    onApplyFilters(draft);
     handleClose();
-  }, [onApplyFilters, handleClose]);
+  }, [onApplyFilters, draft, handleClose]);
 
   const handlePanelClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
@@ -71,19 +74,28 @@ const FilterPanelComponent = ({ onApplyFilters, onResetFilters, hasActiveFilters
       <FilterHeader onClose={handleClose} />
 
       <div className={cls.content}>
-        <RatingFilter minRating={minRating} />
-        <NeighborhoodFilter neighborhood={neighborhood} />
+        <RatingFilter minRating={draft.minRating} onChange={setMinRating} />
+        <NeighborhoodFilter
+          neighborhood={draft.neighborhood}
+          onToggle={toggleNeighborhood}
+          onClear={clearNeighborhoods}
+        />
         {loadingFeatures ? (
           <div className={cls.featuresLoading} role="status" aria-label="Loading features">
             <Spinner />
           </div>
         ) : (
-          <FeaturesFilter isMobile={isMobile} groups={featureGroups} selectedFeatureIds={selectedFeatureIds} />
+          <FeaturesFilter
+            isMobile={isMobile}
+            groups={featureGroups}
+            selectedFeatureIds={draft.selectedFeatureIds}
+            onToggle={toggleFeature}
+          />
         )}
       </div>
 
       <FilterFooter
-        hasActiveFilters={hasActiveFilters}
+        canReset={hasFilters(draft) || hasFilters(appliedFilters)}
         resultCount={resultCount}
         onReset={handleReset}
         onApply={handleApply}

@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { strapiClient } from 'shared/config/strapiClient';
 import { markHtmlTags } from 'shared/lib/htmlTags';
 import { setUser } from 'shared/stores/auth';
-import { setSearchQuery } from 'shared/stores/filters';
 import { usePlacesStore } from 'shared/stores/places';
 import { preloadPage } from '../lib/preloadPage/preloadPage';
 import { AppRouter } from './AppRouter';
@@ -260,7 +259,6 @@ afterEach(async () => {
   cleanup();
   vi.unstubAllGlobals();
   setUser(null);
-  setSearchQuery('');
   usePlacesStore.setState({ places: [], hasInitialBatchLoaded: false, hasMoreBatchLoaded: false });
   await strapiClient.clearStore();
   document.head.innerHTML = '';
@@ -560,8 +558,7 @@ describe('an address with nothing behind it shows the Not found page', () => {
 
 it("lists the main page's Places in its structured data, whatever Filters or Search show", async () => {
   answers = mainPageAnswers;
-  setSearchQuery('Elephant');
-  open('/');
+  open('/?q=Elephant');
 
   await waitFor(() => {
     expect(structuredData()).toEqual([
@@ -582,6 +579,7 @@ it("lists the main page's Places in its structured data, whatever Filters or Sea
 describe('head tags of the other pages', () => {
   it.each([
     ['/', 'Berlin Coffee Map', 'https://3welle.com'],
+    ['/?q=bon&rating=4', 'Berlin Coffee Map', 'https://3welle.com'],
     ['/about', 'About | Berlin Coffee Map', 'https://3welle.com/about'],
     ['/contacts', 'Contact | Berlin Coffee Map', 'https://3welle.com/contacts'],
     ['/journal', 'Journal | Berlin Coffee Map', 'https://3welle.com/journal'],
