@@ -25,7 +25,12 @@ vi.mock('react-map-gl/maplibre', () => ({
 const renderMap = (initialView: MapView | null) =>
   render(
     <MockedProvider>
-      <LoadMap placesGeo={{ type: 'FeatureCollection', features: [] }} initialView={initialView} />
+      <LoadMap
+        placesGeo={{ type: 'FeatureCollection', features: [] }}
+        initialView={initialView}
+        placesKey="/"
+        fitTo="berlin"
+      />
     </MockedProvider>,
   );
 

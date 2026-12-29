@@ -58,8 +58,8 @@ export const useAllPlaces = () => {
   return {
     /** The first batch only: the rest loads without a sign of it. */
     isLoading: loading,
-    /** Whether the rest has loaded too. */
-    isComplete: hasMoreBatchLoaded,
+    /** Whether the rest has loaded too; it may come before the first batch. */
+    isComplete: hasInitialBatchLoaded && hasMoreBatchLoaded,
     error: initialError ?? moreBatchError,
   };
 };

@@ -1,4 +1,5 @@
 import { memo, Suspense } from 'react';
+import { MAP_COVER } from 'shared/lib/mapCover';
 // import { usePlacesStore } from 'shared/stores/places';
 import { ContainerSizeManager } from '../components/ContainerSizeManager';
 import { SEOPlacesList } from '../components/SEOPlacesList';
@@ -16,7 +17,7 @@ const PlacesListComponent = ({ places, placesKey }: PlacesListProps) => {
   return (
     // An empty list stays, at its size, to notice the change of Places, but must not catch clicks meant for what is
     // under it: the message that nothing is found, the map.
-    <div className={cls.placesListWrapper} style={{ visibility: places.length ? undefined : 'hidden' }}>
+    <div className={cls.placesListWrapper} style={{ visibility: places.length ? undefined : 'hidden' }} {...MAP_COVER}>
       {/* Lazy loaded SEO content for search engines */}
       <Suspense fallback={null}>
         <SEOPlacesList places={places} />

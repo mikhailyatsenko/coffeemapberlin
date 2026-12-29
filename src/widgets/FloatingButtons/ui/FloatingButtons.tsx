@@ -1,4 +1,5 @@
 import { ShowFavoritePlaces } from 'features/ShowFavoritePlaces';
+import { MAP_COVER } from 'shared/lib/mapCover';
 
 import cls from './FloatingButtons.module.scss';
 
@@ -11,7 +12,8 @@ export const FloatingButtons = ({ favoritesQuantity, showFavorites }: FloatingBu
   const containerClassName = `${cls.container} ${favoritesQuantity > 0 && !showFavorites ? cls.slideLeft : ''} ${favoritesQuantity > 0 && showFavorites ? cls.appearEffect : ''}`;
 
   return (
-    <div className={containerClassName}>
+    // The heart is small; the note that only Favorites are shown can hide some of them.
+    <div className={containerClassName} {...(showFavorites && MAP_COVER)}>
       {favoritesQuantity > 0 && (
         <ShowFavoritePlaces favoritesQuantity={favoritesQuantity} showFavorites={showFavorites} />
       )}

@@ -1,8 +1,4 @@
-import { type MapView } from 'shared/stores/lastMap';
-import { type PlacesDataWithGeo } from 'shared/types';
+import type { ComponentProps } from 'react';
+import type { LoadMap } from 'features/LoadMap';
 
-export interface MainMapProps {
-  placesGeo: PlacesDataWithGeo;
-  /** The default view of Berlin when there is none. */
-  initialView: MapView | null;
-}
+export type MainMapProps = ComponentProps<typeof LoadMap>;

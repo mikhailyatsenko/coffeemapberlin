@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (the kept view of the map)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -21,8 +21,22 @@ Finding 12: after Filters some markers stay under the list or outside the screen
 
 ## Acceptance criteria
 
-- [ ] After Apply, every result is visible and not under the list, Search or the strip, at 390, 768 and 1440
-- [ ] The same after Search settles, and on a direct opening of an address with Filters
-- [ ] Return from a Place keeps the view; the background batch doesn't move the map
-- [ ] The map's code isn't loaded earlier than now
-- [ ] Tests cover when the map fits and when it must not
+- [x] After Apply, every result is visible and not under the list, Search or the strip, at 390, 768 and 1440
+- [x] The same after Search settles, and on a direct opening of an address with Filters
+- [x] Return from a Place keeps the view; the background batch doesn't move the map
+- [x] The map's code isn't loaded earlier than now
+- [x] Tests cover when the map fits and when it must not
+
+## Comments
+
+2026-12-29, implementation:
+
+- The camera is `src/features/LoadMap/model/useMapCamera.ts`. `getMapTarget` of the main page tells it which set is shown and whether to fit it or to return to Berlin; the set the view already holds for is in `shared/stores/lastMap`, so a return from a Place moves nothing.
+- What lies on the map marks itself with `MAP_COVER` (`shared/lib/mapCover`), and its real size is measured at the moment of a fit: the list or the strip, Search, and the note that only Favorites are shown. The row of Collections is not among them: it shows only with all Places, which are never fitted.
+- An address opened with Filters or Search is fitted without a flight. Search and Favorites wait for the second batch, so that the map moves once.
+- "The person moved the map" includes the zoom buttons, a tap on a cluster and "Find my location".
+- The closest zoom of a fit is 15.5. The farthest zoom of the map went from 9 to 8: at 768 the strip of map beside the list is too narrow for all of Berlin otherwise.
+- The phone's keyboard counts as covered, so results stay in sight above it and after it closes.
+- Taking away the last Favorite while only Favorites are shown leads back to all Places, as before. That is another set, so the map moves to it.
+- Checked in the browser on the dev server with the local API at 390 (with reduced motion), 768 and 1440: an address with Filters, Apply, Search and clearing it, nothing found, a single Place, a moved map with a Place and Back, all Places. The coordinates of every result were compared with the uncovered part of the map. In the build the map stays in its own lazy chunk, which the entry doesn't import.
+- Code review: a tall keyboard made the strip pass for something at the top, Back after a failed request opened the map on Berlin, and a tap on a cluster or "Find my location" didn't count as the person's move. All three are fixed; the keyboard, the return after an error and "Find my location" have tests.

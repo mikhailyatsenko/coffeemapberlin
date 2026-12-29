@@ -1,4 +1,5 @@
 import { memo, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { MAP_COVER } from 'shared/lib/mapCover';
 import { useKeyboardInset } from '../lib/useKeyboardInset';
 import cls from './SearchPlaces.module.scss';
 
@@ -29,7 +30,7 @@ const SearchPlacesComponent = ({ query, onQueryChange, resultsCount, addon }: Se
   };
 
   return (
-    <div className={cls.searchPlaces} role="search">
+    <div className={cls.searchPlaces} role="search" {...MAP_COVER}>
       <div className={cls.field}>
         <svg className={cls.searchIcon} viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />

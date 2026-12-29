@@ -1,0 +1,14 @@
+import { type MapView } from 'shared/stores/lastMap';
+
+export const DEFAULT_VIEW: MapView = { latitude: 52.5182315090094, longitude: 13.397000808436752, zoom: 12 };
+
+/** Far enough for the Places on both edges of Berlin to fit beside the list on a tablet. */
+export const MIN_ZOOM = 8;
+
+/** A single Place or a tight group is shown with the streets around it. */
+export const MAX_FIT_ZOOM = 15.5;
+
+export const FIT_DURATION_MS = 1000;
+
+/** Around the fitted Places, for their markers; on the right for the names beside them too. */
+export const FIT_MARGIN = { top: 32, bottom: 32, left: 32, right: 72 };

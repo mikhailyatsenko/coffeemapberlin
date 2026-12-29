@@ -18,3 +18,5 @@ Status: needs-triage
 **Update (collections ticket 14):** `NeighborhoodPage.test.tsx` and `DetailedPlace.test.tsx` repeat from `CollectionPage.test.tsx` the answer of the `collections` query, and each has a small component that shows the router's location.
 
 **Update (map-and-list ticket 03):** `MainPage.return.test.tsx` repeats from `MainPage.test.tsx` the Place fixture and the component that shows the router's location.
+
+**Update (map-and-list ticket 04):** `MainPage.fit.test.tsx` repeats the Place fixture and the answers of the `places` and `filteredPlaces` queries once more.

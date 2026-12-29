@@ -15,6 +15,7 @@ import { useAllPlaces } from '../api/useAllPlaces';
 import { useFilteredPlaces } from '../api/useFilteredPlaces';
 import { ErrorLoadingPlaces } from '../components/ErrorLoadingPlaces';
 import { PopularRow } from '../components/PopularRow';
+import { getMapTarget } from '../lib/getMapTarget';
 import { useKeptMapView } from '../model/useKeptMapView';
 import { useMapAddress } from '../model/useMapAddress';
 import { useShownPlaces } from '../model/useShownPlaces';
@@ -32,7 +33,6 @@ export const MainPage = () => {
   });
 
   const addressPath = getMapPath(addressFilters);
-  const keptMapView = useKeptMapView(addressPath);
 
   const { filters } = filtered;
   const result = filtered.shown?.result;
@@ -41,9 +41,16 @@ export const MainPage = () => {
   const isFilterResult = hasActiveFilters && Array.isArray(result);
 
   const error = allPlaces.error ?? filtered.error;
+  const keptMapView = useKeptMapView({ path: addressPath, placesKey, isMapClosed: Boolean(error) });
 
   // Before every Place has loaded, "nothing found" and the number of found ones may still be wrong
   const isResultKnown = result === 'all' ? allPlaces.isComplete : result !== undefined;
+  const mapTarget = getMapTarget({
+    placesKey,
+    isTyping: searchQuery.trim() !== addressFilters.searchQuery.trim(),
+    // Favorites are chosen from all Places, whatever the Filters.
+    isComplete: showFavorites ? allPlaces.isComplete : isResultKnown,
+  });
   const showEmptyResults = isFilterResult && result?.length === 0;
   const showEmptySearchResults = !showEmptyResults && isResultKnown && places.length > 0 && shownPlaces.length === 0;
 
@@ -93,7 +100,7 @@ export const MainPage = () => {
         {/* Also without Places: the list has to know that another set was shown in between. */}
         <PlacesList places={listedPlaces} placesKey={placesKey} />
         <Suspense fallback={null}>
-          <MainMapLazy placesGeo={placesGeo} initialView={keptMapView} />
+          <MainMapLazy placesGeo={placesGeo} initialView={keptMapView} {...mapTarget} />
         </Suspense>
       </main>
       {/* The space is kept even while the row is hidden or loads, so that the button never moves. */}

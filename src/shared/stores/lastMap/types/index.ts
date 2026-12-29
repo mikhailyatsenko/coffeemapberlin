@@ -10,4 +10,8 @@ export interface LastMapState {
   path: string;
   /** The map's last view there; `null` until the map has moved. */
   view: MapView | null;
+  /** The last set of Places shown there. */
+  placesKey: string | null;
+  /** The set the map's view holds for, fitted or chosen by the person; `null` until then. Only another one moves it. */
+  settledKey: string | null;
 }
