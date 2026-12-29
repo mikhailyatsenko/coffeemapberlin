@@ -12,10 +12,18 @@ import { getCollectionPath, getPlacePath } from '../../src/shared/lib/paths/inde
 /** A source gave no full answer, which says nothing about the Places or the Articles. */
 class SourceError extends Error {}
 
-const answerOf = async <Data>(source: 'The API' | 'Strapi', request: Promise<Data>) => {
+const MAX_TRIES = 3;
+
+/** Asks again when there is no full answer: a single request that hangs says nothing about the source. */
+const answerOf = async <Data>(
+  source: 'The API' | 'Strapi',
+  ask: () => Promise<Data>,
+  triesLeft = MAX_TRIES,
+): Promise<Data> => {
   try {
-    return await request;
+    return await ask();
   } catch (error) {
+    if (triesLeft > 1) return await answerOf(source, ask, triesLeft - 1);
     const reason = error instanceof Error ? error.message : String(error);
     throw new SourceError(
       `${source} can't be reached or answered with an error, so the check wasn't finished: ${reason}`,
@@ -56,7 +64,7 @@ type CollectionToCheck = ReturnType<typeof getCollectionsToCheck>[number];
 
 /** What is wrong with a Place that isn't in the Collection's list, where the API keeps only open Places. */
 const findProblem = async (placeId: string) => {
-  const place = await answerOf('The API', fetchPlace(placeId, UNHURRIED_TIME_LIMIT_MS));
+  const place = await answerOf('The API', async () => await fetchPlace(placeId, UNHURRIED_TIME_LIMIT_MS));
   if (!place) return 'missing';
   return getClosedMark(place.businessStatus)?.toLowerCase() ?? 'not in this Collection';
 };
@@ -65,7 +73,10 @@ const checkCollection = async (
   { ortsteil, theme, isPublished, namedPlaces, articles }: CollectionToCheck,
   knownArticles: ReadonlySet<string>,
 ) => {
-  const collection = await answerOf('The API', fetchCollection({ ortsteil, theme }, UNHURRIED_TIME_LIMIT_MS));
+  const collection = await answerOf(
+    'The API',
+    async () => await fetchCollection({ ortsteil, theme }, UNHURRIED_TIME_LIMIT_MS),
+  );
   const listed = new Set(collection.places.map(({ id }) => id));
 
   const findings: Finding[] = [];
@@ -89,7 +100,7 @@ const checkCollection = async (
 
 const checkCollections = async (collections: CollectionToCheck[]) => {
   const namesArticles = collections.some(({ articles }) => articles.length > 0);
-  const knownArticles = new Set(namesArticles ? await answerOf('Strapi', fetchArticleSlugs()) : []);
+  const knownArticles = new Set(namesArticles ? await answerOf('Strapi', fetchArticleSlugs) : []);
 
   const sections: Array<Awaited<ReturnType<typeof checkCollection>>> = [];
   // One at a time, to go easy on the API.

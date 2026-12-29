@@ -177,6 +177,23 @@ describe('no full answer', () => {
     });
   });
 
+  it('is asked for again, so a passing failure changes nothing', async () => {
+    Object.assign(COLLECTION_INTROS, { 'mitte/work': [{ placeId: 'p1', name: 'One' }] });
+    fetchMock.mockImplementationOnce(unreachable).mockImplementationOnce(failure);
+
+    const { text, exitCode } = await reportOnIntros();
+
+    expect(text).toMatch(/\n\nNo problems\.$/);
+    expect(exitCode).toBe(0);
+  });
+
+  it('is given up after three tries', async () => {
+    failOn((url) => url !== STRAPI, unreachable);
+
+    expect((await reportOnIntros()).exitCode).toBe(2);
+    expect(fetchMock.mock.calls.filter(([url]) => url !== STRAPI)).toHaveLength(3);
+  });
+
   it('is not a missing Place when only the question about that Place fails', async () => {
     failOn((_url, body) => body.includes('placeId'), failure);
 
