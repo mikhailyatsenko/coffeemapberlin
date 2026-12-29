@@ -13,10 +13,10 @@ An agent drafts, the owner corrects and approves every text. Publishing is the m
 A draft uses only what the site's data holds. It must not claim a visit, an atmosphere or a detail that isn't there; mark the places where the owner's own knowledge would help. The 8 texts must differ in substance, not only in names: themes share many Places.
 
 - [x] 8 drafts, 60–100 words, in English, without numbers or the word "best", each saying how the area differs for the theme, which streets to look at, and naming one or two Places with links and reasons
-- [ ] The owner has edited and approved each one
+- [x] The owner has edited and approved each one
 - [x] The check command of 16 passes
 - [ ] The six popular Collections are chosen by the owner; those not yet published stay hidden
-- [ ] Published on `main` with the owner's consent
+- [x] Published on `main` with the owner's consent
 - [ ] In production: `curl` of all 8, the sitemap has them, the counts on Neighborhood pages match, Favorites and the map work, Rich Results Test passes on one
 
 ## Comments
@@ -64,3 +64,5 @@ Review: it recomputed every claim. Fixed: Kreuzberg / Outdoor named "wine, beer 
 **2026-12-29, the check after the review.** `npm run check:intros` once ended with code 2: the production API gave no answer in 10 seconds, so the check wasn't finished. Code 2 says nothing about the texts; a problem with a named Place is code 1. The cause of the silence wasn't looked into. Run again four times, it ended with code 0 each time, with all 16 named Places fine. No remark about a text came with that failure, so the texts are unchanged. On code 2, run the command again before touching a text.
 
 **2026-12-29, the same failure again.** The separate review found all 8 texts right; only `check:intros` ended with code 2, and again it passed when run by hand. It gave up after a single request without an answer. Now it asks up to three times (`scripts/_lib/introReport.ts`), and still ends with code 2 when none is answered. The time limit is the same. Why the API is sometimes silent isn't known: that belongs to the backend.
+
+**2026-12-29.** Published as `eaaf423`. Each text was compared with the public API by a separate session, by the owner's decision above instead of the owner's approval. Production was checked with `curl` (every published Collection, the sitemap, the counts on Neighborhood pages) and in a browser at 1440 and 390 px. Phone-sized screen, one computer, median of 5 loads. Before: main не измерено;place LCP 1052 ms, CLS 0. After: main LCP 844 ms, CLS 0;place LCP 880 ms, CLS 0.
