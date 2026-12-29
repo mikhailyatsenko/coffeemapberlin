@@ -56,9 +56,9 @@ const isMissingPlace = (error: unknown) =>
   error instanceof GraphqlError && error.codes.some((code) => MISSING_PLACE_CODES.includes(code));
 
 /** The Place, or null when the API says there is none. Throws when the API gives no answer to that. */
-export const fetchPlace = async (placeId: string): Promise<Place | null> => {
+export const fetchPlace = async (placeId: string, timeLimit?: number): Promise<Place | null> => {
   try {
-    const { place } = await askApi<PlaceAnswer>(PLACE_QUERY, { placeId });
+    const { place } = await askApi<PlaceAnswer>(PLACE_QUERY, { placeId }, timeLimit);
     if (!place?.properties) throw new Error('The API answered without a Place');
     return { ...place.properties, id: place.id, coordinates: place.geometry.coordinates };
   } catch (error) {

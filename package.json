@@ -12,6 +12,7 @@
     "lint:css:fix": "stylelint \"**/*.{scss, css}\" --fix",
     "preview": "vite preview",
     "preview:functions": "node scripts/preview-with-functions.js",
+    "check:intros": "node scripts/check-intros.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "predeploy": "VITE_ENV=production npm run build",

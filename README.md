@@ -58,6 +58,14 @@ Files in `api/` and what they import from `src/` are built without Vite: use rel
 
 The function also puts the Collection's Places into the page as JSON (`<script id="collection-data">`), and React starts from them, then refreshes them from the API. They know nothing of the visitor, so Favorites come only from the refresh. `GET_COLLECTION` and the query in `api/_lib/collectionApi.ts` ask for the same fields, except `isFavorite`; a test compares the two.
 
+The intros name Places, and Places close. Run this before publishing a batch of Collections and after a places import:
+
+```bash
+npm run check:intros
+```
+
+It compares every intro in the working copy, published or not, with the production API, and says of each named Place whether it is fine, closed, missing or not in this Collection. It also reports a published Collection with fewer than 8 Places and named Articles that no longer exist. It only reads. The exit code is 0 when all is well, 1 when something is wrong, and 2 when the API or Strapi gave no full answer: then nothing is known, so run it again. `HTML_API_URL=http://localhost:3000/coffee npm run check:intros` asks the local API instead.
+
 ### Backend:
 [![berlin-coffee-backend](https://github-readme-stats.vercel.app/api/pin/?username=mikhailyatsenko&repo=berlin-coffee-backend&theme=transparent&show_icons=true)](https://github.com/mikhailyatsenko/berlin-coffee-backend)
 

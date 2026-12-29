@@ -30,6 +30,7 @@
   "include": [
     "src",
     "api",
+    "scripts",
     "lint-tests",
     "./.eslintrc.cjs",
     "./codegen.ts"

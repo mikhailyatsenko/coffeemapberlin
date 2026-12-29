@@ -60,7 +60,7 @@ const askForArticles = async <Item>(query: string, variables?: Variables, timeLi
 /** The Articles the Journal page shows. Throws when Strapi doesn't answer. */
 export const fetchArticles = async () => await askForArticles<ArticleSummary>(ARTICLES_QUERY);
 
-/** The slugs of all published Articles, for the sitemap. Throws when Strapi doesn't answer. */
+/** The slugs of all published Articles, for the sitemap and the check of the intros. Throws when Strapi doesn't answer. */
 export const fetchArticleSlugs = async () => {
   const slugs: string[] = [];
   let page: Array<Pick<StrapiArticle, 'slug'>>;

@@ -54,11 +54,15 @@ interface CollectionAnswer {
 }
 
 /** Throws when the API doesn't answer. An error is never "no such page": the caller knows that the Collection exists. */
-export const fetchCollection = async ({ ortsteil, theme }: Collection): Promise<CollectionData> => {
-  const { collection, collections } = await askApi<CollectionAnswer>(COLLECTION_QUERY, {
-    ortsteil: ortsteil.slug,
-    theme: theme.id,
-  });
+export const fetchCollection = async (
+  { ortsteil, theme }: Pick<Collection, 'ortsteil' | 'theme'>,
+  timeLimit?: number,
+): Promise<CollectionData> => {
+  const { collection, collections } = await askApi<CollectionAnswer>(
+    COLLECTION_QUERY,
+    { ortsteil: ortsteil.slug, theme: theme.id },
+    timeLimit,
+  );
   if (!collection || !collections) throw new Error('The API answered without the Collection');
   return { places: collection.places, totals: collections };
 };

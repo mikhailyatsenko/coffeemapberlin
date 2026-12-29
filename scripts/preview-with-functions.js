@@ -3,7 +3,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import dotenv from 'dotenv';
-import { createServer, preview } from 'vite';
+import { preview } from 'vite';
+import { createModuleLoader } from './_lib/moduleLoader.js';
 
 dotenv.config();
 
@@ -14,13 +15,7 @@ if (!existsSync('dist/index.html')) {
 
 process.env.HTML_API_URL ??= process.env.VITE_API_URL;
 
-// Compiles the functions on the fly. Without vite.config.ts there are no path aliases, as on Vercel.
-const functions = await createServer({
-  configFile: false,
-  appType: 'custom',
-  server: { middlewareMode: true, hmr: false, ws: false },
-  optimizeDeps: { noDiscovery: true },
-});
+const functions = await createModuleLoader();
 
 /** The app pages, which vercel.json sends to the static index.html. */
 const appPages = JSON.parse(readFileSync('vercel.json', 'utf8'))
