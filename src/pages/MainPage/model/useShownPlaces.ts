@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { filterPlacesByName } from 'features/SearchPlaces';
 import { getMapPath } from 'shared/lib/mapAddress';
 import { useAuthStore } from 'shared/stores/auth';
 import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
 import { setShowFavorites, usePlacesStore } from 'shared/stores/places';
+import { searchPlaces } from '../lib/searchPlaces';
 import { type ShownFilterResult } from '../types';
 
 interface ShownPlacesOptions {
@@ -37,7 +37,7 @@ export const useShownPlaces = ({ filterResult, searchQuery }: ShownPlacesOptions
     return result === 'all' ? places : result ?? [];
   }, [showFavorites, result, places, user, favoritePlaces, guestFavIds]);
 
-  const shownPlaces = useMemo(() => filterPlacesByName(placesToDisplay, searchQuery), [placesToDisplay, searchQuery]);
+  const shownPlaces = useMemo(() => searchPlaces(placesToDisplay, searchQuery), [placesToDisplay, searchQuery]);
 
   /** Whether the only Place of an address is shown, also while Filters that end this view load. */
   const isOnePlace = !showFavorites && Boolean(filterResult?.placeId);

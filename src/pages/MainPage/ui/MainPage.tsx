@@ -1,11 +1,11 @@
-import { Suspense, useRef } from 'react';
+import { Suspense } from 'react';
 import { FloatingButtons } from 'widgets/FloatingButtons';
 import { MainMapLazy } from 'widgets/Map';
 import { PlacesList } from 'widgets/PlacesList';
 import { EmptyFilterResults, FilterPanel } from 'features/FilterPanel';
 import { FloatingFilterButton } from 'features/FloatingFilterButton';
 import { EmptySearchResults, SearchPlaces } from 'features/SearchPlaces';
-import { type Filters, getMapPath, NO_FILTERS } from 'shared/lib/mapAddress';
+import { getMapPath } from 'shared/lib/mapAddress';
 import { buildMainTags } from 'shared/lib/pageTags';
 import { Loader } from 'shared/ui/Loader';
 import { PageHead } from 'shared/ui/PageHead';
@@ -15,17 +15,24 @@ import { AppliedFilters } from '../components/AppliedFilters';
 import { ErrorLoadingPlaces } from '../components/ErrorLoadingPlaces';
 import { OnePlace } from '../components/OnePlace';
 import { PopularRow } from '../components/PopularRow';
+import { SearchSuggestions } from '../components/SearchSuggestions';
 import { getMapTarget } from '../lib/getMapTarget';
 import { getResultsView } from '../lib/getResultsView';
+import { useActiveSearch } from '../model/useActiveSearch';
 import { useAddressPlace } from '../model/useAddressPlace';
+import { useFilterActions } from '../model/useFilterActions';
 import { useKeptMapView } from '../model/useKeptMapView';
 import { useMapAddress } from '../model/useMapAddress';
 import { usePlaceToShow } from '../model/usePlaceToShow';
 import { useShownPlaces } from '../model/useShownPlaces';
+import { useSuggestions } from '../model/useSuggestions';
 import cls from './MainPage.module.scss';
 
+const NONE: string[] = [];
+
 export const MainPage = () => {
-  const { addressFilters, searchQuery, changeSearch, applyFilters, resetFilters } = useMapAddress();
+  const { addressFilters, searchQuery, changeSearch, applyFilters, applyInsteadOfSearch, resetFilters } =
+    useMapAddress();
   const allPlaces = useAllPlaces();
   const addressPlace = useAddressPlace({
     placeId: addressFilters.placeId,
@@ -40,6 +47,15 @@ export const MainPage = () => {
 
   const { filters, appliedValues } = filtered;
   const result = filtered.shown?.result;
+
+  const { isActive: isSearchActive, endSearch, areaProps } = useActiveSearch();
+  const suggestions = useSuggestions({
+    isSearchActive,
+    searchQuery,
+    places,
+    appliedNeighborhoods: showFavorites ? NONE : filters.neighborhood,
+  });
+  const hasSuggestions = suggestions.length > 0;
 
   const error = allPlaces.error ?? filtered.error;
   // Neither the view of the map nor the position in the list is kept then.
@@ -69,21 +85,18 @@ export const MainPage = () => {
     showFavorites,
     isLoading: filtered.isLoading,
     shownCount: isResultKnown ? shownPlaces.length : undefined,
+    suggestionsCount: suggestions.length,
   });
   // Whatever Search and Favorites show meanwhile, so that the counts of the message are asked for once.
   const isFilterResultEmpty = !filtered.isLoading && Array.isArray(result) && result.length === 0;
 
   const placesGeo = { type: 'FeatureCollection' as const, features: shownPlaces };
 
-  const filterButtonRef = useRef<HTMLButtonElement>(null);
-  /** For the buttons that go away with the Filters they change: the focus would be lost with them. */
-  const applyAndLeave = (next: Filters) => {
-    applyFilters(next);
-    filterButtonRef.current?.focus();
-  };
-  const clearFilters = () => {
-    applyAndLeave(NO_FILTERS);
-  };
+  const { filterButtonRef, applyAndLeave, clearFilters, showNeighborhood } = useFilterActions({
+    filters,
+    applyFilters,
+    applyInsteadOfSearch,
+  });
 
   const filterButton = !showFavorites && (
     <FloatingFilterButton activeFilterCount={appliedValues.length} buttonRef={filterButtonRef} inline />
@@ -106,15 +119,26 @@ export const MainPage = () => {
       {pageHead}
       <main>
         {(allPlaces.isLoading || filtered.isLoading) && <Loader />}
-        <SearchPlaces
-          query={searchQuery}
-          onQueryChange={changeSearch}
-          resultsCount={isResultKnown ? shownPlaces.length : undefined}
-          addon={filterButton}
-        />
+        <div {...areaProps}>
+          <SearchPlaces
+            query={searchQuery}
+            onQueryChange={changeSearch}
+            resultsCount={isResultKnown ? shownPlaces.length : undefined}
+            addon={filterButton}
+          />
+          {hasSuggestions && (
+            <SearchSuggestions
+              suggestions={suggestions}
+              onNeighborhood={(name) => {
+                endSearch();
+                showNeighborhood(name);
+              }}
+            />
+          )}
+        </div>
         {view.hasPopularRow && <PopularRow />}
         {view.onePlaceName !== undefined && <OnePlace name={view.onePlaceName} onClose={clearFilters} />}
-        {view.hasAppliedRow && (
+        {view.hasAppliedRow && !hasSuggestions && (
           <AppliedFilters
             appliedValues={appliedValues}
             placesCount={view.placesCount}

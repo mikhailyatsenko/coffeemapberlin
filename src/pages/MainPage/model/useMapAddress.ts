@@ -36,6 +36,8 @@ export const useMapAddress = () => {
   const [searchQuery, setSearchQuery] = useState(applied.searchQuery);
   const pendingRef = useRef<PendingWrite | null>(null);
   const isArrivalRef = useRef(true);
+  /** What the address holds, a write that the page hasn't rendered yet included. */
+  const writtenRef = useRef(applied);
 
   const cancelPending = useCallback(() => {
     clearTimeout(pendingRef.current?.timeout);
@@ -64,6 +66,10 @@ export const useMapAddress = () => {
     if (!isReturn || applied.placeId) setShowFavorites(false);
   }, [key, isOwnEntry, isPop, isReturnLink, applied.searchQuery, applied.placeId, cancelPending]);
 
+  useLayoutEffect(() => {
+    writtenRef.current = applied;
+  }, [applied]);
+
   useLayoutEffect(() => cancelPending, [cancelPending]);
 
   useEffect(() => {
@@ -76,7 +82,8 @@ export const useMapAddress = () => {
 
   const write = (selection: MapSelection, { replace }: { replace: boolean }) => {
     // The address may hold the same selection in another order.
-    if (getMapPath(selection) === getMapPath(applied)) return;
+    if (getMapPath(selection) === getMapPath(writtenRef.current)) return;
+    writtenRef.current = selection;
     // Not only once the page renders at the new address: the click that wrote Search may lead away before that.
     if (!applied.placeId) setMapPath(getMapPath(selection));
     // The view of one Place has left the last map as it was, so Search starts a new one; so does the page as it renders.
@@ -100,9 +107,14 @@ export const useMapAddress = () => {
     pendingRef.current = { timeout: setTimeout(flushPending, SEARCH_DEBOUNCE_MS), write: writeSearch };
   };
 
-  const applyFilters = (filters: Filters) => {
+  const apply = (filters: Filters, query: string) => {
     flushPending();
-    write({ ...filters, searchQuery, placeId: null }, { replace: false });
+    setSearchQuery(query);
+    write({ ...filters, searchQuery: query, placeId: null }, { replace: false });
+  };
+
+  const applyFilters = (filters: Filters) => {
+    apply(filters, searchQuery);
   };
 
   return {
@@ -111,6 +123,10 @@ export const useMapAddress = () => {
     searchQuery,
     changeSearch,
     applyFilters,
+    /** Filters instead of what is typed, which stays in the entry before. */
+    applyInsteadOfSearch: (filters: Filters) => {
+      apply(filters, '');
+    },
     resetFilters: () => {
       applyFilters(NO_FILTERS);
     },

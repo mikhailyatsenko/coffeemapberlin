@@ -14,8 +14,8 @@ interface EmptySearchResultsProps {
 const EmptySearchResultsComponent = ({ query, onClear, onSearchAll }: EmptySearchResultsProps) => (
   <MapNote>
     <p className={cls.emptyText}>
-      No coffee shops found for <b>“{query.trim()}”</b>
-      {onSearchAll && ' with your filters on'}
+      No coffee shops found for <b>“{query.trim()}”</b> by name, address or neighborhood
+      {onSearchAll && ', with your filters on'}
     </p>
     <div className={cls.emptyActions}>
       {onSearchAll && (

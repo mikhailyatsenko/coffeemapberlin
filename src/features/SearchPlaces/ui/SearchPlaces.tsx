@@ -48,8 +48,8 @@ const SearchPlacesComponent = ({ query, onQueryChange, resultsCount, addon }: Se
           onBlur={() => {
             setIsFocused(false);
           }}
-          placeholder="Search coffee shops by name"
-          aria-label="Search coffee shops by name"
+          placeholder="Name, address, neighborhood"
+          aria-label="Search coffee shops by name, address or neighborhood"
           autoComplete="off"
           enterKeyHint="search"
         />

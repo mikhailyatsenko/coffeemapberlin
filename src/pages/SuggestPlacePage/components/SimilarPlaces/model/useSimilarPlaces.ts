@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { filterPlacesByName } from 'features/SearchPlaces';
 import { usePlaceNamesQuery } from 'shared/generated/graphql';
 import { MAX_SIMILAR_PLACES, MIN_NAME_LENGTH } from '../constants';
+import { filterPlacesByName } from '../lib/filterPlacesByName';
 
-/** Existing Places whose name matches `name` the way Search matches it. */
+/** Existing Places whose name has `name` in it, whatever the case and diacritics. */
 export const useSimilarPlaces = (name: string) => {
   const { data } = usePlaceNamesQuery();
 

@@ -99,8 +99,8 @@ Narrowing the Places shown by Neighborhood, minimum Average rating and Features.
 _Avoid_: Tags filter, facets
 
 **Search**:
-Narrowing the Places shown by matching their name. Separate from Filters and applied on top of them.
-_Avoid_: Filter (for name matching), lookup
+Narrowing the Places shown by matching the words of a text with their name, address and Neighborhood. Separate from Filters and applied on top of them.
+_Avoid_: Filter (for matching a text), lookup
 
 **Quiz**:
 A few questions about what a person is looking for, answered with a handful of Places matching their Neighborhood and Amenities.

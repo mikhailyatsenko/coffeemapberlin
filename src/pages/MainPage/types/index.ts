@@ -11,3 +11,8 @@ export interface ShownFilterResult {
   /** The Place, when the address asks for one. */
   placeId: string | null;
 }
+
+/** What is offered for the text in Search besides the Places. */
+export type Suggestion =
+  | { kind: 'neighborhood'; label: string; name: string }
+  | { kind: 'collection'; label: string; path: string };

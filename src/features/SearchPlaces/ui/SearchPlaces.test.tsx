@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmptySearchResults } from './EmptySearchResults';
 import { SearchPlaces } from './SearchPlaces';
 
-const getInput = () => screen.getByRole('searchbox', { name: /search coffee shops by name/i });
+const getInput = () => screen.getByRole('searchbox', { name: /search coffee shops by name, address or neighborhood/i });
 
 /** Holds the text as the main page does. */
 const Search = ({ initialQuery = '', resultsCount = 0 }: { initialQuery?: string; resultsCount?: number }) => {
@@ -72,7 +72,9 @@ describe('EmptySearchResults', () => {
     const onClear = vi.fn();
     renderEmpty('  zzz  ', onClear);
 
-    expect(screen.getByText('“zzz”')).toBeInTheDocument();
+    expect(screen.getByText('“zzz”').parentElement).toHaveTextContent(
+      'No coffee shops found for “zzz” by name, address or neighborhood',
+    );
 
     await userEvent.click(screen.getByRole('button', { name: /clear search/i }));
 

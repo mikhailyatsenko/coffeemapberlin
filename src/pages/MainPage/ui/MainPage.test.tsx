@@ -541,6 +541,137 @@ describe('MainPage', () => {
     });
   });
 
+  describe('suggestions while typing', () => {
+    const suggestions = () => screen.queryByRole('region', { name: 'Search suggestions' });
+    const suggested = () => {
+      const row = suggestions();
+      return row
+        ? within(row)
+            .getAllByRole('listitem')
+            .map((item) => item.textContent)
+        : [];
+    };
+
+    it('offer the Neighborhood and Collections, and are announced', async () => {
+      renderMap();
+      await expectPlaces(EVERY_PLACE);
+
+      await userEvent.type(searchInput(), 'm');
+      expect(suggestions()).toBeNull();
+      await userEvent.type(searchInput(), 'itte');
+
+      expect(suggested()).toEqual(['Neighborhood: Mitte', 'Dog-friendly cafes in Mitte']);
+      expect(screen.getByText('2 suggestions')).toHaveAttribute('role', 'status');
+      await expectPlaces(EVERY_PLACE);
+    });
+
+    it('apply the Neighborhood by keyboard, keep the other Filters and clear Search; Back undoes it', async () => {
+      const user = userEvent.setup();
+      renderMap('/?neighborhood=Pankow&rating=4');
+      await filterButton(2);
+
+      await user.type(searchInput(), 'mitte');
+      expect(suggested()[0]).toBe('Neighborhood: Mitte');
+      expect(screen.queryByRole('region', { name: 'Applied filters' })).toBeNull();
+      // Past "Clear search" and the Filters button.
+      await user.tab();
+      await user.tab();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Neighborhood: Mitte' })).toHaveFocus();
+      await user.keyboard('{Enter}');
+
+      expect(address()).toBe('/?neighborhood=Mitte&rating=4');
+      expect(searchInput()).toHaveValue('');
+      expect(suggestions()).toBeNull();
+      expect(await filterButton(2)).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Remove filter: Mitte' })).toBeInTheDocument();
+
+      goTo(-1);
+      expect(address()).toBe('/?q=mitte&neighborhood=Pankow&rating=4');
+      expect(searchInput()).toHaveValue('mitte');
+      expect(suggestions()).toBeNull();
+      expect(screen.getByRole('region', { name: 'Applied filters' })).toBeInTheDocument();
+    });
+
+    it('lead to the page of a Collection', async () => {
+      const user = userEvent.setup();
+      renderMap();
+
+      await user.type(searchInput(), 'dog mitte');
+      await user.click(await screen.findByRole('link', { name: 'Dog-friendly cafes in Mitte' }));
+
+      expect(screen.getByText('/cafes/mitte/dog-friendly from main')).toBeInTheDocument();
+    });
+
+    it('offer no Collection when the counts fail', async () => {
+      renderMap('/', { totals: { request: { query: CollectionTotalsDocument }, error: new Error('down') } });
+      await expectPlaces(EVERY_PLACE);
+
+      await userEvent.type(searchInput(), 'mitte');
+      await settle();
+
+      expect(suggested()).toEqual(['Neighborhood: Mitte']);
+    });
+
+    it('give the row back to the applied Filters once the person turns to something else', async () => {
+      const user = userEvent.setup();
+      renderMap('/?rating=4');
+      await filterButton(1);
+      await user.type(searchInput(), 'mitte');
+      expect(suggestions()).toBeInTheDocument();
+
+      // As a phone does when its keyboard is closed.
+      act(() => {
+        searchInput().blur();
+      });
+      expect(suggestions()).toBeInTheDocument();
+
+      await user.click(screen.getByRole('list', { name: 'Map' }));
+      expect(suggestions()).toBeNull();
+      expect(screen.getByRole('region', { name: 'Applied filters' })).toBeInTheDocument();
+
+      await user.click(searchInput());
+      expect(suggestions()).toBeInTheDocument();
+    });
+
+    it('don’t show, nor ask for anything, for an address that is only opened', async () => {
+      const totalsRequest = vi.fn();
+      const { result, ...mock } = totalsMock();
+      renderMap('/?q=mitte', {
+        totals: {
+          ...mock,
+          result: () => {
+            totalsRequest();
+            return result as object;
+          },
+        },
+      });
+      await expectPlaces(EVERY_PLACE);
+      await settle();
+
+      expect(suggestions()).toBeNull();
+      expect(totalsRequest).not.toHaveBeenCalled();
+    });
+
+    it.each(['/', '/?neighborhood=Mitte'])('leave Favorites for the Neighborhood at %s', async (path) => {
+      const user = userEvent.setup();
+      renderMap(path);
+      await expectPlaces(path === '/' ? EVERY_PLACE : ['Place dog', 'Place mitte']);
+      await waitFor(() => {
+        expect(usePlacesStore.getState().places).toHaveLength(3);
+      });
+      everyPlaceIsFavorite();
+
+      await user.type(searchInput(), 'mitte');
+      await user.click(screen.getByRole('button', { name: 'Neighborhood: Mitte' }));
+
+      expect(usePlacesStore.getState().showFavorites).toBe(false);
+      expect(address()).toBe('/?neighborhood=Mitte');
+      await expectPlaces(['Place dog', 'Place mitte']);
+      expect(await filterButton(1)).toHaveFocus();
+    });
+  });
+
   describe('a link to the map', () => {
     it('without parameters resets Filters, Search and Favorites', async () => {
       renderMap('/?rating=4&q=dog');
