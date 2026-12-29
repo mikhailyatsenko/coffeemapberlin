@@ -8,7 +8,7 @@
 
 **Spec:** [Collections](../spec-2-collections.md), Measuring
 
-Last batch published on: _fill in from 18_.
+Last batch published on: 2026-12-29.
 
 The owner exports from Search Console, an agent can do the comparison. Raw exports stay out of this public repo.
 

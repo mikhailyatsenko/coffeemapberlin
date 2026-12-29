@@ -10,11 +10,11 @@
 
 Mitte, Charlottenburg, Friedrichshain, Neukölln and Schöneberg, four themes each. The same rules as in 17; take in what the owner changed there. They can go out in smaller parts, by Ortsteil. The eight weeks of ticket 19 count from the last one.
 
-- [ ] 20 drafts by the rules of 17, each edited and approved by the owner
+- [x] 20 drafts by the rules of 17, each edited and approved by the owner
 - [x] The check command of 16 passes
-- [ ] Published on `main` with the owner's consent; checked in production as in 17
+- [x] Published on `main` with the owner's consent; checked in production as in 17
 - [x] The six popular Collections are reviewed now that all are available
-- [ ] The date of the last publication is written in ticket 19
+- [x] The date of the last publication is written in ticket 19
 
 ## Comments
 
@@ -70,3 +70,5 @@ Checked: the full test suite, types, lint, `npm run check:intros` against produc
 Review: it recomputed every claim. Fixed: Friedrichshain / Outdoor blamed early closing for a difference that comes from days off; Neukölln / Work hinted at early closing on Friedelstr. where the catch is a late opening; "several" stood for two Places on Libauer Str.; "more than half" was a number in words; a few clumsy sentences. The thinnest text is Mitte / Breakfast: it rests on addresses and descriptions, not on a comparison of shares.
 
 **2026-12-29, after the separate check.** One text was corrected: Schöneberg / Dogs said that fewer cafes elsewhere take reservations. The data only holds marks: 13 of 28 are marked here (46%), 10 of 27 in Friedrichshain (37%), where nothing is known about 13. Among the Places with a known answer Friedrichshain is ahead, 10 of 14 against 13 of 19. The text now compares the marks and says to ask where one is missing.
+
+**2026-12-29.** Published as `bb629eb`, checked in the same way as batch 1. Phone-sized screen, one computer, median of 5 loads. Before: main LCP 832 ms, CLS 0;place LCP 884 ms, CLS 0. After: main LCP 568 ms, CLS 0;place LCP 684 ms, CLS 0.
