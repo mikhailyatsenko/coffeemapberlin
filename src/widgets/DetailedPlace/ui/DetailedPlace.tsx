@@ -221,6 +221,7 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
         })}
       />
       <Header
+        placeId={placeId}
         name={name}
         businessStatus={businessStatus}
         description={description}

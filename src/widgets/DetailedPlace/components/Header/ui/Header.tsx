@@ -8,9 +8,10 @@ import { BadgePill } from 'shared/ui/BadgePill';
 import { CharacteristicCountsIcon } from 'shared/ui/CharacteristicCountsIcon';
 import cls from '../../../ui/DetailedPlace.module.scss';
 import { AverageRating } from '../../AverageRating';
-import { ImageSlider } from '../../ImageSlider/ui';
+import { ImageSlider } from '../../ImageSlider';
 
 interface HeaderProps {
+  placeId: string;
   name: string;
   businessStatus?: BusinessStatusValue | null;
   description?: string | null;
@@ -24,6 +25,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  placeId,
   name,
   businessStatus,
   description,
@@ -74,7 +76,7 @@ export const Header: React.FC<HeaderProps> = ({
           <BadgePill text={neighborhood} color="green" size="small" className={cls.neighborhood} />
         ) : null}
 
-        <ImageSlider images={images || []} placeName={name} className={cls.mainImg} />
+        <ImageSlider key={placeId} placeId={placeId} images={images || []} placeName={name} />
       </div>
     </header>
   );

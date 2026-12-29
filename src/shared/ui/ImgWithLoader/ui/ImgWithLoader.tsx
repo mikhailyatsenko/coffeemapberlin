@@ -10,6 +10,7 @@ interface ImgWithLoaderProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, '
   className?: string;
   loading?: 'lazy' | 'eager';
   onLoad?: () => void;
+  /** Called when `src` fails to load, also when `errorFallbackUrl` takes its place. */
   onError?: () => void;
   errorFallbackUrl?: string;
 }
@@ -34,13 +35,13 @@ export const ImgWithLoader = ({
   const handleImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
     setImageLoaded(true); // Hide loader even on error
 
+    const target = e.currentTarget;
     if (errorFallbackUrl) {
-      const target = e.currentTarget;
-      target.onerror = null;
+      // The fallback itself failed: setting it again would request it forever.
+      if (target.getAttribute('src') === errorFallbackUrl) return;
       target.src = errorFallbackUrl;
-    } else {
-      onError?.();
     }
+    onError?.();
   };
 
   useEffect(() => {

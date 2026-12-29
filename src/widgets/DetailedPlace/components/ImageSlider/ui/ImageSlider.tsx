@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { throttle } from 'lodash';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Lightbox, { type ZoomRef } from 'yet-another-react-lightbox';
@@ -9,18 +10,26 @@ import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
 import cls from './ImageSlider.module.scss';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
 
+const PLACEHOLDER_URL = '/places-images/default-place-img.jpg';
+
 interface ImageSliderProps {
+  placeId: string;
+  /** Empty also when the photo storage could not list them. */
   images: string[];
   placeName: string;
-  className?: string;
 }
 
-export const ImageSlider: React.FC<ImageSliderProps> = ({ images, placeName, className }) => {
+export const ImageSlider: React.FC<ImageSliderProps> = ({ placeId, images, placeName }) => {
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [openLightbox, setOpenLightbox] = useState(false);
   const [imgLightboxIndex, setImgLightboxIndex] = useState(0);
+  const [isMainPhotoMissing, setIsMainPhotoMissing] = useState(false);
   const zoomRef = useRef<ZoomRef>(null);
+
+  const hasList = images.length > 0;
+  const photos = hasList ? images : [`places-main-img/${placeId}/main.jpg`];
+  const showsPlaceholder = !hasList && isMainPhotoMissing;
 
   const updateScrollState = useCallback((scroller: Element) => {
     const { scrollLeft, scrollWidth, clientWidth } = scroller;
@@ -50,28 +59,19 @@ export const ImageSlider: React.FC<ImageSliderProps> = ({ images, placeName, cla
     };
   }, [images, updateScrollState]);
 
-  if (!images?.length) {
-    return (
-      <ImgWithLoader
-        fetchPriority="high"
-        src={'/places-images/default-place-img.jpg'}
-        alt={`${placeName} main image`}
-        className={className}
-        errorFallbackUrl="/places-images/default-place-img.jpg"
-      />
-    );
-  }
-
   return (
     <div className={cls.horizontalMediaScroller}>
-      {images.map((image, index) => (
+      {photos.map((image, index) => (
         <figure key={image} className={cls.scrollerItem}>
           <ImgWithLoader
             loading={index === 0 ? 'eager' : 'lazy'}
             src={`${IMAGEKIT_CDN_URL}/${image}`}
             alt={`${placeName} image ${index + 1}`}
-            className={cls.scrollerImage}
-            errorFallbackUrl="/places-images/default-place-img.jpg"
+            className={clsx(cls.scrollerImage, showsPlaceholder && cls.placeholder)}
+            errorFallbackUrl={PLACEHOLDER_URL}
+            onError={() => {
+              if (!hasList) setIsMainPhotoMissing(true);
+            }}
             onClick={() => {
               setImgLightboxIndex(index);
               setOpenLightbox(true);
@@ -81,7 +81,7 @@ export const ImageSlider: React.FC<ImageSliderProps> = ({ images, placeName, cla
       ))}
 
       {/* Navigation arrows */}
-      {canScrollLeft && (
+      {photos.length > 1 && canScrollLeft && (
         <button
           className={cls.navArrowLeft}
           onClick={() => {
@@ -95,7 +95,7 @@ export const ImageSlider: React.FC<ImageSliderProps> = ({ images, placeName, cla
           <LeftArrowIcon />
         </button>
       )}
-      {canScrollRight && (
+      {photos.length > 1 && canScrollRight && (
         <button
           className={cls.navArrowRight}
           onClick={() => {
@@ -113,11 +113,11 @@ export const ImageSlider: React.FC<ImageSliderProps> = ({ images, placeName, cla
         thumbnails={{ position: 'bottom', width: 80, height: 80, showToggle: true }}
         zoom={{ ref: zoomRef, maxZoomPixelRatio: 2, doubleClickMaxStops: 3 }}
         plugins={[Zoom, Thumbnails]}
-        open={openLightbox}
+        open={openLightbox && !showsPlaceholder}
         close={() => {
           setOpenLightbox(false);
         }}
-        slides={images.map((url) => ({ src: `${IMAGEKIT_CDN_URL}/${url}` }))}
+        slides={photos.map((url) => ({ src: `${IMAGEKIT_CDN_URL}/${url}` }))}
         index={imgLightboxIndex}
         on={{
           view: ({ index }) => {

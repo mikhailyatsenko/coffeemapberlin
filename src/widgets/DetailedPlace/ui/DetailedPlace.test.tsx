@@ -1,6 +1,6 @@
 import { type ApolloClient, useApolloClient } from '@apollo/client';
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,6 +51,7 @@ interface PlaceData {
   additionalInfo?: Record<string, Array<Record<string, boolean>>> | null;
   businessStatus?: BusinessStatus;
   neighborhood?: string;
+  images?: string[];
   openingHours?: Array<{ __typename: 'OpeningHour'; day: string; hours: string }>;
 }
 
@@ -66,6 +67,7 @@ const place = (
     additionalInfo = null,
     businessStatus = BusinessStatus.OPERATIONAL,
     neighborhood = '',
+    images = [],
     openingHours = [],
   }: PlaceData = {},
 ): PlaceQuery =>
@@ -81,7 +83,7 @@ const place = (
         name,
         description: '',
         address: '',
-        images: [],
+        images,
         instagram: null,
         averageRating,
         isFavorite: false,
@@ -171,6 +173,15 @@ class FakeIntersectionObserver {
   disconnect() {
     reportVisibility = () => {};
   }
+}
+
+/** jsdom has none, and the full-screen view measures itself with it. */
+class FakeResizeObserver {
+  observe() {}
+
+  unobserve() {}
+
+  disconnect() {}
 }
 
 let apolloClient: ApolloClient<object>;
@@ -591,5 +602,73 @@ describe('DetailedPlace of a closed Place', () => {
     expect(heading).toHaveAccessibleName('Bonanza');
     expect(neighborhoodLink()).not.toBeInTheDocument();
     expect(screen.getByText('8 AM to 6 PM')).toBeInTheDocument();
+  });
+});
+
+describe('DetailedPlace photos', () => {
+  const CDN = 'https://ik.imagekit.io/bdga8gpws';
+  const PLACEHOLDER = '/places-images/default-place-img.jpg';
+
+  const photos = () => screen.getAllByRole('img', { name: /^Bonanza image/ });
+  const photoUrls = () => photos().map((photo) => photo.getAttribute('src'));
+  const fullScreen = () => screen.queryByRole('dialog', { name: 'Lightbox' });
+  const arrows = () => screen.queryAllByRole('button', { name: /^(Previous|Next) image$/ });
+
+  beforeEach(() => {
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const openPlace = async (images: string[]) => {
+    const page = renderPlacePage(
+      [placeMock('a', 'Bonanza', { images }), reviewsMock('a'), placeMock('b', 'Five Elephant'), reviewsMock('b')],
+      'a',
+    );
+    await screen.findByRole('heading', { name: 'Bonanza' });
+    return page;
+  };
+
+  it('shows main.jpg of a Place without a photo list, and opens it on the whole screen', async () => {
+    await openPlace([]);
+
+    expect(photoUrls()).toEqual([`${CDN}/places-main-img/a/main.jpg`]);
+    expect(arrows()).toHaveLength(0);
+
+    await userEvent.click(photos()[0]);
+    expect(fullScreen()).toBeInTheDocument();
+  });
+
+  it('shows the placeholder, which does not open, when main.jpg is missing', async () => {
+    await openPlace([]);
+
+    fireEvent.error(photos()[0]);
+
+    expect(photoUrls()).toEqual([PLACEHOLDER]);
+    await userEvent.click(photos()[0]);
+    expect(fullScreen()).not.toBeInTheDocument();
+  });
+
+  it('opens main.jpg of a Place again after a visit to one without it', async () => {
+    const { navigateTo } = await openPlace([]);
+    navigateTo('b');
+    fireEvent.error(await screen.findByRole('img', { name: 'Five Elephant image 1' }));
+
+    // From the cache, so the page goes straight from one Place to the other.
+    navigateTo('a');
+    await userEvent.click(photos()[0]);
+
+    expect(fullScreen()).toBeInTheDocument();
+  });
+
+  it('shows only the photos of the list when there is one', async () => {
+    await openPlace(['places-main-img/a/front.jpg', 'places-main-img/a/inside.jpg']);
+
+    expect(photoUrls()).toEqual([`${CDN}/places-main-img/a/front.jpg`, `${CDN}/places-main-img/a/inside.jpg`]);
+    await userEvent.click(photos()[1]);
+    expect(fullScreen()).toBeInTheDocument();
   });
 });

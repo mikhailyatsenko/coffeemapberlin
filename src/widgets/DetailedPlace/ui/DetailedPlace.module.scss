@@ -80,14 +80,6 @@
       left: 10px;
       z-index: 3;
     }
-
-    .mainImg {
-      width: 100%;
-      aspect-ratio: 1;
-      object-fit: cover;
-      transition: transform 0.3s ease;
-      z-index: 1;
-    }
   }
 
   @media (width <= 768px) {
@@ -104,18 +96,6 @@
     .headerImg {
       padding-left: 0;
       order: 1;
-
-      .mainImg {
-        width: 100%;
-      }
-    }
-  }
-
-  @media (width <= 480px) {
-    .headerImg {
-      .mainImg {
-        width: min(400px, 100%);
-      }
     }
   }
 }
