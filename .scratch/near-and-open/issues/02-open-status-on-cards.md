@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (One order of Places)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -27,8 +27,20 @@
 
 ## Acceptance criteria
 
-- [ ] The status is right for: open, closing soon, a break, before opening, after closing, a day off, past midnight, round the clock, unknown; tests cover each, with a visitor in another time zone, and the days the clock changes
-- [ ] All five kinds of cards and the Place page show it at 390, 768 and 1440; long names, badges and buttons aren't pushed out
-- [ ] The strip on the phone and the vertical list keep their scroll position and measured heights
-- [ ] A minute's tick with the same statuses renders no card
-- [ ] The first load of the main page asks no more requests than before
+- [x] The status is right for: open, closing soon, a break, before opening, after closing, a day off, past midnight, round the clock, unknown; tests cover each, with a visitor in another time zone, and the days the clock changes
+- [x] All five kinds of cards and the Place page show it at 390, 768 and 1440; long names, badges and buttons aren't pushed out
+- [x] The strip on the phone and the vertical list keep their scroll position and measured heights
+- [x] A minute's tick with the same statuses renders no card
+- [x] The first load of the main page asks no more requests than before
+
+## Comments
+
+- `getOpenStatus` gives a state and a text; ticket 03 can narrow by the state (`closed` or not). The hook is `shared/hooks/useEachMinute`: it takes any function of the moment that returns a primitive.
+- Times are compared as moments, not as the clock's numbers: "Closes soon" counts real minutes on the days the clock changes, and in autumn, when an hour comes twice, a Place closes at its first pass and doesn't open again.
+- "Yesterday's hours, when they could still run" ends at today's first opening, or at noon if that is earlier. Until then an unreadable yesterday gives no status.
+- A Place that stays open for more than 24 hours says "Open 24 hours"; the last day before a day with other hours says "until 12 AM".
+- At 768 and wider the status stands above the address, beside the buttons: a line of its own that makes the card only 6px higher (141 instead of 135). `DEFAULT_CARD_SIZE` is 149.
+- The longest text, "Closed · opens tomorrow 10:30 AM", is 195px wide. Where there is less room (the shelves of five on a Neighborhood's page, the card on the map at 768, phones under 390) the status takes the height of two lines in every state, so a change never moves the card. A Collection's card has 9px gaps instead of 12 on a phone, so that one line is enough at 390.
+- The Place page says nothing about today when the day is missing from the hours (it said "Today closed").
+- Closed Places need nothing on cards: the API leaves them out of every list.
+- Compared with the build before: the main page makes the same 5 requests to the API and has the same layout shift (0.007, the map's buttons); its start code is 2 KB larger gzipped.

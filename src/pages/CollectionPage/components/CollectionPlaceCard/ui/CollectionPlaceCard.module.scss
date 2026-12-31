@@ -11,7 +11,7 @@
 
   @media (max-width: 767px) {
     grid-template-columns: 88px minmax(0, 1fr) auto;
-    column-gap: 12px;
+    column-gap: 9px; /* leaves room for the longest open status in one line at 390 */
   }
 }
 
@@ -60,15 +60,6 @@
   a:hover {
     text-decoration: underline;
   }
-}
-
-.hours {
-  font-size: 13px;
-  font-weight: var(--font-weight-medium);
-}
-
-.closed {
-  color: var(--text-secondary);
 }
 
 .address {

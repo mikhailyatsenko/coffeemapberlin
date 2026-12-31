@@ -28,14 +28,14 @@
     .openingHoursDay,
     .openingHoursTime {
       color: white;
-      font-weight: 500;
+      font-weight: var(--font-weight-medium);
     }
   }
 }
 
 .openingHoursDay {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: #495057;
   min-width: 40px;
 }
@@ -44,5 +44,11 @@
   font-size: 14px;
   color: #6c757d;
   text-align: right;
-  font-weight: 200;
+  font-weight: var(--font-weight-light);
+}
+
+.note {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  text-align: center;
 }

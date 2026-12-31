@@ -73,6 +73,7 @@ const place = (id: string): Place => ({
     ratingCount: 5,
     isFavorite: false,
     googleId: null,
+    openingHours: [],
     neighborhood: 'Mitte',
   },
 });

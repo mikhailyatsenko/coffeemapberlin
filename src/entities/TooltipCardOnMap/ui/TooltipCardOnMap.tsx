@@ -6,6 +6,7 @@ import { type GetPlacesQuery } from 'shared/generated/graphql';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 import { BadgePill } from 'shared/ui/BadgePill';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
+import { OpenStatus } from 'shared/ui/OpenStatus';
 import { RatingSummary } from 'shared/ui/RatingSummary';
 
 import cls from './TooltipCardOnMap.module.scss';
@@ -15,7 +16,7 @@ interface TooltipCardOnMapProps {
 }
 
 export const TooltipCardOnMap = ({ properties }: TooltipCardOnMapProps) => {
-  const { averageRating, ratingCount, name, address, instagram } = properties;
+  const { averageRating, ratingCount, name, address, instagram, openingHours } = properties;
 
   const placePath = generatePath(`/${RoutePaths.placePage}`, { id: properties.id });
 
@@ -52,6 +53,7 @@ export const TooltipCardOnMap = ({ properties }: TooltipCardOnMapProps) => {
         {properties.neighborhood && (
           <BadgePill text={properties.neighborhood} color="green" size="small" className={cls.badgePill} />
         )}
+        <OpenStatus openingHours={openingHours} />
         <div className={cls.address}>{address}</div>
         <div className={cls.iconsGroup}>
           <NavLink

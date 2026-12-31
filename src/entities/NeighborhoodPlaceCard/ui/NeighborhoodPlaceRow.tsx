@@ -4,6 +4,7 @@ import { shortAddress } from 'shared/lib/address';
 import { getPlacePath } from 'shared/lib/paths';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
+import { OpenStatus } from 'shared/ui/OpenStatus';
 import { RatingSummary } from 'shared/ui/RatingSummary';
 import { AmenityIcons } from '../components/AmenityIcons';
 import { type NeighborhoodPlaceRowProps } from '../types';
@@ -36,6 +37,7 @@ export const NeighborhoodPlaceRow = ({ place, onOpen, contribution }: Neighborho
           </Link>
         </h3>
         <RatingSummary averageRating={properties.averageRating} ratingCount={properties.ratingCount} size="small" />
+        <OpenStatus openingHours={properties.openingHours} />
         <AmenityIcons shortlistIds={properties.shortlistIds} />
         {properties.address && <p className={cls.address}>{shortAddress(properties.address)}</p>}
       </div>

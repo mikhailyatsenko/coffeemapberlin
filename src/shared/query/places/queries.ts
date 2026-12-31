@@ -21,6 +21,10 @@ export const GET_PLACES = gql`
           ratingCount
           isFavorite
           neighborhood
+          openingHours {
+            day
+            hours
+          }
           googleId
         }
       }
@@ -141,6 +145,10 @@ export const GET_FILTERED_PLACES = gql`
           favoriteCount
           isFavorite
           ownRating
+          openingHours {
+            day
+            hours
+          }
           googleId
           neighborhood
           shortlistIds
@@ -197,6 +205,10 @@ export const GET_NEIGHBORHOOD_SHORTLISTS = gql`
           favoriteCount
           isFavorite
           ownRating
+          openingHours {
+            day
+            hours
+          }
           googleId
           neighborhood
           shortlistIds

@@ -515,7 +515,7 @@ describe('the Collection page with data in its HTML', () => {
   });
 });
 
-describe("today's hours", () => {
+describe('whether a Place is open', () => {
   const hours = (monday: string, tuesday: string) => ({
     openingHours: [
       { __typename: 'OpeningHour' as const, day: 'Monday', hours: monday },
@@ -523,36 +523,20 @@ describe("today's hours", () => {
     ],
   });
 
-  it.each([
-    // Midnight in Berlin is at 23:00 UTC in winter and 22:00 UTC in summer.
-    ['2026-12-28T22:59:00Z', 'Today 8 AM to 5 PM'],
-    ['2026-12-28T23:01:00Z', 'Today 10 AM to 6 PM'],
-    ['2026-07-06T21:59:00Z', 'Today 8 AM to 5 PM'],
-    ['2026-07-06T22:01:00Z', 'Today 10 AM to 6 PM'],
-  ])('follow the day in Berlin: at %s "%s"', async (now, expected) => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) });
+  it('stands on its card', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T12:00:00Z') });
     open({ places: [place('a', hours('8 AM to 5 PM', '10 AM to 6 PM'))] });
 
-    expect(within(await card('Place a')).getByText(expected)).toBeInTheDocument();
+    expect(within(await card('Place a')).getByText('Open now · until 5 PM')).toBeInTheDocument();
   });
 
-  it.each([
-    ['Closed', 'Closed today'],
-    ['Open 24 hours', 'Open 24 hours'],
-  ])('"%s" reads "%s"', async (monday, expected) => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T12:00:00Z') });
-    open({ places: [place('a', hours(monday, ''))] });
-
-    expect(within(await card('Place a')).getByText(expected)).toBeInTheDocument();
-  });
-
-  it('are left out on a day that is not known', async () => {
+  it('is left out on a day that is not known', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T12:00:00Z') });
     const { container } = open({ places: [place('a', hours('8 AM to 5 PM', 'Closed'))] });
 
     await card('Place a');
 
-    expect(container).not.toHaveTextContent(/today|closed/i);
+    expect(container).not.toHaveTextContent(/open|closed/i);
   });
 });
 

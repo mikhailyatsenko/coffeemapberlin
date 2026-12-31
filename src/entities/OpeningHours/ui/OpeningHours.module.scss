@@ -1,47 +1,40 @@
 .openingHoursTitle {
   margin-bottom: 14px;
   font-size: 18px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: #1a1a1a;
   text-align: center;
 }
 
-.openingHoursToday {
+.openingHours {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 12px 16px;
   border-radius: 8px;
-  background: #fff5f2;
+  text-align: center;
+  background: var(--accent-primary-soft);
 }
 
-.openingHoursTodayInfo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Both classes, to win over the component's own size whichever comes later. */
+.openingHours .openStatus {
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.openingHoursToday {
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  color: #1a1a1a;
 }
 
 .openingHoursTodayLabel {
-  font-size: 14px;
-  font-weight: 500;
   color: #495057;
-}
-
-.openingHoursClosed {
-  font-size: 14px;
-  font-weight: 500;
-  color: #ff4b34;
-}
-
-.openingHoursTodayValue {
-  font-size: 14px;
-  font-weight: 500;
-  color: #1a1a1a;
 }
 
 .openingHoursButton {
   font-size: 12px;
-  font-weight: 200;
+  font-weight: var(--font-weight-light);
   color: #1a1a1a;
   text-decoration: underline;
   cursor: pointer;
@@ -55,21 +48,12 @@
     margin-bottom: 12px;
   }
 
-  .openingHoursItem {
+  .openingHours {
     padding: 10px 12px;
   }
 
-  .openingHoursDay,
-  .openingHoursTime {
-    font-size: 13px;
-  }
-
+  .openingHours .openStatus,
   .openingHoursToday {
-    padding: 10px 12px;
-  }
-
-  .openingHoursTodayLabel,
-  .openingHoursTodayValue {
     font-size: 13px;
   }
 }

@@ -1,0 +1,28 @@
+.openStatus {
+  container-type: inline-size;
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  line-height: 15px;
+}
+
+/* As high for every status, so that a card keeps its height when the status changes. */
+.text {
+  align-content: center;
+
+  /* Where the longest one, "Closed · opens tomorrow 10:30 AM", takes two lines. */
+  @container (width < 195px) {
+    min-height: 30px;
+  }
+}
+
+.open {
+  color: var(--open-now);
+}
+
+.closing {
+  color: var(--open-closing);
+}
+
+.closed {
+  color: var(--open-closed);
+}

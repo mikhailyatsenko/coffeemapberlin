@@ -1,2 +1,2 @@
 export { OpeningHours } from './ui';
-export type { OpeningHoursProps, OpeningHoursItem } from './types';
+export type { OpeningHoursItem, OpeningHoursProps } from './ui';

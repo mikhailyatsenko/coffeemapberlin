@@ -8,7 +8,7 @@ import { type ListLayout } from '../types';
 import { getCardHeights, getListPosition, setListPosition } from './listPositionStore';
 
 const CARD_GAP = 8;
-const DEFAULT_CARD_SIZE = 144;
+const DEFAULT_CARD_SIZE = 149;
 
 interface ListPositionOptions extends PlacesListProps {
   layout: ListLayout;

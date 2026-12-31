@@ -111,6 +111,7 @@ const place = (id: string, name: string, coordinates: Point): Place => ({
     ratingCount: 5,
     isFavorite: false,
     googleId: null,
+    openingHours: [],
     neighborhood: 'Mitte',
   },
 });

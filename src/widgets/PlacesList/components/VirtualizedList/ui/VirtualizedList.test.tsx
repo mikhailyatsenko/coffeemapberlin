@@ -6,7 +6,7 @@ import { VirtualizedList } from './VirtualizedList';
 
 // The real card needs the router, Apollo and the stores; the list only positions it
 vi.mock('features/PlaceCard', () => ({
-  PlaceCard: ({ index }: { index: number }) => <div>Place {index}</div>,
+  PlaceCard: ({ index }: { index: number }) => <div data-place>Place {index}</div>,
 }));
 
 const places = Array.from(
@@ -171,6 +171,18 @@ describe('VirtualizedList position', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('keeps the card of a Place, also when another one comes before it', () => {
+    const { container, rerender } = render(strip(many.slice(1)));
+    const cards = [...container.querySelectorAll('[data-place]')];
+    expect(cards.length).toBeGreaterThan(1);
+
+    rerender(strip(many));
+
+    const kept = [...container.querySelectorAll('[data-place]')];
+    expect(kept).toContain(cards[0]);
+    expect(kept[1]).toBe(cards[0]);
   });
 
   it('stays on its Place when the rest of the Places arrives before the first ones', () => {

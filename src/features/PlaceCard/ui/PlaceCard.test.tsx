@@ -7,6 +7,8 @@ import { PlaceCard } from './PlaceCard';
 // The favorite button owns its own data access; the rating row doesn't depend on it.
 vi.mock('shared/ui/AddToFavButton', () => ({ AddToFavButton: () => null }));
 
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
 type Properties = ComponentProps<typeof PlaceCard>['properties'];
 
 const properties = (averageRating: number | null, ratingCount: number): Properties => ({
@@ -22,6 +24,7 @@ const properties = (averageRating: number | null, ratingCount: number): Properti
   isFavorite: false,
   neighborhood: 'Mitte',
   googleId: null,
+  openingHours: DAYS.map((day) => ({ __typename: 'OpeningHour', day, hours: 'Open 24 hours' })),
 });
 
 const renderCard = (averageRating: number | null, ratingCount: number) =>
@@ -37,6 +40,12 @@ describe('PlaceCard', () => {
 
     expect(screen.getByText('4.0')).toBeInTheDocument();
     expect(screen.getByText('(6 ratings)')).toBeInTheDocument();
+  });
+
+  it('says whether the Place is open', () => {
+    renderCard(4, 6);
+
+    expect(screen.getByText('Open 24 hours')).toBeInTheDocument();
   });
 
   it('says an unrated Place has no Ratings yet', () => {

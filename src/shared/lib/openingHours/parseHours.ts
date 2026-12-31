@@ -29,15 +29,20 @@ const parsePeriod = (text: string): OpenPeriod | null => {
   return { opens, closes };
 };
 
+// Google puts narrow and thin spaces between numbers and words.
+const toPlainSpaces = (hours: string) => hours.replace(/\s+/g, ' ').trim();
+
+/** Whether a day's hours are the whole day, which `parseHours` gives as 00:00 to 23:59. */
+export const isOpenAllDay = (hours: string) => toPlainSpaces(hours) === 'Open 24 hours';
+
 /**
  * A day's hours as Google writes them, such as "9 AM to 12 PM, 1 to 6 PM". No periods: closed all day.
  * Null when the text can't be read with certainty.
  */
 export const parseHours = (hours: string): OpenPeriod[] | null => {
-  // Google puts narrow and thin spaces between numbers and words.
-  const text = hours.replace(/\s+/g, ' ').trim();
+  const text = toPlainSpaces(hours);
   if (text === 'Closed') return [];
-  if (text === 'Open 24 hours') return [ALL_DAY];
+  if (isOpenAllDay(text)) return [ALL_DAY];
 
   const periods: OpenPeriod[] = [];
   for (const part of text.split(', ')) {

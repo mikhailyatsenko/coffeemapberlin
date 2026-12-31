@@ -15,6 +15,7 @@ import {
   ShortlistId,
 } from 'shared/generated/graphql';
 import { trackEvent } from 'shared/lib/analytics';
+import { getBerlinDay } from 'shared/lib/openingHours';
 import { setUser } from 'shared/stores/auth';
 import { openMap } from 'shared/stores/lastMap';
 import { DetailedPlace } from './DetailedPlace';
@@ -554,10 +555,44 @@ describe('DetailedPlace links to more Places', () => {
   });
 });
 
+describe('Opening hours on the Place page', () => {
+  const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  beforeEach(() => {
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    setUser(null);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("say whether it is open, today's hours and the week, by the day in Berlin", async () => {
+    // Still Monday in UTC, already Tuesday in Berlin.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-04T23:30:00Z') });
+    const openingHours = DAYS.map((day) => ({
+      __typename: 'OpeningHour' as const,
+      day,
+      hours: day === 'Tuesday' ? '10 AM to 1 PM, 2 to 6 PM' : '8 AM to 5 PM',
+    }));
+    renderPlacePage([placeMock('a', 'Bonanza', { openingHours }), reviewsMock('a')], 'a');
+    await findBeansHeading();
+
+    expect(screen.getByText('Closed · opens 10 AM')).toBeInTheDocument();
+    expect(screen.getByText('Today:').parentElement).toHaveTextContent('Today: 10 AM to 1 PM, 2 to 6 PM');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show all days schedule' }));
+
+    expect(screen.getByText('Tue').parentElement).toHaveClass('today');
+    expect(screen.getByText('Mon').parentElement).not.toHaveClass('today');
+    expect(screen.getByText('Hours may differ on public holidays')).toBeInTheDocument();
+  });
+});
+
 describe('DetailedPlace of a closed Place', () => {
   const openPlace = async (businessStatus: BusinessStatus, neighborhood = 'Mitte') => {
-    const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-    const openingHours = [{ __typename: 'OpeningHour' as const, day: today, hours: '8 AM to 6 PM' }];
+    const openingHours = [{ __typename: 'OpeningHour' as const, day: getBerlinDay(new Date()), hours: '8 AM to 6 PM' }];
     renderPlacePage([placeMock('a', 'Bonanza', { businessStatus, neighborhood, openingHours }), reviewsMock('a')], 'a');
     await findBeansHeading();
     return screen.getByRole('heading', { level: 1 });
@@ -578,7 +613,7 @@ describe('DetailedPlace of a closed Place', () => {
 
     expect(heading).toHaveAccessibleName('Bonanza Permanently closed');
     expect(neighborhoodLink()).toHaveAttribute('href', '/neighborhood/mitte');
-    expect(screen.queryByText('8 AM to 6 PM')).not.toBeInTheDocument();
+    expect(screen.queryByText(/8 AM to 6 PM|^Open now|^Closed/)).not.toBeInTheDocument();
     expect(beansHeading()).toBeInTheDocument();
   });
 
@@ -593,7 +628,7 @@ describe('DetailedPlace of a closed Place', () => {
 
     expect(heading).toHaveAccessibleName('Bonanza Temporarily closed');
     expect(neighborhoodLink()).not.toBeInTheDocument();
-    expect(screen.queryByText('8 AM to 6 PM')).not.toBeInTheDocument();
+    expect(screen.queryByText(/8 AM to 6 PM|^Open now|^Closed/)).not.toBeInTheDocument();
     expect(beansHeading()).toBeInTheDocument();
   });
 

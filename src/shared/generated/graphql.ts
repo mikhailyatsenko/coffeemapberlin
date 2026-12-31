@@ -141,7 +141,7 @@ export interface ClaimGuestReviewsResponse {
 /** Every visible Place in one Ortsteil that suits a theme and has an Average rating of at least 4.0. */
 export interface Collection {
   __typename?: 'Collection';
-  /** All of them, by Average rating, then Rating count, then name; with openingHours and features. */
+  /** All of them, in the order of filteredPlaces; with features. */
   places: Place[];
   total: Scalars['Int']['output'];
 }
@@ -570,7 +570,7 @@ export interface PlaceProperties {
   isFavorite: Scalars['Boolean']['output'];
   name: Scalars['String']['output'];
   neighborhood?: Maybe<Scalars['String']['output']>;
-  /** Weekly. Filled by place and collection only, null elsewhere. */
+  /** Weekly, as stored; empty when the Place has none. */
   openingHours?: Maybe<OpeningHour[]>;
   /** The Ortsteil the Place's coordinates are in, null outside the seven. Filled by place only, null elsewhere. */
   ortsteil?: Maybe<Ortsteil>;
@@ -580,7 +580,7 @@ export interface PlaceProperties {
   ownRating?: Maybe<Scalars['Int']['output']>;
   phone?: Maybe<Scalars['String']['output']>;
   ratingCount: Scalars['Int']['output'];
-  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by filteredPlaces, neighborhoodShortlists and collection only, empty elsewhere. */
+  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by places, filteredPlaces, neighborhoodShortlists and collection only, empty elsewhere. */
   shortlistIds: ShortlistId[];
   website?: Maybe<Scalars['String']['output']>;
 }
@@ -651,6 +651,11 @@ export enum PlaceSuggestionStatus {
 
 export interface PlacesResponse {
   __typename?: 'PlacesResponse';
+  /**
+   * Best rated first: by the Average rating pulled towards 4.5, the more so the
+   * fewer Ratings there are, then Rating count, then name; Places without Ratings
+   * last.
+   */
   places: Place[];
   total: Scalars['Int']['output'];
 }
@@ -818,7 +823,7 @@ export interface Shortlist {
   /** The Shortlist as Feature ids, for the map's Filters. */
   featureIds: Array<Scalars['ID']['output']>;
   id: ShortlistId;
-  /** Top 5 by Average rating. */
+  /** The first 5 in the order of filteredPlaces. */
   places: Place[];
   /** All Places that qualify. */
   total: Scalars['Int']['output'];
@@ -1120,7 +1125,7 @@ export type GetPlacesQueryVariables = Exact<{
 }>;
 
 
-export interface GetPlacesQuery { __typename?: 'Query', places: { __typename?: 'PlacesResponse', total: number, places: Array<{ __typename?: 'Place', id: string, type: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, instagram: string, averageRating?: number | null, ratingCount: number, isFavorite: boolean, neighborhood?: string | null, googleId?: string | null } }> } }
+export interface GetPlacesQuery { __typename?: 'Query', places: { __typename?: 'PlacesResponse', total: number, places: Array<{ __typename?: 'Place', id: string, type: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, instagram: string, averageRating?: number | null, ratingCount: number, isFavorite: boolean, neighborhood?: string | null, googleId?: string | null, openingHours?: Array<{ __typename?: 'OpeningHour', day: string, hours: string }> | null } }> } }
 
 export type GetFavoritePlacesQueryVariables = Exact<Record<string, never>>;
 
@@ -1141,7 +1146,7 @@ export type FilteredPlacesQueryVariables = Exact<{
 }>;
 
 
-export interface FilteredPlacesQuery { __typename?: 'Query', filteredPlaces: { __typename?: 'PlacesResponse', total: number, places: Array<{ __typename?: 'Place', id: string, type: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, instagram: string, averageRating?: number | null, ratingCount: number, favoriteCount: number, isFavorite: boolean, ownRating?: number | null, googleId?: string | null, neighborhood?: string | null, shortlistIds: ShortlistId[] } }> } }
+export interface FilteredPlacesQuery { __typename?: 'Query', filteredPlaces: { __typename?: 'PlacesResponse', total: number, places: Array<{ __typename?: 'Place', id: string, type: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, instagram: string, averageRating?: number | null, ratingCount: number, favoriteCount: number, isFavorite: boolean, ownRating?: number | null, googleId?: string | null, neighborhood?: string | null, shortlistIds: ShortlistId[], openingHours?: Array<{ __typename?: 'OpeningHour', day: string, hours: string }> | null } }> } }
 
 export type AvailableNeighborhoodsQueryVariables = Exact<Record<string, never>>;
 
@@ -1158,7 +1163,7 @@ export type NeighborhoodShortlistsQueryVariables = Exact<{
 }>;
 
 
-export interface NeighborhoodShortlistsQuery { __typename?: 'Query', neighborhoodShortlists: Array<{ __typename?: 'Shortlist', id: ShortlistId, featureIds: string[], total: number, places: Array<{ __typename?: 'Place', id: string, type: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, instagram: string, averageRating?: number | null, ratingCount: number, favoriteCount: number, isFavorite: boolean, ownRating?: number | null, googleId?: string | null, neighborhood?: string | null, shortlistIds: ShortlistId[] } }> }> }
+export interface NeighborhoodShortlistsQuery { __typename?: 'Query', neighborhoodShortlists: Array<{ __typename?: 'Shortlist', id: ShortlistId, featureIds: string[], total: number, places: Array<{ __typename?: 'Place', id: string, type: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, instagram: string, averageRating?: number | null, ratingCount: number, favoriteCount: number, isFavorite: boolean, ownRating?: number | null, googleId?: string | null, neighborhood?: string | null, shortlistIds: ShortlistId[], openingHours?: Array<{ __typename?: 'OpeningHour', day: string, hours: string }> | null } }> }> }
 
 export type CollectionQueryVariables = Exact<{
   ortsteil: Scalars['ID']['input'];
@@ -2362,6 +2367,10 @@ export const GetPlacesDocument = gql`
         ratingCount
         isFavorite
         neighborhood
+        openingHours {
+          day
+          hours
+        }
         googleId
       }
     }
@@ -2582,6 +2591,10 @@ export const FilteredPlacesDocument = gql`
         favoriteCount
         isFavorite
         ownRating
+        openingHours {
+          day
+          hours
+        }
         googleId
         neighborhood
         shortlistIds
@@ -2734,6 +2747,10 @@ export const NeighborhoodShortlistsDocument = gql`
         favoriteCount
         isFavorite
         ownRating
+        openingHours {
+          day
+          hours
+        }
         googleId
         neighborhood
         shortlistIds

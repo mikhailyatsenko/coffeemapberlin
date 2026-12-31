@@ -12,6 +12,7 @@ import { AddToFavButton } from 'shared/ui/AddToFavButton';
 
 import { BadgePill } from 'shared/ui/BadgePill';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
+import { OpenStatus } from 'shared/ui/OpenStatus';
 import { RatingSummary } from 'shared/ui/RatingSummary';
 import { useNameOverflow } from '../hooks/useNameOverflow';
 import cls from './PlaceCard.module.scss';
@@ -95,8 +96,11 @@ const PlaceCardComponent = ({ properties, index }: PlaceCardProps) => {
           <BadgePill text={properties.neighborhood} color="green" size="small" className={cls.badgePill} />
         )}
         <div className={cls.cardFooter}>
-          <div className={cls.address}>
-            <p>{properties.address}</p>
+          <div className={cls.whenAndWhere}>
+            <OpenStatus openingHours={properties.openingHours} />
+            <div className={cls.address}>
+              <p>{properties.address}</p>
+            </div>
           </div>
           <div className={cls.iconsGroup}>
             {properties.instagram && (

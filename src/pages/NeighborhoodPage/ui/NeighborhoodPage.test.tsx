@@ -65,6 +65,7 @@ const place = (
     isFavorite: false,
     ownRating,
     googleId: null,
+    openingHours: [],
     neighborhood: 'Mitte',
     shortlistIds,
   },

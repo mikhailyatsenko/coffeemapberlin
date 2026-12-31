@@ -1,8 +1,8 @@
-import { memo, useEffect, useRef, useState } from 'react';
-import { FixedSizeList as List, VariableSizeList } from 'react-window';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { FixedSizeList as List, type ListChildComponentProps, VariableSizeList } from 'react-window';
 import { useWidth } from 'shared/hooks';
 import { MOBILE_BREAKPOINT, STRIP_ITEM_SIZE } from '../../../constants';
-import { type VirtualizedListProps } from '../../../types';
+import { type VirtualizedItemProps, type VirtualizedListProps } from '../../../types';
 import { VirtualizedItem } from '../../VirtualizedItem';
 import { useListPosition } from '../model/useListPosition';
 import cls from './VirtualizedList.module.scss';
@@ -13,6 +13,21 @@ const HINT_DELAY = 1000;
 const HINT_RETURN_DELAY = 400;
 
 const HINT_STORAGE_KEY = 'list-hint-seen';
+
+type ListData = Pick<VirtualizedItemProps, 'isMobile' | 'onHeightChange'> & Pick<VirtualizedListProps, 'places'>;
+
+// Outside the list: a new function would be a new component to react-window, which then mounts every card again.
+const renderItem = ({ index, style, data }: ListChildComponentProps<ListData>) => (
+  <VirtualizedItem
+    index={index}
+    style={style}
+    place={data.places[index]}
+    isMobile={data.isMobile}
+    onHeightChange={data.onHeightChange}
+  />
+);
+
+const getItemKey = (index: number, { places }: ListData) => places[index].id;
 
 const VirtualizedListComponent = ({ places, placesKey, containerSize }: VirtualizedListProps) => {
   const virtualListRef = useRef<List | VariableSizeList | null>(null);
@@ -70,6 +85,11 @@ const VirtualizedListComponent = ({ places, placesKey, containerSize }: Virtuali
     return cancelHint;
   }, [canHint, isHintSeen]);
 
+  const itemData = useMemo(
+    () => ({ places, isMobile, onHeightChange: setItemHeight }),
+    [places, isMobile, setItemHeight],
+  );
+
   if (!isRendered) {
     return null;
   }
@@ -82,20 +102,14 @@ const VirtualizedListComponent = ({ places, placesKey, containerSize }: Virtuali
         height={containerSize.height}
         width={containerSize.width}
         itemCount={places.length}
+        itemData={itemData}
+        itemKey={getItemKey}
         itemSize={STRIP_ITEM_SIZE}
         layout="horizontal"
         className={cls.virtualizedList}
         onScroll={handleScroll}
       >
-        {({ index, style }) => (
-          <VirtualizedItem
-            index={index}
-            style={style}
-            place={places[index]}
-            isMobile={true}
-            onHeightChange={setItemHeight}
-          />
-        )}
+        {renderItem}
       </List>
     );
   }
@@ -106,19 +120,13 @@ const VirtualizedListComponent = ({ places, placesKey, containerSize }: Virtuali
       height={containerSize.height}
       width={containerSize.width}
       itemCount={places.length}
+      itemData={itemData}
+      itemKey={getItemKey}
       itemSize={getItemSize}
       className={cls.virtualizedList}
       onScroll={handleScroll}
     >
-      {({ index, style }) => (
-        <VirtualizedItem
-          index={index}
-          style={style}
-          place={places[index]}
-          isMobile={false}
-          onHeightChange={setItemHeight}
-        />
-      )}
+      {renderItem}
     </VariableSizeList>
   );
 };

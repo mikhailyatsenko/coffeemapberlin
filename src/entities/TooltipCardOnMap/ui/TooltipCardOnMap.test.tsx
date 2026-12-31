@@ -6,6 +6,8 @@ import { TooltipCardOnMap } from './TooltipCardOnMap';
 // The favorite button owns its own data access; the rating doesn't depend on it.
 vi.mock('shared/ui/AddToFavButton', () => ({ AddToFavButton: () => null }));
 
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
 const renderCard = (averageRating: number, ratingCount: number) =>
   render(
     <MemoryRouter>
@@ -23,6 +25,7 @@ const renderCard = (averageRating: number, ratingCount: number) =>
           isFavorite: false,
           neighborhood: 'Mitte',
           googleId: null,
+          openingHours: DAYS.map((day) => ({ __typename: 'OpeningHour', day, hours: 'Open 24 hours' })),
         }}
       />
     </MemoryRouter>,
@@ -34,6 +37,12 @@ describe('TooltipCardOnMap', () => {
 
     expect(screen.getByText('5.0')).toBeInTheDocument();
     expect(screen.getByText('(only 2 ratings)')).toBeInTheDocument();
+  });
+
+  it('says whether the Place is open', () => {
+    renderCard(5, 2);
+
+    expect(screen.getByText('Open 24 hours')).toBeInTheDocument();
   });
 
   it('says that a Place has no Ratings', () => {

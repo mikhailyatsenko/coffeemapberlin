@@ -21,6 +21,7 @@ export const OpeningHoursList: React.FC<{ openingHours: OpeningHoursProps['openi
           <span className={cls.openingHoursTime}>{hours}</span>
         </div>
       ))}
+      <p className={cls.note}>Hours may differ on public holidays</p>
     </div>
   );
 };

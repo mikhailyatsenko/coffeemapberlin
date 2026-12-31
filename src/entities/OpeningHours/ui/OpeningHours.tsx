@@ -1,5 +1,8 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
+import { useEachMinute } from 'shared/hooks/useEachMinute';
+import { getBerlinDay } from 'shared/lib/openingHours';
 import { Modal } from 'shared/ui/Modal';
+import { OpenStatus } from 'shared/ui/OpenStatus';
 import { PortalToBody } from 'shared/ui/Portals/PortalToBody';
 import { OpeningHoursList } from '../components/OpeningHoursList';
 
@@ -9,14 +12,8 @@ import cls from './OpeningHours.module.scss';
 export const OpeningHours: React.FC<OpeningHoursProps> = ({ openingHours }) => {
   const [modalOpen, setModalOpen] = useState(false);
 
-  const todayDay = useMemo(() => {
-    return new Date().toLocaleDateString('en-US', { weekday: 'long' });
-  }, []);
-
-  const todayInfo = useMemo(() => {
-    const found = openingHours?.find((item) => item.day === todayDay);
-    return found ? found.hours : 'Closed';
-  }, [openingHours, todayDay]);
+  const todayDay = useEachMinute(getBerlinDay);
+  const todayHours = openingHours?.find(({ day }) => day === todayDay)?.hours;
 
   const handleOpenModal = useCallback(() => {
     setModalOpen(true);
@@ -28,17 +25,13 @@ export const OpeningHours: React.FC<OpeningHoursProps> = ({ openingHours }) => {
 
   return (
     <>
-      <div className={cls.openingHoursToday}>
-        <div className={cls.openingHoursTodayInfo}>
-          {todayInfo === 'Closed' ? (
-            <span className={cls.openingHoursClosed}>Today closed</span>
-          ) : (
-            <>
-              <span className={cls.openingHoursTodayLabel}>Today open: &nbsp;</span>
-              <span className={cls.openingHoursTodayValue}>{todayInfo}</span>
-            </>
-          )}
-        </div>
+      <div className={cls.openingHours}>
+        <OpenStatus openingHours={openingHours} className={cls.openStatus} />
+        {todayHours && (
+          <p className={cls.openingHoursToday}>
+            <span className={cls.openingHoursTodayLabel}>Today:</span> {todayHours}
+          </p>
+        )}
         <button className={cls.openingHoursButton} onClick={handleOpenModal} type="button">
           Show all days schedule
         </button>

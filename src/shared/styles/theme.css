@@ -49,6 +49,11 @@
   --info: #1976d2;
   --info-light: var(--accent-secondary-light);
 
+  /* Whether a Place is open: text, at least 4.5:1 on white and on --accent-primary-soft */
+  --open-now: #15803d;
+  --open-closing: #b45309;
+  --open-closed: var(--text-tertiary);
+
   /* Overlay */
   --overlay: rgba(0, 0, 0, 0.7);
   --overlay-light: rgba(0, 0, 0, 0.4);

@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { Link } from 'react-router-dom';
 import { IMAGEKIT_CDN_URL } from 'shared/constants';
 import { shortAddress } from 'shared/lib/address';
@@ -6,9 +5,9 @@ import { getPlacePath } from 'shared/lib/paths';
 import { useAuthStore } from 'shared/stores/auth';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
+import { OpenStatus } from 'shared/ui/OpenStatus';
 import { RatingSummary } from 'shared/ui/RatingSummary';
 import { type CollectionPlace } from '../../../types';
-import { CLOSED_TODAY, getTodayHoursText } from '../lib/getTodayHoursText';
 import cls from './CollectionPlaceCard.module.scss';
 
 const DEFAULT_PHOTO = '/places-images/default-place-img.jpg';
@@ -29,7 +28,6 @@ export const CollectionPlaceCard = ({ place, featureIds, onOpen }: CollectionPla
   const isVisitorKnown = useAuthStore((s) => !s.isAuthLoading);
   const path = getPlacePath(id);
   const titleId = `collection-place-${id}`;
-  const todayHours = getTodayHoursText(openingHours, new Date());
   const shownFeatures = featureIds.flatMap((featureId) => features?.find((feature) => feature.id === featureId) ?? []);
 
   return (
@@ -50,7 +48,7 @@ export const CollectionPlaceCard = ({ place, featureIds, onOpen }: CollectionPla
           </Link>
         </h3>
         <RatingSummary averageRating={averageRating} ratingCount={ratingCount} size="small" />
-        {todayHours && <p className={clsx(cls.hours, todayHours === CLOSED_TODAY && cls.closed)}>{todayHours}</p>}
+        <OpenStatus openingHours={openingHours} />
         {address && <p className={cls.address}>{shortAddress(address)}</p>}
       </div>
       <div className={cls.favorite}>

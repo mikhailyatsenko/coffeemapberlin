@@ -15,6 +15,7 @@ export const NeighborhoodPlaceCardSkeleton = () => (
         <Skeleton className={cls.favoriteSkeleton} />
       </div>
       <Skeleton className={cls.ratingSkeleton} />
+      <Skeleton className={cls.statusSkeleton} />
       <Skeleton className={cls.iconsSkeleton} />
       <Skeleton className={cls.addressSkeleton} />
     </div>

@@ -122,6 +122,13 @@
   margin: 7.5px 0;
 }
 
+.statusSkeleton {
+  width: 70%;
+  height: 11px;
+  /* The open status's 15px line. */
+  margin: 2px 0;
+}
+
 .iconsSkeleton {
   width: 54px;
   height: 24px;
@@ -143,5 +150,12 @@
 
   .ratingSkeleton {
     margin: 17.5px 0;
+  }
+}
+
+/* Narrower still, the open status takes two lines. */
+@container (width < 219px) {
+  .statusSkeleton {
+    margin: 9.5px 0;
   }
 }
