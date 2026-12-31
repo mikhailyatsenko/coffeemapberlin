@@ -1,4 +1,5 @@
 .TooltipCardOnMap {
+  container-type: inline-size;
   display: flex;
   flex-shrink: 0;
   width: 320px;
@@ -16,9 +17,12 @@
   .image {
     position: relative;
     flex-shrink: 0;
-    width: 100px;
+    width: 96px; /* leaves room for "(only 2 ratings)" in one line */
+    /* Beside the list on a tablet the card is narrower: the count still stays beside the beans. */
+    @container (width < 320px) {
+      width: 76px;
+    }
     min-height: 100%;
-    position: relative;
     overflow: hidden;
     img {
       position: absolute;
@@ -52,13 +56,6 @@
       .name {
         cursor: pointer;
       }
-    }
-    .rating {
-      display: flex;
-      align-items: center;
-      font-size: 12px;
-      font-weight: var(--font-weight-medium);
-      gap: 4px;
     }
     .address {
       font-size: 12px;

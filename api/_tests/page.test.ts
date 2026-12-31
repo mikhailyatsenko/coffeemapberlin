@@ -377,7 +377,7 @@ it("waits only a second for the Collections' counts", async () => {
 
 describe('the links to Collections of a Neighborhood', () => {
   const openNeighborhood = async (name: string, counts: unknown = COUNTS) => {
-    const place = neighborhoodPlace('a', 'Good', 4, 1);
+    const place = neighborhoodPlace('a', 'Good');
     apiHasNeighborhood([{ ...place, properties: { ...place.properties, neighborhood: name } }]);
     apiAlsoAnswersCounts(counts);
     return await open(`/neighborhood/${name.toLowerCase()}`);
@@ -420,7 +420,7 @@ describe('the footer', () => {
     [
       '/neighborhood/tempelhof-sch%C3%B6neberg',
       () => {
-        apiHasNeighborhood([neighborhoodPlace('a', 'Good', 4, 1)]);
+        apiHasNeighborhood([neighborhoodPlace('a', 'Good')]);
       },
     ],
     [
@@ -720,23 +720,21 @@ describe('no answer about the Place', () => {
   });
 });
 
-const neighborhoodPlace = (id: string, name: string, averageRating: number, ratingCount: number) => ({
+const neighborhoodPlace = (id: string, name: string) => ({
   id,
   properties: {
     name,
     address: `Street ${id}, 10823`,
     neighborhood: 'Tempelhof-Schöneberg',
-    averageRating,
-    ratingCount,
   },
 });
 
 describe('a Neighborhood', () => {
-  it('answers with its own head tags and every Place as a link with its address, best rated first', async () => {
+  it('answers with its own head tags and every Place as a link with its address, in the order given', async () => {
     apiHasNeighborhood([
-      neighborhoodPlace('a', 'Unrated', 0, 0),
-      neighborhoodPlace('b', 'Good', 4.2, 9),
-      neighborhoodPlace('c', 'Best & <b>', 4.9, 3),
+      neighborhoodPlace('c', 'Best & <b>'),
+      neighborhoodPlace('b', 'Good'),
+      neighborhoodPlace('a', 'Unrated'),
     ]);
     apiAlsoAnswersCounts({ data: { collections: [] } });
 
@@ -759,8 +757,8 @@ describe('a Neighborhood', () => {
 
   it('lists every Place in its structured data in the same order, after its breadcrumbs', async () => {
     apiHasNeighborhood([
-      neighborhoodPlace('b', 'Good', 4.2, 9),
-      neighborhoodPlace('c', 'Best </script><script>alert(1)</script>', 4.9, 3),
+      neighborhoodPlace('c', 'Best </script><script>alert(1)</script>'),
+      neighborhoodPlace('b', 'Good'),
     ]);
 
     const { html } = await open('/neighborhood/TEMPELHOF-sch%C3%B6neberg');
@@ -792,7 +790,7 @@ describe('a Neighborhood', () => {
   it.each(['/neighborhood/Tempelhof-SCH%C3%96NEBERG', '/Neighborhood/tempelhof-sch%C3%B6neberg/?sort=x'])(
     'has one lowercase canonical at %s',
     async (path) => {
-      apiHasNeighborhood([neighborhoodPlace('a', 'Good', 4, 1)]);
+      apiHasNeighborhood([neighborhoodPlace('a', 'Good')]);
 
       const { html } = await open(path);
 

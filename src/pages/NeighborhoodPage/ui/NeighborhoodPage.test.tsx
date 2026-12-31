@@ -300,7 +300,7 @@ describe('NeighborhoodPage', () => {
   it('shows Top rated first and then every Place in the Neighborhood', async () => {
     const great = place('a', 4.8, 10);
     const good = place('b', 4.1, 3);
-    renderPage({ topRated: [great], all: [good, great] });
+    renderPage({ topRated: [great], all: [great, good] });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Best Coffee Places in Mitte' })).toBeInTheDocument();
     const topRated = await screen.findByRole('region', { name: /top rated/i });
@@ -324,11 +324,15 @@ describe('NeighborhoodPage', () => {
     expect(await screen.findByRole('heading', { name: 'All 1 Place in Mitte' })).toBeInTheDocument();
   });
 
-  it('puts Places without a Rating last and marks them', async () => {
-    renderPage({ topRated: [], all: [place('new', 0, 0), place('low', 3.2, 4), place('high', 4.3, 9)] });
+  it('keeps the order of the API, where a 5.0 of few Ratings gives way, and marks Places without a Rating', async () => {
+    const many = place('many', 4.8, 40);
+    const few = place('few', 5, 2);
+    renderPage({ topRated: [many, few], all: [many, few, place('low', 3.2, 4), place('new', 0, 0)] });
 
-    const all = await screen.findByRole('region', { name: /all 3 places in mitte/i });
-    expect(cardNames(all)).toEqual(['Place high', 'Place low', 'Place new']);
+    const all = await screen.findByRole('region', { name: /all 4 places in mitte/i });
+    expect(cardNames(section(/top rated/i))).toEqual(['Place many', 'Place few']);
+    expect(cardNames(all)).toEqual(['Place many', 'Place few', 'Place low', 'Place new']);
+    expect(within(row(all, 'Place few')).getByText('(only 2 ratings)')).toBeInTheDocument();
     expect(within(all).getAllByText('No ratings yet — be the first')).toHaveLength(1);
   });
 
@@ -669,13 +673,13 @@ describe('NeighborhoodPage', () => {
   });
 
   describe('Top rated', () => {
-    const eight = Array.from({ length: 8 }, (_, i) => place(`t${i}`, 4.5 + i / 20, 5));
+    const eight = Array.from({ length: 8 }, (_, i) => place(`t${i}`, 4.9 - i / 20, 5));
 
-    it('shows the 6 best Places, best first', async () => {
+    it('shows the first 6 Places in the order of the API', async () => {
       renderPage({ topRated: eight, all: eight });
 
       const topRated = await screen.findByRole('region', { name: /top rated/i });
-      expect(cardNames(topRated)).toEqual(['Place t7', 'Place t6', 'Place t5', 'Place t4', 'Place t3', 'Place t2']);
+      expect(cardNames(topRated)).toEqual(['Place t0', 'Place t1', 'Place t2', 'Place t3', 'Place t4', 'Place t5']);
     });
 
     it('opens the map filtered by the Neighborhood and 4.5+ Rating on "See all N on the map"', async () => {
@@ -806,7 +810,7 @@ describe('NeighborhoodPage', () => {
       const a = place('a', 4.8, 10);
       renderPage({
         topRated: [],
-        all: [place('b', 4.9, 2), a],
+        all: [place('b', 4.9, 20), a],
         shortlists: shortlists(a),
         mocks: [addRatingMock('a', 4, addRating)],
       });

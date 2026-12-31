@@ -1,14 +1,13 @@
 import { SITE_NAME, SITE_URL } from '../../constants/site.js';
 import { getNeighborhoodPath } from '../paths/index.js';
-import { sortPlaces, type RatedPlace } from '../sortPlaces/index.js';
 import { buildPlaceList, type ListedPlace } from './placeList.js';
 import { buildBreadcrumbs } from './structuredData.js';
 import type { PageTags } from './types.js';
 
 export interface NeighborhoodTagsInput {
   neighborhood: string;
-  /** All of them, in any order. */
-  places: ReadonlyArray<ListedPlace & RatedPlace>;
+  /** All of them, in the order of the page. */
+  places: readonly ListedPlace[];
 }
 
 const getHeading = (neighborhood: string) => `Best Coffee Places in ${neighborhood}`;
@@ -24,6 +23,6 @@ export const buildNeighborhoodTags = ({ neighborhood, places }: NeighborhoodTags
   canonical: `${SITE_URL}${getNeighborhoodPath(neighborhood)}`,
   structuredData: [
     buildBreadcrumbs([{ name: neighborhood, path: getNeighborhoodPath(neighborhood) }]),
-    buildPlaceList(getHeading(neighborhood), sortPlaces(places)),
+    buildPlaceList(getHeading(neighborhood), places),
   ],
 });

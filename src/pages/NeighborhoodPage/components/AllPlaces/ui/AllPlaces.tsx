@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CardContribution } from 'features/RateNow';
 import { NeighborhoodPlaceRow } from 'entities/NeighborhoodPlaceCard';
 import { RoutePaths } from 'shared/constants';
-import { sortPlaces } from 'shared/lib/sortPlaces';
 import { RegularButton } from 'shared/ui/RegularButton';
 import { ALL_PLACES_ANCHOR } from '../../../constants';
 import { type NeighborhoodPlace } from '../../../types';
@@ -17,10 +16,9 @@ interface AllPlacesProps {
   onCardOpen: () => void;
 }
 
-/** Every Place of the Neighborhood as rows where people rate, best Average rating first, 20 at a time. */
+/** Every Place of the Neighborhood as rows where people rate, in the order of the API, 20 at a time. */
 export const AllPlaces = ({ neighborhood, places, total, onCardOpen }: AllPlacesProps) => {
   const [visibleCount, setVisibleCount] = useState(ALL_PLACES_PAGE_SIZE);
-  const sortedPlaces = useMemo(() => sortPlaces(places), [places]);
 
   return (
     <section
@@ -33,7 +31,7 @@ export const AllPlaces = ({ neighborhood, places, total, onCardOpen }: AllPlaces
         All {total} Place{total !== 1 ? 's' : ''} in {neighborhood}
       </h2>
       <ul className={cls.list}>
-        {sortedPlaces.slice(0, visibleCount).map((place) => (
+        {places.slice(0, visibleCount).map((place) => (
           <li key={place.id}>
             <NeighborhoodPlaceRow
               place={place}
@@ -45,7 +43,7 @@ export const AllPlaces = ({ neighborhood, places, total, onCardOpen }: AllPlaces
           </li>
         ))}
       </ul>
-      {visibleCount < sortedPlaces.length && (
+      {visibleCount < places.length && (
         <div className={cls.showMore}>
           <RegularButton
             onClick={() => {

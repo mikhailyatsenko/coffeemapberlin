@@ -6,7 +6,7 @@ import { type GetPlacesQuery } from 'shared/generated/graphql';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 import { BadgePill } from 'shared/ui/BadgePill';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
-import RatingWidget from 'shared/ui/RatingWidget/ui/RatingWidget';
+import { RatingSummary } from 'shared/ui/RatingSummary';
 
 import cls from './TooltipCardOnMap.module.scss';
 
@@ -15,7 +15,7 @@ interface TooltipCardOnMapProps {
 }
 
 export const TooltipCardOnMap = ({ properties }: TooltipCardOnMapProps) => {
-  const { averageRating, name, address, instagram } = properties;
+  const { averageRating, ratingCount, name, address, instagram } = properties;
 
   const placePath = generatePath(`/${RoutePaths.placePage}`, { id: properties.id });
 
@@ -48,9 +48,7 @@ export const TooltipCardOnMap = ({ properties }: TooltipCardOnMapProps) => {
           <div className={cls.iconsGroup}></div>
         </div>
 
-        <div className={cls.rating}>
-          <RatingWidget isClickable={false} rating={averageRating} /> {Boolean(averageRating) && averageRating}
-        </div>
+        <RatingSummary averageRating={averageRating} ratingCount={ratingCount} size="small" />
         {properties.neighborhood && (
           <BadgePill text={properties.neighborhood} color="green" size="small" className={cls.badgePill} />
         )}

@@ -9,8 +9,6 @@ const NEIGHBORHOOD_QUERY = /* GraphQL */ `
         properties {
           name
           address
-          averageRating
-          ratingCount
           neighborhood
         }
       }
@@ -20,7 +18,7 @@ const NEIGHBORHOOD_QUERY = /* GraphQL */ `
 
 interface NeighborhoodPlace {
   id: string;
-  properties: Pick<PlaceProperties, 'name' | 'address' | 'averageRating' | 'ratingCount' | 'neighborhood'>;
+  properties: Pick<PlaceProperties, 'name' | 'address' | 'neighborhood'>;
 }
 
 export interface Neighborhood {

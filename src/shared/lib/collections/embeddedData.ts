@@ -14,6 +14,6 @@ export const EMBEDDED_COLLECTION_ID = 'collection-data';
 export interface EmbeddedCollection {
   /** The Collection's own path, whatever the letter case of the address. */
   path: string;
-  /** All of them, best Average rating first. */
+  /** All of them, in the order of the API. */
   places: AnonymousPlace[];
 }

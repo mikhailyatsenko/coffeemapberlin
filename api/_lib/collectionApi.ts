@@ -42,7 +42,7 @@ const COLLECTION_QUERY = /* GraphQL */ `
 `;
 
 export interface CollectionData {
-  /** All of them, best Average rating first. */
+  /** All of them, in the order of the API. */
   places: AnonymousPlace[];
   /** How many Places each of the 28 Collections has, for the links. */
   totals: CollectionTotal[];

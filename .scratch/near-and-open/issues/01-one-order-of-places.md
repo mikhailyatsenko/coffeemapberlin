@@ -4,7 +4,7 @@
 
 **Blocked by:** the backend's `near-and-open` 01 and 02, both live
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -21,7 +21,17 @@
 
 ## Acceptance criteria
 
-- [ ] The order is the API's on the main page (all, Filters, Favorites), a Neighborhood's page, a Collection's page in the HTML of the function and in the structured data
-- [ ] 1 and 2 Ratings read "only …"; 3 and more as before; no Ratings as before
-- [ ] No card changes its height; nothing is cut at 390
-- [ ] Tests cover the order and the text
+- [x] The order is the API's on the main page (all, Filters, Favorites), a Neighborhood's page, a Collection's page in the HTML of the function and in the structured data
+- [x] 1 and 2 Ratings read "only …"; 3 and more as before; no Ratings as before
+- [x] No card changes its height; nothing is cut at 390
+- [x] Tests cover the order and the text
+
+## Comments
+
+- `sortPlaces` is deleted: every use could rely on the API's order. The main page needed no change, only tests: the first batch goes before the rest, whichever comes first, and Favorites and Search only leave Places out.
+- "only" makes the text about 30px wider. In narrow cards (a Collection's card at 390, a Neighborhood's row at 360 to 375) it pushed the count under the beans and the card grew by 20px. Now the count goes there only at the widths where "(2 ratings)" did; in between it breaks in two beside the beans, within their height. Heights were compared with the old text at 18 widths from 320 to 1920.
+- The card on the map uses `RatingSummary`. For that its photo is 96px wide instead of 100, and 76px when the card is narrower than 320 (beside the list on a tablet). It now says "5.0" for "5", and "No ratings yet — be the first" for a Place without Ratings.
+- The HTML function no longer asks for the Average rating and the Rating count of a Neighborhood's Places: only the sort used them.
+- Left as they were, since they don't use `RatingSummary`: "from 2 ratings" on a Place's page, in its HTML and its description; the beans without a count in the window of Favorites (`favoritePlaces`, which has no such order, nor the Rating count).
+- "best rated first" stays in the descriptions of a Neighborhood and a Collection: still true of a weighted rating.
+- Names on the map still give way by the plain Average rating (`src/features/LoadMap/lib/layers.ts`): that is no list.

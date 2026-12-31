@@ -14,7 +14,6 @@ import {
 import { getWeeklyHours } from '../../src/shared/lib/openingHours/index.js';
 import { getClosedMark, getCurrentHours, getRatingText } from '../../src/shared/lib/pageTags/index.js';
 import { getArticlePath, getJournalPath, getNeighborhoodPath, getPlacePath } from '../../src/shared/lib/paths/index.js';
-import { sortPlaces } from '../../src/shared/lib/sortPlaces/index.js';
 import type { CollectionData } from './collectionApi.js';
 import { escapeHtml } from './html.js';
 import type { Article, ArticleSummary } from './journalApi.js';
@@ -94,12 +93,12 @@ const fullLists = (collections: LinkedCollection[]) =>
     return links.length > 0 ? `<h2>${escapeHtml(theme.label)}</h2><p>Full lists: ${links.join(' · ')}</p>` : '';
   }).join('');
 
-/** Its Places in the order of the page's full list. */
+/** Its Places in the order of the API, as in the page's full list. */
 export const renderNeighborhoodContent = ({ name, places }: Neighborhood, totals: CollectionTotal[] | null) =>
   [
     `<main><h1>Best Coffee Places in ${escapeHtml(name)}</h1>`,
     fullLists(getNeighborhoodCollections(name, totals ?? [])),
-    placeList(sortPlaces(places)),
+    placeList(places),
     '</main>',
   ].join('');
 

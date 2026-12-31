@@ -28,3 +28,10 @@
 .muted {
   color: #919191;
 }
+
+/* Goes under the beans only where the text without "only" would: a narrow card breaks it beside them, within their height. */
+.few {
+  flex: 1 1 4.8em; /* the width of "(2 ratings)" */
+  min-height: 16px; /* a line of the usual count */
+  line-height: 1.2;
+}

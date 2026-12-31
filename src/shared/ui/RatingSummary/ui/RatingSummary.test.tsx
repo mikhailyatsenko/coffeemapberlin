@@ -17,10 +17,14 @@ describe('RatingSummary', () => {
     expect(screen.getByText('4.0')).toBeInTheDocument();
   });
 
-  it('reads "1 rating" for a single Rating', () => {
-    render(<RatingSummary averageRating={5} ratingCount={1} />);
+  it.each([
+    [1, '(only 1 rating)'],
+    [2, '(only 2 ratings)'],
+    [3, '(3 ratings)'],
+  ])('says for %i Ratings "%s"', (ratingCount, text) => {
+    render(<RatingSummary averageRating={5} ratingCount={ratingCount} />);
 
-    expect(screen.getByText('(1 rating)')).toBeInTheDocument();
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it('says the Place is unrated instead of showing a number when there are no Ratings', () => {

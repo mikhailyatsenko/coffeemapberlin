@@ -39,10 +39,10 @@ const renderCard = (ratingCount: number) =>
   );
 
 describe('NeighborhoodPlaceCard', () => {
-  it('reads "1 rating" for a Place with one Rating', () => {
+  it('reads "only 1 rating" for a Place with one Rating', () => {
     renderCard(1);
 
-    expect(screen.getByText('(1 rating)')).toBeInTheDocument();
+    expect(screen.getByText('(only 1 rating)')).toBeInTheDocument();
   });
 
   it('reads "N ratings" for a Place with several Ratings', () => {

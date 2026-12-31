@@ -89,6 +89,7 @@ const FILTERED: Array<[FilteredPlacesQueryVariables, string[]]> = [
   [{ minRating: 4 }, ['a', 'dog']],
   [{ neighborhood: ['Mitte', 'Pankow'] }, ['dog', 'mitte']],
   [{ minRating: 4.5 }, ['a']],
+  [{ minRating: 3 }, ['z', 'few', 'a']],
 ];
 const asKey = ({ minRating, neighborhood, featureIds }: FilteredPlacesQueryVariables) =>
   JSON.stringify([minRating, neighborhood, featureIds]);
@@ -359,6 +360,40 @@ describe('MainPage', () => {
       });
 
       expect(await screen.findByRole('heading', { name: 'Unable to Load Places' })).toBeInTheDocument();
+    });
+  });
+
+  describe('the order of the API', () => {
+    const rated = (id: string, averageRating: number, ratingCount: number) => {
+      const item = place(id);
+      return { ...item, properties: { ...item.properties, averageRating, ratingCount } };
+    };
+    const FIRST = getPlacesMock({ limit: 60, offset: 0 }, [rated('z', 4.8, 40), rated('few', 5, 2)]);
+    const REST = getPlacesMock({ offset: 60 }, [rated('low', 4.1, 9), rated('dog', 0, 0)]);
+    const ORDER = ['Place z', 'Place few', 'Place low', 'Place dog'];
+
+    it.each([
+      ['the first batch', [FIRST, { ...REST, delay: 50 }]],
+      ['the rest', [{ ...FIRST, delay: 50 }, REST]],
+    ])('is kept for every Place and Favorites when %s comes first', async (_, mocks) => {
+      renderMap('/', { mocks });
+      await expectPlaces(ORDER);
+
+      everyPlaceIsFavorite();
+
+      expect(mapPlaces()).toEqual(ORDER);
+    });
+
+    it('is kept for the Places of Filters', async () => {
+      renderMap('/?rating=3');
+
+      await expectPlaces(['Place z', 'Place few', 'Place a']);
+    });
+
+    it('is kept for the Places that Search finds', async () => {
+      renderMap('/?q=place', { mocks: [FIRST, REST] });
+
+      await expectPlaces(ORDER);
     });
   });
 

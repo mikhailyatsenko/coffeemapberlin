@@ -22,3 +22,5 @@ Status: needs-triage
 **Update (map-and-list ticket 04):** `MainPage.fit.test.tsx` repeats the Place fixture and the answers of the `places` and `filteredPlaces` queries once more.
 
 **Update (map-and-list ticket 06):** `MainPage.place.test.tsx` repeats the same fixture and answers, and the stand-in for the map library.
+
+**Update (near-and-open ticket 01):** `src/entities/TooltipCardOnMap/ui/TooltipCardOnMap.test.tsx` repeats the `GetPlaces` Place `properties` once more.
