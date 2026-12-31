@@ -8,7 +8,7 @@
 
 ## Why
 
-**32.** Of 633 Places 246 have 2 Ratings and look as sure as the rest. The API now orders every list (`places`, `filteredPlaces`, `neighborhoodShortlists`, `collection`) by a weighted rating: as if each Place had five more Ratings of 4.5; then Rating count, name; Places without Ratings last. The site still sorts by itself in some places: `src/shared/lib/sortPlaces`, used in `pages/NeighborhoodPage/components/{TopRatedPlaces,AllPlaces}` and in `api/_lib/content.ts`.
+**32.** Of 633 Places 246 have 2 Ratings and look as sure as the rest. The API now orders every list (`places`, `filteredPlaces`, `neighborhoodShortlists`, `collection`) by a weighted rating: as if each Place had five more Ratings of 4.5; then Rating count, name; Places without Ratings last. The site still sorts by itself in some places: `src/shared/lib/sortPlaces`, used in `pages/NeighborhoodPage/components/{TopRatedPlaces,AllPlaces}`, in `src/shared/lib/pageTags/neighborhoodTags.ts` (the structured data of a Neighborhood, on the page and in the HTML function) and in `api/_lib/content.ts`.
 
 ## Decisions
 
@@ -21,7 +21,7 @@
 
 ## Acceptance criteria
 
-- [ ] The order is the API's on the main page (all, Filters, Favorites), a Neighborhood's page, a Collection's page and in the HTML of the function
+- [ ] The order is the API's on the main page (all, Filters, Favorites), a Neighborhood's page, a Collection's page in the HTML of the function and in the structured data
 - [ ] 1 and 2 Ratings read "only …"; 3 and more as before; no Ratings as before
 - [ ] No card changes its height; nothing is cut at 390
 - [ ] Tests cover the order and the text

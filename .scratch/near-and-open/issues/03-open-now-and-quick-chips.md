@@ -12,18 +12,20 @@
 
 ## Decisions
 
+Work in two steps, each with its tests and its own commit: first the Open now Filter (address, narrowing, counts, panel, applied value), then the row of quick chips.
+
 **Open now**
 - A Filter like the others, in the address as `open=now`; anything else in `open` is ignored. It is in `Filters`, in the applied values ("Open now ×", name "open now"), in the badge on the funnel, in "Clear all", in the panel as a switch above Rating, and in `hasFilters`.
 - It is worked out in the browser with the function of ticket 02, from the hours the Places carry. The server isn't told: with Open now alone no request for filtered Places is made, all Places are narrowed; with others, their result is narrowed. It waits for every Place, as Search does.
 - Places without known hours are left out.
-- Time passes: when a Place closes or opens while the page is open, the list and the number follow. That is the same set (`placesKey` has `open=now`, not the time): neither the map nor the scroll moves.
-- Numbers must be right with it: the panel's "N places" (`features/FilterPanel/api/useResultCount.ts`) and what a removal would bring in an empty result (`useRemovals.ts`) both use the server's total today. With Open now on, count by the ids or hours of the answer instead. Mind the note about the shared cache in those files.
+- Time passes: when a Place closes or opens while the page is open, the list and the number follow. That is the same set (`placesKey` has `open=now`, not the time): neither the map nor the scroll moves. If the minute brings the same Places, return the same array, so that neither the list nor the map renders.
+- Numbers must be right with it: the panel's "N places" (`features/FilterPanel/api/useResultCount.ts`) and what a removal would bring in an empty result (`useRemovals.ts`) both use the server's total today. With Open now on, use a second query that asks for the ids of the filtered Places (`no-cache`, like the count) and count those that are open by the hours in the places store, once every Place has loaded. If Open now is the only value left, count the store without a request. In `useFilteredPlaces` the request depends on the Filters the server knows, not on `hasFilters`. Mind the note about the shared cache in those files.
 - At night few or none are open. The message for an empty result then works as for other Filters and offers to remove Open now.
 
 **Quick chips**
 - Fixed order: Open now, (Near me), Laptop-friendly, Outdoor seating, Dog-friendly. The last three are the Features `laptopFriendly`, `outdoorSeating`, `dogsAllowed`; their ids exist in `FeatureGroups`, but the chips' names are ours and don't wait for that query. An applied Feature with a quick chip has the same name in the row, the panel keeps its own.
 - A chip is a toggle (`aria-pressed`), with an icon like the Popular row's; pressed, it is filled and has a cross. Toggling is one history entry, like Apply.
-- One row, never two. Nothing applied: the quick chips, then the Collections of today's Popular row, set apart by their "Popular" title; the links and their order stay as they are. Something applied: the number of Places, the applied values that have no quick chip (each with a cross), the quick chips, "Clear all"; no Collections.
+- One row, never two. It is one `ChipRow` that stays mounted in both states, always a `section`, with the quick chips keyed the same; the Collections are a `nav` inside it. Extend `ChipRow` so that a title can stand in the middle. Turning a quick chip off, even the last applied value, leaves the focus on it; only "Clear all" and a removed value without a neighbour send the focus to the Filters button. Nothing applied: the quick chips, then the Collections of today's Popular row, set apart by their "Popular" title; the links and their order stay as they are. Something applied: the number of Places, the applied values that have no quick chip (each with a cross), the quick chips, "Clear all"; no Collections.
 - A pressed quick chip isn't repeated among the applied values. A chip keeps the keyboard's focus when pressed, and stays under the finger or pointer as far as the row allows: the row's scroll makes up for what is added before it.
 - When an address opens with a pressed chip that is out of sight, the row is scrolled to show it.
 - The quick chips show at once, before Places and counts load, in a place whose height is already kept: no shift. The row is hidden where it is now: suggestions of Search, one Place, Favorites. With Search typed and no suggestions the quick chips show.
