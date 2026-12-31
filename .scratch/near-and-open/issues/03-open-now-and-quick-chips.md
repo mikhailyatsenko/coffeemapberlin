@@ -1,0 +1,40 @@
+# 03: An "Open now" Filter and quick chips under Search
+
+**What to build:** a row of quick chips under Search: Open now, Laptop-friendly, Outdoor seating, Dog-friendly. One press turns a Filter on, another turns it off.
+
+**Blocked by:** 02 (Open status)
+
+**Status:** ready-for-agent
+
+## Why
+
+**9, 44.** There is no way to find what is open now, and the common wishes take four steps through the panel. Filters live in the address (`src/shared/lib/mapAddress`, `pages/MainPage/model/useMapAddress.ts`); the row of applied Filters is `pages/MainPage/components/AppliedFilters`, the Collections are in `PopularRow`; both are built on `components/ChipRow`. "Near me" is ticket 04 and joins the same chips: leave it room, don't build it.
+
+## Decisions
+
+**Open now**
+- A Filter like the others, in the address as `open=now`; anything else in `open` is ignored. It is in `Filters`, in the applied values ("Open now ×", name "open now"), in the badge on the funnel, in "Clear all", in the panel as a switch above Rating, and in `hasFilters`.
+- It is worked out in the browser with the function of ticket 02, from the hours the Places carry. The server isn't told: with Open now alone no request for filtered Places is made, all Places are narrowed; with others, their result is narrowed. It waits for every Place, as Search does.
+- Places without known hours are left out.
+- Time passes: when a Place closes or opens while the page is open, the list and the number follow. That is the same set (`placesKey` has `open=now`, not the time): neither the map nor the scroll moves.
+- Numbers must be right with it: the panel's "N places" (`features/FilterPanel/api/useResultCount.ts`) and what a removal would bring in an empty result (`useRemovals.ts`) both use the server's total today. With Open now on, count by the ids or hours of the answer instead. Mind the note about the shared cache in those files.
+- At night few or none are open. The message for an empty result then works as for other Filters and offers to remove Open now.
+
+**Quick chips**
+- Fixed order: Open now, (Near me), Laptop-friendly, Outdoor seating, Dog-friendly. The last three are the Features `laptopFriendly`, `outdoorSeating`, `dogsAllowed`; their ids exist in `FeatureGroups`, but the chips' names are ours and don't wait for that query. An applied Feature with a quick chip has the same name in the row, the panel keeps its own.
+- A chip is a toggle (`aria-pressed`), with an icon like the Popular row's; pressed, it is filled and has a cross. Toggling is one history entry, like Apply.
+- One row, never two. Nothing applied: the quick chips, then the Collections of today's Popular row, set apart by their "Popular" title; the links and their order stay as they are. Something applied: the number of Places, the applied values that have no quick chip (each with a cross), the quick chips, "Clear all"; no Collections.
+- A pressed quick chip isn't repeated among the applied values. A chip keeps the keyboard's focus when pressed, and stays under the finger or pointer as far as the row allows: the row's scroll makes up for what is added before it.
+- When an address opens with a pressed chip that is out of sight, the row is scrolled to show it.
+- The quick chips show at once, before Places and counts load, in a place whose height is already kept: no shift. The row is hidden where it is now: suggestions of Search, one Place, Favorites. With Search typed and no suggestions the quick chips show.
+- The heading "Popular" stays a heading for screen readers.
+
+## Acceptance criteria
+
+- [ ] One press on a chip filters the list and the map, a second returns everything; Back, a reload and a shared link keep it
+- [ ] Open now works alone, with other Filters, with Search and with an empty result; the counts in the row, the panel and the message agree with the list
+- [ ] The minute's change of the list moves neither the map nor the scroll
+- [ ] The row at 390, 768 and 1440: nothing applied, one quick chip, several, a quick chip with a Neighborhood; no layout shift
+- [ ] Keyboard and screen reader: state, number of Places, focus
+- [ ] `CONTEXT.md`: Filters include being open now
+- [ ] Tests cover the address, the narrowing, the counts and the row
