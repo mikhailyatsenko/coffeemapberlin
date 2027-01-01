@@ -118,13 +118,13 @@ export const useMapCamera = ({
     openCard(place, 'fly');
   }, [map, features, placeToShow, holdView, openCard]);
 
-  const handleMove = (event: ViewStateChangeEvent) => {
+  const handleMove = (event: ViewStateChangeEvent, isByHand: boolean) => {
     // Before `map` is set the library only takes up the last map again, still with the view it had there.
     if (!map || fitTo === 'place' || onePlaceKeyRef.current !== null) return;
     // Not `event.viewState`: after a change of the map's size it may be the one of an earlier page.
     const { lng, lat } = event.target.getCenter();
     setMapView({ longitude: lng, latitude: lat, zoom: event.target.getZoom() });
-    if (event.originalEvent) holdView();
+    if (isByHand) holdView();
   };
 
   return { holdView, handleMove };

@@ -1,7 +1,7 @@
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
-import { type MapRef, type ViewStateChangeEvent } from 'react-map-gl/maplibre';
+import { type RefObject, useCallback, useEffect, useState } from 'react';
+import { type MapRef } from 'react-map-gl/maplibre';
 import { isInArea } from 'shared/lib/area';
-import { getAreaInSight, getButtonSpot, type Spot } from '../lib/searchArea';
+import { getAreaInSight, type ButtonPosition, getButtonPosition } from '../lib/searchArea';
 import { type LoadMapProps } from '../types';
 
 interface SearchAreaOptions extends Pick<LoadMapProps, 'placesGeo' | 'placesKey' | 'areaPlaces' | 'onSearchArea'> {
@@ -25,43 +25,36 @@ export const useSearchArea = ({
 }: SearchAreaOptions) => {
   /** The set that was shown when the person last moved the map. */
   const [movedKey, setMovedKey] = useState<string | null>(null);
-  const [spot, setSpot] = useState<Spot | null>(null);
-  /** One turn of the wheel moves the map without `originalEvent`: the library loses it. */
-  const isWheelTurnedRef = useRef(false);
+  const [buttonPosition, setButtonPosition] = useState<ButtonPosition | null>(null);
   const isMoved = movedKey !== null && movedKey === placesKey;
   // A set that comes back later comes without the button; letters typed on the way to a word make no set.
   if (movedKey !== null && placesKey !== null && !isMoved) setMovedKey(null);
 
-  const findSpot = useCallback(() => {
+  const findPosition = useCallback(() => {
     const area = map && areaPlaces && getAreaInSight(map);
     if (!area) return null;
     const isInSight = ({ geometry }: (typeof features)[number]) => isInArea(geometry.coordinates, area);
     const foundCount = areaPlaces.filter(isInSight).length;
     const isSame = foundCount === features.length && features.every(isInSight);
-    return foundCount === 0 || isSame ? null : getButtonSpot(map, cardRef.current);
+    return foundCount === 0 || isSame ? null : getButtonPosition(map, cardRef.current);
   }, [map, areaPlaces, features, cardRef]);
 
   // The rest of the Places has loaded, one has closed, the card is gone. An opened card moves itself off the button.
   useEffect(() => {
-    if (isMoved && !isCardOpen) setSpot(findSpot());
-  }, [isMoved, isCardOpen, findSpot]);
+    if (isMoved && !isCardOpen) setButtonPosition(findPosition());
+  }, [isMoved, isCardOpen, findPosition]);
 
-  const handleMoveEnd = ({ originalEvent }: Pick<ViewStateChangeEvent, 'originalEvent'>) => {
-    const isShown = isMoved && spot !== null;
-    const isByHand = Boolean(originalEvent) || isWheelTurnedRef.current;
-    isWheelTurnedRef.current = false;
+  const handleMoveEnd = (isByHand: boolean) => {
+    const isShown = isMoved && buttonPosition !== null;
     if (isByHand) setMovedKey(placesKey);
     // The map's own move may take the button away, but never brings it.
     else if (!isShown) setMovedKey(null);
-    if (isByHand || isShown) setSpot(findSpot());
+    if (isByHand || isShown) setButtonPosition(findPosition());
   };
 
   return {
-    spot: isMoved && areaPlaces ? spot : null,
+    buttonPosition: isMoved && areaPlaces ? buttonPosition : null,
     handleMoveEnd,
-    handleWheel: () => {
-      isWheelTurnedRef.current = true;
-    },
     searchArea: () => {
       const area = map && getAreaInSight(map);
       if (area) onSearchArea(area);

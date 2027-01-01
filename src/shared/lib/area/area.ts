@@ -22,6 +22,10 @@ export const getAreaAround = (points: number[][]): Area => {
 export const isInArea = ([longitude, latitude]: number[], [west, south, east, north]: Area) =>
   longitude >= west && longitude <= east && latitude >= south && latitude <= north;
 
+/** Those in the area; all of them without one. */
+export const keepInArea = <T extends { geometry: { coordinates: number[] } }>(places: T[], area: Area | null): T[] =>
+  area ? places.filter(({ geometry }) => isInArea(geometry.coordinates, area)) : places;
+
 /** For an address: "13.3000,52.4000,13.5000,52.6000". */
 export const formatArea = (area: Area) => area.map((side) => side.toFixed(DECIMALS)).join(',');
 

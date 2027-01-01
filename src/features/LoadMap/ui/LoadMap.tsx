@@ -16,6 +16,7 @@ import {
   NAMES_LAYER_ID,
   unclusteredPointLayer,
 } from '../lib/layers';
+import { useHandMoves } from '../model/useHandMoves';
 import { useMapCamera } from '../model/useMapCamera';
 import { useMapClicks } from '../model/useMapClicks';
 import { useNameSides } from '../model/useNameSides';
@@ -31,6 +32,7 @@ export const LoadMap = ({ initialView, isLocating, onLocate, areaPlaces, onSearc
   const [map, setMap] = useState<MapRef | null>(null);
   const { openPlace, cardRef, open, close } = useOpenCard(map, placesGeo.features);
   const { holdView, handleMove } = useMapCamera({ ...target, map, openCard: open, closeCard: close });
+  const { isByHand, handleWheel, forgetWheel } = useHandMoves();
   const clicks = useMapClicks({
     map,
     onPlaceClick: (placeId) => {
@@ -42,7 +44,7 @@ export const LoadMap = ({ initialView, isLocating, onLocate, areaPlaces, onSearc
     onClickElsewhere: close,
   });
   const { nameSides, updateNameSides } = useNameSides(map, placesGeo.features);
-  const { spot, handleMoveEnd, handleWheel, searchArea } = useSearchArea({
+  const { buttonPosition, handleMoveEnd, searchArea } = useSearchArea({
     map,
     placesGeo,
     placesKey: target.placesKey,
@@ -60,10 +62,13 @@ export const LoadMap = ({ initialView, isLocating, onLocate, areaPlaces, onSearc
       reuseMaps
       initialViewState={initialView ?? DEFAULT_VIEW}
       // Every frame, not only the end of a move: a Place may be opened while the map still flies.
-      onMove={handleMove}
+      onMove={(event) => {
+        handleMove(event, isByHand(event));
+      }}
       onMoveEnd={(event) => {
         updateNameSides();
-        handleMoveEnd(event);
+        handleMoveEnd(isByHand(event));
+        forgetWheel();
       }}
       onWheel={handleWheel}
       onResize={updateNameSides}
@@ -113,7 +118,7 @@ export const LoadMap = ({ initialView, isLocating, onLocate, areaPlaces, onSearc
         </Popup>
       )}
       {position && <PersonDot position={position} />}
-      <SearchAreaButton spot={spot} onClick={searchArea} />
+      <SearchAreaButton position={buttonPosition} onClick={searchArea} />
       {isWide && <NavigationControl position="bottom-right" />}
       <LocateButton
         key={buttonCorner}

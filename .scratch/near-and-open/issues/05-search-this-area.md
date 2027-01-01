@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Quick chips). Runs after 04 (Near me). If 04 isn't resolved, leave out every rule and criterion about Near me and say so in Comments.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -25,10 +25,26 @@
 
 ## Acceptance criteria
 
-- [ ] Moving the map by hand brings the button; a press leaves in the list exactly the Places in the uncovered part of the map, and the map stands still
-- [ ] The map's own moves never bring it
-- [ ] Every combination above behaves as said: another Filter, Search, Open now, Near me, removing the chip, Clear all, Back, a reload, a shared link
-- [ ] No loop: one press is one change of the list and none of the map
-- [ ] At 390, 768 and 1440 the button overlaps nothing; it works by keyboard and is announced
-- [ ] `CONTEXT.md` has the term, distinct from Neighborhood
-- [ ] Tests cover the address, the narrowing, when the button shows, and the camera
+- [x] Moving the map by hand brings the button; a press leaves in the list exactly the Places in the uncovered part of the map, and the map stands still
+- [x] The map's own moves never bring it
+- [x] Every combination above behaves as said: another Filter, Search, Open now, Near me, removing the chip, Clear all, Back, a reload, a shared link
+- [x] No loop: one press is one change of the list and none of the map
+- [x] At 390, 768 and 1440 the button overlaps nothing; it works by keyboard and is announced
+- [x] `CONTEXT.md` has the term, distinct from Neighborhood
+- [x] Tests cover the address, the narrowing, when the button shows, and the camera
+
+## Comments
+
+- While an area is on, "it would change nothing" is judged by what a press would give: the button is there when what Filters and Search leave in sight, the present area aside, is something and isn't the present list. Without an area that is the rule of the ticket word for word.
+- The button isn't there while another set loads or a word is being typed: the map goes to that set.
+- With the open card in its way the button stands near the bottom of the map instead, and isn't there when the card is in both places. A card that opens moves itself off the button, as off the others.
+- Pressing it puts the focus on the Filters button, as the other buttons that go away do. A screen reader hears "Search this area" when it comes and the number of Places after a press.
+- The rule of the camera is `keepsMap` in `shared/lib/placesKey`: the map stays when the sets differ only by the area, and while the same area stays. Near me turned off together with an area moves nothing either.
+- Several steps of history at once that change the area and another Filter, and leaving Favorites with an area on, show the area.
+- Two presses in a row, a Filter and then the chip of the area before the answer comes, count as both going together: the map goes to the results.
+- Near me takes away the area that was on when it was pressed. One chosen while the person is being found stays.
+- A Neighborhood taken from the suggestions of Search narrows within the area, as every Filter does. If nothing is left, the message offers to remove the area.
+- "Reset Filters" in the panel takes the area away too. With nothing found, the panel says that only the area on the map counts.
+- The library says nothing of the person after a single turn of a mouse wheel (no `originalEvent`), so the map's hook `useHandMoves` listens to the wheel too. That also keeps the view they chose that way while Places still load.
+- Checked in the built site at 390, 768 and 1440, at 11:00 on a Wednesday, and at 1440 with the real time at night: drag, swipe, wheel, zoom button, arrow keys, Enter on the button, reload, Back, the card under the button, Near me (the location was played by a fake in the page).
+- After the review: a sideways wheel could let the map's next own move bring the button, and one turn of the wheel while Places loaded didn't hold the view. Both are fixed, with tests.

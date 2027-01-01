@@ -5,7 +5,7 @@ import { getBoxOnMap, getFreeArea } from './cardPlacement';
 import { overlap } from './cardShift';
 
 /** In the map's own pixels. */
-export interface Spot {
+export interface ButtonPosition {
   x: number;
   y: number;
 }
@@ -27,15 +27,16 @@ export const getAreaInSight = (map: MapRef): Area | null => {
  * Where "Search this area" stands: over the middle of what is seen of the map, near its top, or near its bottom when the
  * open card is in the way. `null` when it is in the way of both.
  */
-export const getButtonSpot = (map: MapRef, card: HTMLElement | null): Spot | null => {
+export const getButtonPosition = (map: MapRef, card: HTMLElement | null): ButtonPosition | null => {
   const container = map.getContainer();
   const { left, top, right, bottom } = getFreeArea(container);
   const { width, height } = SEARCH_AREA_BUTTON;
   const x = (left + right) / 2;
   const cardBox = card && getBoxOnMap(card, container);
   const y = [top + SEARCH_AREA_MARGIN, bottom - DATA_NOTE_HEIGHT - height].find(
-    (spotY) =>
-      !cardBox || !overlap(cardBox, { left: x - width / 2, right: x + width / 2, top: spotY, bottom: spotY + height }),
+    (buttonY) =>
+      !cardBox ||
+      !overlap(cardBox, { left: x - width / 2, right: x + width / 2, top: buttonY, bottom: buttonY + height }),
   );
   return y === undefined ? null : { x, y };
 };

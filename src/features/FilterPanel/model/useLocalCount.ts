@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useOpenPlaces } from 'shared/hooks/useOpenPlaces';
-import { isInArea } from 'shared/lib/area';
+import { keepInArea } from 'shared/lib/area';
 import { type Filters } from 'shared/lib/mapAddress';
 import { usePlacesStore } from 'shared/stores/places';
 
@@ -18,9 +18,8 @@ export const useLocalCount = (needsOpen: boolean) => {
       ({ openNow, area }: Pick<Filters, 'openNow' | 'area'>, ids?: string[]) => {
         if (!isComplete) return undefined;
         const among = ids && new Set(ids);
-        return (openNow ? openPlaces : places).filter(
-          ({ id, geometry }) => (!among || among.has(id)) && (!area || isInArea(geometry.coordinates, area)),
-        ).length;
+        const kept = keepInArea(openNow ? openPlaces : places, area);
+        return among ? kept.filter(({ id }) => among.has(id)).length : kept.length;
       },
     [places, openPlaces, isComplete],
   );

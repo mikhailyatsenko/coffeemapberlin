@@ -1,7 +1,7 @@
 import { type MapRef } from 'react-map-gl/maplibre';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAP_COVER } from 'shared/lib/mapCover';
-import { getAreaInSight, getButtonSpot } from './searchArea';
+import { getAreaInSight, getButtonPosition } from './searchArea';
 
 const addElement = (left: number, top: number, width: number, height: number, isCover = false) => {
   const element = document.createElement('div');
@@ -44,7 +44,7 @@ describe('what is seen of the map', () => {
     addElement(472, 70, 600, 42, true);
 
     expect(getAreaInSight(map)).toEqual([13.047, 52.916, 13.144, 52.9948]);
-    expect(getButtonSpot(map, null)).toEqual({ x: 955, y: 64 });
+    expect(getButtonPosition(map, null)).toEqual({ x: 955, y: 64 });
   });
 
   it('is the area between the row of chips and the strip on a phone', () => {
@@ -53,7 +53,7 @@ describe('what is seen of the map', () => {
     addElement(0, 726, 390, 150, true);
 
     expect(getAreaInSight(map)).toEqual([13, 52.9334, 13.039, 52.9908]);
-    expect(getButtonSpot(map, null)).toEqual({ x: 195, y: 104 });
+    expect(getButtonPosition(map, null)).toEqual({ x: 195, y: 104 });
   });
 
   it('holds all corners of a turned map', () => {
@@ -69,8 +69,8 @@ describe('what is seen of the map', () => {
 
   it('has the button at the bottom when the open card is in its way, and nowhere when it is in both', () => {
     const map = addMap(390, 840);
-    expect(getButtonSpot(map, addElement(40, 40, 300, 200))?.y).toBe(760);
-    expect(getButtonSpot(map, addElement(40, 300, 300, 200))?.y).toBe(12);
-    expect(getButtonSpot(map, addElement(40, 40, 300, 850))).toBeNull();
+    expect(getButtonPosition(map, addElement(40, 40, 300, 200))?.y).toBe(760);
+    expect(getButtonPosition(map, addElement(40, 300, 300, 200))?.y).toBe(12);
+    expect(getButtonPosition(map, addElement(40, 40, 300, 850))).toBeNull();
   });
 });

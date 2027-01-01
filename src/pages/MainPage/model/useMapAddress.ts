@@ -19,7 +19,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 /** Marks the entries the main page writes itself, to tell them from links that open it. */
 const OWN_ENTRY = { isMapWrite: true };
 
-/** Whether these are the same Places, in whatever order; Near me, which makes another one, takes the area away. */
+/** Whether nothing but Near me and the area it takes away tells these apart. */
 const isSameChoice = (a: MapSelection, b: MapSelection) =>
   getMapPath({ ...a, nearMe: false, area: null }) === getMapPath({ ...b, nearMe: false, area: null });
 
@@ -68,7 +68,7 @@ export const useMapAddress = () => {
     cancelPending();
     setSearchQuery(applied.searchQuery);
     // An address shows exactly its Places; only Back or "Back to map" from another page returns to the map as it
-    // was left, and Back that only turns Near me on or off leaves the choice as it is. One Place is never shown as
+    // was left, and Back over a press of Near me leaves the choice as it is. One Place is never shown as
     // Favorites.
     const last = writtenRef.current;
     const isOnlyOrder = isPop && applied.nearMe !== last.nearMe && isSameChoice(applied, last);

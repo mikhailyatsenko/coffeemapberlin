@@ -105,7 +105,8 @@ const ALL = [12, 4, 1, 15, 8, 3];
 /** What the server finds for any rating. */
 const RATED = [12, 1, 3];
 
-const batchMock = (variables: Record<string, unknown>, places: Place[]): MockedResponse => ({
+const batchMock = (variables: Record<string, unknown>, places: Place[], delay = 0): MockedResponse => ({
+  delay,
   request: { query: GetPlacesDocument, variables },
   maxUsageCount: Number.POSITIVE_INFINITY,
   result: { data: { places: { __typename: 'PlacesResult', places, total: ALL.length } } },
@@ -169,12 +170,12 @@ const settle = async (ms = 30) => {
     await new Promise((resolve) => setTimeout(resolve, ms));
   });
 };
-const openSite = async (path = '/', { filteredDelay = 0 } = {}) => {
+const openSite = async (path = '/', { filteredDelay = 0, moreDelay = 0 } = {}) => {
   render(
     <MockedProvider
       mocks={[
         batchMock({ limit: 60, offset: 0 }, ALL.slice(0, 3).map(place)),
-        batchMock({ offset: 60 }, ALL.slice(3).map(place)),
+        batchMock({ offset: 60 }, ALL.slice(3).map(place), moreDelay),
         filteredMock(filteredDelay),
         ...COUNT_MOCKS,
         { request: { query: CollectionTotalsDocument }, result: { data: { collections: [] } } },
@@ -205,6 +206,13 @@ const moveMap = (left: number, { byHand = true } = {}) => {
     onMoveEnd?.(event as Parameters<NonNullable<MapProps['onMoveEnd']>>[0]);
   });
 };
+/** One turn: the library then moves the map without saying that it was by hand. */
+const turnWheel = (deltaY: number) => {
+  act(() => {
+    const event: unknown = { originalEvent: new WheelEvent('wheel', { deltaX: 50, deltaY }) };
+    mapProps.mock.lastCall![0].onWheel?.(event as Parameters<NonNullable<MapProps['onWheel']>>[0]);
+  });
+};
 const button = () => screen.queryByRole('button', { name: 'Search this area' });
 const press = (name: string | RegExp) => {
   fireEvent.click(screen.getByRole('button', { name }));
@@ -227,7 +235,7 @@ const expectNoMove = () => {
   expect(flyTo).not.toHaveBeenCalled();
 };
 
-/** From 13.3 on; from 13.305 on. */
+/** What is seen from 13.3 on, and from 13.35 on. */
 const AREA = 'area=13.3000,52.4800,13.4000,52.5200';
 const NEXT_AREA = 'area=13.3500,52.4800,13.4500,52.5200';
 
@@ -281,12 +289,26 @@ describe('MainPage: Search this area', () => {
 
   it('comes after one turn of the wheel, which the library reports as a move of its own', async () => {
     await openSite();
-    act(() => {
-      const event: unknown = {};
-      mapProps.mock.lastCall![0].onWheel?.(event as Parameters<NonNullable<MapProps['onWheel']>>[0]);
-    });
+    turnWheel(100);
     moveMap(0, { byHand: false });
     expect(button()).toBeInTheDocument();
+  });
+
+  it('doesn’t take a sideways wheel, which moves nothing, for a move by hand', async () => {
+    await openSite();
+    turnWheel(0);
+    moveMap(0, { byHand: false });
+    expect(button()).not.toBeInTheDocument();
+  });
+
+  it('leaves the map where one turn of the wheel brought it while the rest of the Places loaded', async () => {
+    await openSite('/?open=now', { moreDelay: 60 });
+    turnWheel(100);
+    moveMap(5, { byHand: false });
+    press('Search this area');
+    await settle(90);
+    expect(shown()).toEqual([12, 8]);
+    expectNoMove();
   });
 
   it('isn’t there when every Place is in sight, or none is', async () => {

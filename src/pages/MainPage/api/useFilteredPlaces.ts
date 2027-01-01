@@ -20,7 +20,7 @@ interface OnePlaceOptions {
  */
 export const useFilteredPlaces = (addressFilters: Filters, { place, isPending }: OnePlaceOptions) => {
   const { filters, appliedValues, isChecking } = useKnownFilters(addressFilters);
-  // Whether a Place is open now is worked out here, from what this leaves.
+  // Whether a Place is open now or in the area is worked out here, from what this leaves.
   const isFiltered = hasServerFilters(filters);
 
   // Asked before the check is over: nearly always the values are right, and the Places come without a wait.
