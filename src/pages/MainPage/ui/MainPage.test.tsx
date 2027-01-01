@@ -78,6 +78,7 @@ const place = (id: string): Place => ({
     ratingCount: 5,
     isFavorite: false,
     googleId: null,
+    shortlistIds: [],
     openingHours: HOURS[id]
       ? WEEK_DAYS.map((day) => ({ __typename: 'OpeningHour' as const, day, hours: HOURS[id] }))
       : [],
@@ -117,7 +118,7 @@ const filteredMock = (delay = 0): MockedResponse<Record<string, unknown>, Filter
           __typename: 'FilteredPlacesResult',
           places: ids.map((id) => ({
             ...place(id),
-            properties: { ...place(id).properties, favoriteCount: 0, ownRating: null, shortlistIds: [] },
+            properties: { ...place(id).properties, favoriteCount: 0, ownRating: null },
           })),
           total: ids.length,
         },

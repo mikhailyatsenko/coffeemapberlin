@@ -93,6 +93,7 @@ const place = (number: number): Place => ({
     ratingCount: 5,
     isFavorite: false,
     googleId: null,
+    shortlistIds: [],
     openingHours: WEEK_DAYS.map((day) => ({
       __typename: 'OpeningHour',
       day,
@@ -122,7 +123,7 @@ const filteredMock = (delay: number): MockedResponse<Record<string, unknown>, Fi
         __typename: 'FilteredPlacesResult',
         places: RATED.map(place).map((item) => ({
           ...item,
-          properties: { ...item.properties, favoriteCount: 0, ownRating: null, shortlistIds: [] },
+          properties: { ...item.properties, favoriteCount: 0, ownRating: null },
         })),
         total: RATED.length,
       },

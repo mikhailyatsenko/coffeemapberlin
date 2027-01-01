@@ -163,6 +163,7 @@ const mainPageAnswers: Record<string, Answer> = {
             isFavorite: false,
             neighborhood: 'Neukölln',
             googleId: null,
+            shortlistIds: [],
             openingHours: [],
           },
         })),

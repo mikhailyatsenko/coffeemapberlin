@@ -64,6 +64,7 @@ const PLACE: PlacesDataWithGeo['features'][number] = {
     instagram: '',
     ratingCount: 0,
     isFavorite: false,
+    shortlistIds: [],
   },
 };
 

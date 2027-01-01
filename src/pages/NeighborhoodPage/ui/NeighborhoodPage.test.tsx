@@ -762,8 +762,8 @@ describe('NeighborhoodPage', () => {
       const topRated = await screen.findByRole('region', { name: /top rated/i });
       const all = section(/all 1 place in mitte/i);
       for (const element of [card(topRated, 'Place a'), row(all, 'Place a')]) {
-        expect(iconNames(element)).toEqual(['Good for work', 'Dog friendly', 'Breakfast & brunch']);
-        expect(within(element).getByTitle('Dog friendly')).toBeInTheDocument();
+        expect(iconNames(element)).toEqual(['Laptop-friendly', 'Dog-friendly', 'Breakfast & brunch']);
+        expect(within(element).getByTitle('Dog-friendly')).toBeInTheDocument();
       }
     });
 
@@ -773,8 +773,8 @@ describe('NeighborhoodPage', () => {
 
       const topRated = await screen.findByRole('region', { name: /top rated/i });
       expect(iconNames(card(topRated, 'Place e'))).toEqual([
-        'Good for work',
-        'Dog friendly',
+        'Laptop-friendly',
+        'Dog-friendly',
         'Outdoor seating',
         'Breakfast & brunch',
       ]);
@@ -795,7 +795,7 @@ describe('NeighborhoodPage', () => {
       renderPage({ topRated: [newer], all: [newer] });
 
       const topRated = await screen.findByRole('region', { name: /top rated/i });
-      expect(iconNames(card(topRated, 'Place n'))).toEqual(['Dog friendly']);
+      expect(iconNames(card(topRated, 'Place n'))).toEqual(['Dog-friendly']);
     });
   });
 

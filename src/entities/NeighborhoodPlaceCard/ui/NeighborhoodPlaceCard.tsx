@@ -3,10 +3,10 @@ import { IMAGEKIT_CDN_URL } from 'shared/constants';
 import { shortAddress } from 'shared/lib/address';
 import { getPlacePath } from 'shared/lib/paths';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
+import { AmenityIcons } from 'shared/ui/AmenityIcons';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
 import { OpenStatus } from 'shared/ui/OpenStatus';
 import { RatingSummary } from 'shared/ui/RatingSummary';
-import { AmenityIcons } from '../components/AmenityIcons';
 import { type NeighborhoodPlaceCardProps } from '../types';
 import cls from './NeighborhoodPlaceCard.module.scss';
 

@@ -113,6 +113,7 @@ const place = (number: number): Place => ({
     ratingCount: 5,
     isFavorite: false,
     googleId: null,
+    shortlistIds: [],
     openingHours: [],
     neighborhood: 'Mitte',
   },
@@ -140,7 +141,7 @@ const filteredMock: MockedResponse<Record<string, unknown>, FilteredPlacesQueryV
         __typename: 'FilteredPlacesResult',
         places: [7, 2, 4].map(place).map((item) => ({
           ...item,
-          properties: { ...item.properties, favoriteCount: 0, ownRating: null, shortlistIds: [] },
+          properties: { ...item.properties, favoriteCount: 0, ownRating: null },
         })),
         total: 3,
       },

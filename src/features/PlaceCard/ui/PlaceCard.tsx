@@ -9,7 +9,7 @@ import { IMAGEKIT_CDN_URL, RoutePaths } from 'shared/constants';
 import { type GetPlacesQuery } from 'shared/generated/graphql';
 import { showPlaceOnMap } from 'shared/stores/places';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
-
+import { AmenityIcons } from 'shared/ui/AmenityIcons';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
 import { NeighborhoodLine } from 'shared/ui/NeighborhoodLine';
 import { OpenStatus } from 'shared/ui/OpenStatus';
@@ -68,6 +68,7 @@ const PlaceCardComponent = ({ properties, index, distance }: PlaceCardProps) => 
           alt=""
           errorFallbackUrl="/places-images/default-place-img.jpg"
         />
+        <AmenityIcons shortlistIds={properties.shortlistIds} className={cls.amenities} />
       </div>
       <div className={cls.content}>
         <div className={cls.cardHeader}>

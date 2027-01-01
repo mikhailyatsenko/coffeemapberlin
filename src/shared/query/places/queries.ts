@@ -26,6 +26,7 @@ export const GET_PLACES = gql`
             hours
           }
           googleId
+          shortlistIds
         }
       }
       total

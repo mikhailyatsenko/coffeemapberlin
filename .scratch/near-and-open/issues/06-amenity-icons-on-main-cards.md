@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Quick chips)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -21,8 +21,17 @@
 
 ## Acceptance criteria
 
-- [ ] The icons are on the main page's cards at 390, 768 and 1440, in all lists: all, Filters, Search, Favorites, Near me (only if ticket 04 is resolved)
-- [ ] One Place has the same icons on the main page and on its Neighborhood's page
-- [ ] The strip's height at 390 and the scroll of the vertical list are as before; the longest combination (long name, status, distance, icons, badge) isn't cut or overlapped
-- [ ] The size of the start code grows by no more than the icons themselves
-- [ ] Tests cover a Place with all, some and none
+- [x] The icons are on the main page's cards at 390, 768 and 1440, in all lists: all, Filters, Search, Favorites, Near me (only if ticket 04 is resolved)
+- [x] One Place has the same icons on the main page and on its Neighborhood's page
+- [x] The strip's height at 390 and the scroll of the vertical list are as before; the longest combination (long name, status, distance, icons, badge) isn't cut or overlapped
+- [x] The size of the start code grows by no more than the icons themselves
+- [x] Tests cover a Place with all, some and none
+
+## Comments
+
+- The icons lie over the bottom of the photo at every width, not only at 767 and narrower: beside the text there is no room for four of them without a taller card, and the vertical list has to scroll as before.
+- The names changed in `AmenityIcons` itself, so on a Neighborhood's page too: "Laptop-friendly" (was "Good for work") and "Dog-friendly" (was "Dog friendly"). The titles of that page's Shortlists stay as they were.
+- The card on the map has them too, two by two over its photo, out of the flow, so its size can't change. They stand beside the photo's link, not in it, or the link would be named by them. On a touch screen a tap there goes through to the photo; with a mouse they show their names and don't open the Place.
+- The code worked around no difference between the lists' types; only the tests added an empty `shortlistIds` to the filtered Places by hand, and that is gone.
+- Checked in the built site. Every card's height is the same as in the build before: 135px in the strip at 390, the same total scroll at 1440 (99437px). Filters at 768 with the clock at 11:00 on a Wednesday; Search, Near me and Favorites at 390 with the real time (the location was played by a fake in the page). The server gives the same `shortlistIds` in `places` and `filteredPlaces` for all 637 Places.
+- The start code is 0.16 KB larger gzipped.

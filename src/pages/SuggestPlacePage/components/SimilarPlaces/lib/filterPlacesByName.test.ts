@@ -15,6 +15,7 @@ const makePlace = (name: string): Place => ({
     instagram: '',
     ratingCount: 0,
     isFavorite: false,
+    shortlistIds: [],
   },
 });
 

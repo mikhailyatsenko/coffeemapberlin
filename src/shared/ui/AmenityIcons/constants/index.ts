@@ -13,8 +13,8 @@ interface Amenity {
 
 /** The icon for each Shortlist's Amenities, the same on every card and row. */
 export const AMENITIES: Record<ShortlistId, Amenity> = {
-  [ShortlistId.work]: { name: 'Good for work', Icon: WifiIcon },
-  [ShortlistId.dogFriendly]: { name: 'Dog friendly', Icon: PetsIcon },
+  [ShortlistId.work]: { name: 'Laptop-friendly', Icon: WifiIcon },
+  [ShortlistId.dogFriendly]: { name: 'Dog-friendly', Icon: PetsIcon },
   [ShortlistId.outdoorSeating]: { name: 'Outdoor seating', Icon: OutdoorIcon },
   [ShortlistId.breakfastBrunch]: { name: 'Breakfast & brunch', Icon: EatsIcon },
 };

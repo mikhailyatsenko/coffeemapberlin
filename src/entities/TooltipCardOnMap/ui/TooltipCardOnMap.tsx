@@ -4,6 +4,7 @@ import instagramIcon from 'shared/assets/instagram.svg';
 import { IMAGEKIT_CDN_URL, RoutePaths } from 'shared/constants';
 import { type GetPlacesQuery } from 'shared/generated/graphql';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
+import { AmenityIcons } from 'shared/ui/AmenityIcons';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
 import { NeighborhoodLine } from 'shared/ui/NeighborhoodLine';
 import { OpenStatus } from 'shared/ui/OpenStatus';
@@ -38,6 +39,8 @@ export const TooltipCardOnMap = ({ properties, distance }: TooltipCardOnMapProps
           />
         </div>
       </NavLink>
+      {/* Beside the photo's link, not in it: a link would take their names for its own. */}
+      <AmenityIcons shortlistIds={properties.shortlistIds} className={cls.amenities} />
 
       <div className={cls.content}>
         <div className={cls.header}>
