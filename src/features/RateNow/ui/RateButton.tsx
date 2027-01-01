@@ -1,15 +1,14 @@
-import EditIcon from 'shared/assets/edit-icon.svg?react';
+import BeanIcon from 'shared/assets/rating-bean.svg?react';
 import { trackEvent } from 'shared/lib/analytics';
 import { useAuthStore } from 'shared/stores/auth';
-import { RegularButton } from 'shared/ui/RegularButton';
 
 import { getActor } from '../lib/getActor';
 import { type RateButtonProps } from '../types';
 
 export type { RateButtonProps };
 
-/** The Place header's way to the "Been here? Rate it" block; shows the person's Rating once there is one. */
-export const RateButton = ({ placeId, rating, onClick }: RateButtonProps) => {
+/** The way to the "Been here? Rate it" block from elsewhere on the Place page; says the person's Rating once there is one. */
+export const RateButton = ({ placeId, rating, onClick, className }: RateButtonProps) => {
   const user = useAuthStore((s) => s.user);
 
   const handleClick = () => {
@@ -24,16 +23,10 @@ export const RateButton = ({ placeId, rating, onClick }: RateButtonProps) => {
     onClick();
   };
 
-  return rating ? (
-    <RegularButton
-      variant="ghost"
-      theme="neutral"
-      rightIcon={<EditIcon width={16} height={16} />}
-      onClick={handleClick}
-    >
-      Your rating: {rating}
-    </RegularButton>
-  ) : (
-    <RegularButton onClick={handleClick}>Rate place</RegularButton>
+  return (
+    <button type="button" className={className} onClick={handleClick}>
+      <BeanIcon width={20} height={20} fill="currentColor" aria-hidden />
+      {rating ? `Your rating: ${rating}` : 'Rate'}
+    </button>
   );
 };

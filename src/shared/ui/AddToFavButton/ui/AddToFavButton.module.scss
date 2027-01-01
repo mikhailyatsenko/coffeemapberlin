@@ -130,14 +130,10 @@
   transition: background-color 0.2s;
 }
 
-.square {
+/* The bubbles of a tap go past the icon. */
+.labelled {
+  overflow: hidden;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #e5e7eb;
-  border-radius: 4px;
-  padding: 6.5px;
 }
 
 @keyframes topBubbles {

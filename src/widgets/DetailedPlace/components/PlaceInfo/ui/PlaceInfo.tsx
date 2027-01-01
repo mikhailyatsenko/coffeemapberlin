@@ -4,7 +4,7 @@ import instagramIcon from 'shared/assets/instagram.svg';
 import logo from 'shared/assets/logo.svg';
 import cls from '../../../ui/DetailedPlace.module.scss';
 
-interface SidebarProps {
+interface PlaceInfoProps {
   address: string;
   phone?: string | null;
   googleId?: string | null;
@@ -14,11 +14,10 @@ interface SidebarProps {
   openOnMap: () => void;
   openOnGoogleMaps: () => void;
   setShowReportInaccuracyModal: (show: boolean) => void;
-  /** Blocks shown below the Sidebar's own. */
-  children?: React.ReactNode;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({
+/** The details of a Place and its opening hours. */
+export const PlaceInfo: React.FC<PlaceInfoProps> = ({
   address,
   phone,
   googleId,
@@ -28,9 +27,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   openOnMap,
   openOnGoogleMaps,
   setShowReportInaccuracyModal,
-  children,
 }) => (
-  <aside className={cls.sidebar}>
+  <aside className={cls.info}>
     <div className={cls.block}>
       <h3 className={cls.blockTitle}>Place info</h3>
 
@@ -99,6 +97,5 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <OpeningHours openingHours={openingHours ?? []} />
       </div>
     ) : null}
-    {children}
   </aside>
 );

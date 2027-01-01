@@ -16,7 +16,8 @@ interface AddToFavButtonProps extends React.HTMLAttributes<HTMLButtonElement> {
   placeName: string;
   isFavorite: boolean;
   size?: 'small' | 'medium' | 'large';
-  theme: 'circle' | 'square';
+  /** `labelled` says in words whether the Place is saved, and leaves the button's own look to `className`. */
+  theme: 'circle' | 'labelled';
 }
 
 export const AddToFavButton = ({
@@ -25,6 +26,7 @@ export const AddToFavButton = ({
   placeName,
   theme,
   size = 'small',
+  className,
   ...props
 }: AddToFavButtonProps) => {
   const [isAnimating, setIsAnimating] = useState(false);
@@ -125,7 +127,7 @@ export const AddToFavButton = ({
 
   return (
     <button
-      className={cls[theme]}
+      className={clsx(cls[theme], className)}
       onClick={handleClick}
       title={effectiveIsFavorite ? 'Remove this place from favorites' : 'Add this place to favorites'}
       {...props}
@@ -137,6 +139,7 @@ export const AddToFavButton = ({
           [cls.updating]: isUpdating,
         })}
       ></div>
+      {theme === 'labelled' && (effectiveIsFavorite ? 'Saved' : 'Save')}
     </button>
   );
 };

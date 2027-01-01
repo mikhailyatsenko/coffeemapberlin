@@ -1,0 +1,75 @@
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+
+  /* Off the Navbar, which the photo beside it touches. */
+  @media (width > 768px) {
+    padding-top: 12px;
+  }
+}
+
+.title {
+  max-width: 100%;
+  font-size: 32px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+
+  @media (width <= 768px) {
+    font-size: 28px;
+  }
+}
+
+.closedMark {
+  display: block;
+  margin-top: 4px;
+  font-size: 18px;
+  color: var(--accent-primary-active);
+}
+
+.link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.findAnother {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.hours {
+  width: 100%;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Both classes, to win over the component's own size whichever comes later. */
+.hours .openStatus {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* The link is easier to tap, and the line as high as without it. */
+.address .link {
+  display: inline-block;
+  padding: 10px 0;
+  margin: -10px 0;
+}
+
+.description {
+  margin-top: 4px;
+}
+
+.charCounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+
+  &:empty {
+    display: none;
+  }
+}

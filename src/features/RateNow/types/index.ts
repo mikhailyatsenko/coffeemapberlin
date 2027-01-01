@@ -6,6 +6,8 @@ export interface RateButtonProps {
   rating?: number | null;
   /** Takes the person to the "Been here? Rate it" block. */
   onClick: () => void;
+  /** The button's whole look: it has none of its own. */
+  className?: string;
 }
 
 /** Where a contribution was made, sent with `rating_saved` and `contribution_failed`. */

@@ -1,40 +1,14 @@
-.skeletonPage {
+.lines {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.skeletonHeader {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  max-width: 1200px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 0 16px;
-  gap: 2rem;
-  align-items: center;
-}
-
-.briefInfo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 12px;
 }
 
-.headerImg {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.skeletonBlock {
-  position: relative;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 16px;
+/* As PlaceFacts. */
+.facts {
+  @media (width > 768px) {
+    padding-top: 12px;
+  }
 }
 
 .shimmer {
@@ -70,101 +44,11 @@
 
 .title {
   height: 32px;
-  width: 60%;
+  width: 80%;
   border-radius: 8px;
 }
 
-.description {
-  height: 48px;
-  width: 100%;
-  border-radius: 8px;
-  margin-top: 8px;
-}
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.badge {
-  height: 24px;
-  width: 64px;
-  border-radius: 12px;
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.button {
-  height: 40px;
-  width: 140px;
-  border-radius: 8px;
-}
-
-.squareImage {
-  aspect-ratio: 1;
-  width: 100%;
-  border-radius: 8px;
-}
-
-.layout {
-  max-width: 1200px;
-  margin: 0 auto;
-  width: 100%;
-  padding: 16px;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-  grid-template-areas: 'sidebar' 'main';
-}
-
-.sidebar,
-.main {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.row {
+.line {
   height: 20px;
-  width: 100%;
   border-radius: 6px;
-}
-
-@media (width <= 768px) {
-  .skeletonHeader {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
-    gap: 2rem;
-    text-align: center;
-  }
-
-  .briefInfo {
-    order: 2;
-  }
-
-  .headerImg {
-    order: 1;
-    padding-left: 0;
-  }
-}
-
-@media (width <= 480px) {
-  .headerImg .squareImage {
-    width: min(400px, 100%);
-  }
-}
-
-@media (min-width: 768px) {
-  .layout {
-    grid-template-columns: 1fr 320px;
-    gap: 24px;
-    grid-template-areas: 'main sidebar';
-  }
 }

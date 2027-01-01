@@ -1,0 +1,1 @@
+export { PlaceFacts } from './PlaceFacts';

@@ -1,0 +1,87 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  white-space: nowrap;
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+
+  /* A touch would leave it on. */
+  @media (hover: hover) {
+    &:hover {
+      background: var(--bg-hover);
+    }
+  }
+}
+
+/* The rate block stands right there on a wide screen. */
+.action.rate {
+  display: none;
+}
+
+@media (width <= 768px) {
+  /* What the bar takes from the bottom of the screen. */
+  :root:has(.actions) {
+    --place-bar-height: calc(57px + env(safe-area-inset-bottom, 0px));
+    --toasts-bottom: calc(var(--place-bar-height) + 16px);
+
+    scroll-padding-bottom: var(--place-bar-height);
+  }
+
+  /* Room for it after the end of the page. */
+  :root:has(.actions) :global(#root)::after {
+    flex: none;
+    height: var(--place-bar-height);
+    content: '';
+  }
+
+  .actions {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 15; /* under the Navbar with its menu, and under windows */
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    height: var(--place-bar-height);
+    padding: 0 8px env(safe-area-inset-bottom, 0);
+    background: var(--bg-elevated);
+    border-top: 1px solid var(--border-primary);
+
+    /* Comes back a moment late, so that a press that takes the focus from a field still lands where it was aimed. */
+    transition: visibility 0s 0.25s;
+  }
+
+  :root:has(textarea:focus, input:not([type='checkbox'], [type='radio'], [type='file']):focus) .actions {
+    visibility: hidden;
+    transition: none;
+  }
+
+  .action,
+  .action.rate {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0;
+    font-size: 12px;
+    border: none;
+    border-radius: 0;
+  }
+
+  .action.rate {
+    color: var(--accent-primary-active);
+  }
+}

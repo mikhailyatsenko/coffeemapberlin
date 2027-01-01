@@ -869,14 +869,14 @@ describe('RateBlock', () => {
     expect(trackedEvents('rating_saved')).toHaveLength(1);
     expect(useModalStore.getState().modalContentVariant).toBe(modalBefore);
   });
-  it('takes a person with no Rating from the header button to the beans', async () => {
+  it('takes a person with no Rating from the Rate button to the beans', async () => {
     const user = userEvent.setup();
     const scrollIntoView = vi.fn();
     // jsdom has no scrolling, so the stub stands in for it.
     Element.prototype.scrollIntoView = scrollIntoView;
     renderRateBlock([], null, { withRateButton: true });
 
-    await user.click(screen.getByRole('button', { name: 'Rate place' }));
+    await user.click(screen.getByRole('button', { name: 'Rate' }));
 
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(bean(1)).toHaveFocus();
@@ -885,7 +885,7 @@ describe('RateBlock', () => {
     ]);
   });
 
-  it('shows the Rating on the header button and opens the beans on it for a change', async () => {
+  it('shows the Rating on the Rate button and opens the beans on it for a change', async () => {
     const user = userEvent.setup();
     Element.prototype.scrollIntoView = vi.fn();
     renderRateBlock([], 3, { withRateButton: true });

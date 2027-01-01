@@ -20,90 +20,36 @@
   cursor: pointer;
 }
 
-.header {
+.top {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: fit-content;
-  max-width: 1200px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   width: 100%;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 0 16px;
-  gap: 2rem;
-  align-items: center;
 
-  .briefInfo {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-
-    .title {
-      text-align: center;
-      font-size: 32px;
-      line-height: 1.2;
-      margin: 0;
-    }
-
-    .closedMark {
-      display: block;
-      margin-top: 8px;
-      font-size: 18px;
-      font-weight: var(--font-weight-medium);
-      color: var(--accent-primary-active);
-    }
-
-    .neighborhoodLink {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      text-align: center;
-      text-decoration: underline;
-      color: var(--text-primary);
-    }
-
-    .description {
-      text-align: center;
-      text-wrap: balance;
-    }
-  }
-
-  .headerImg {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    aspect-ratio: 1;
-
-    .neighborhood {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      z-index: 3;
-    }
-  }
-
-  @media (width <= 768px) {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
-    gap: 2rem;
-    text-align: center;
-    min-height: auto;
-
-    .briefInfo {
-      order: 2;
-    }
-
-    .headerImg {
-      padding-left: 0;
-      order: 1;
-    }
+  /* The last row takes what the photo leaves beside itself, and the rate block fills it. */
+  @media (width > 768px) {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
   }
 }
 
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.photo {
+  aspect-ratio: 4 / 3;
+
+  @media (width > 768px) {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    align-self: start;
+    aspect-ratio: 1;
+  }
+}
+
+.rateBlock {
+  display: grid;
 }
 
 .secondaryBtn {
@@ -118,29 +64,59 @@
   gap: 8px;
 }
 
-.rateBlock {
-  max-width: 1200px;
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   width: 100%;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 16px;
+
+  /* Reviews stand beside the two others; the last row takes the height they add, so no hole comes between those. */
+  @media (width > 768px) {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    column-gap: 24px;
+  }
 }
 
-.layout {
-  max-width: 1200px;
-  margin: 0 auto;
-  width: 100%;
-  padding: 16px;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-  grid-template-areas: 'sidebar' 'main';
+.held {
+  visibility: hidden;
 }
 
 .main {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  grid-area: main;
+
+  @media (width > 768px) {
+    grid-row: 1 / 3;
+    grid-column: 1;
+  }
+}
+
+.info,
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @media (width > 768px) {
+    grid-column: 2;
+  }
+
+  &:empty {
+    display: none;
+  }
+}
+
+.more {
+  @media (width > 768px) {
+    position: sticky;
+    top: 90px;
+    align-self: start;
+  }
 }
 
 .block {
@@ -160,35 +136,6 @@
   padding: 0 6px;
   font-weight: var(--font-weight-medium);
   font-size: 14px;
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.charCounts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.sidebar {
-  position: sticky;
-  top: 90px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  grid-area: sidebar;
-  height: fit-content;
-  max-height: 1000vh;
-
-  @media (width <= 768px) {
-    position: static;
-    max-height: none;
-  }
 }
 
 .infoRow {
@@ -214,12 +161,6 @@
   margin-top: 12px;
 }
 
-.inlineFav {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .icon {
   width: 18px;
   height: 18px;
@@ -227,12 +168,4 @@
   align-items: center;
   justify-content: center;
   line-height: 1;
-}
-
-@media (min-width: 768px) {
-  .layout {
-    grid-template-columns: 1fr 320px;
-    gap: 24px;
-    grid-template-areas: 'main sidebar';
-  }
 }

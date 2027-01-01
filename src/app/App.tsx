@@ -28,7 +28,8 @@ const App = () => {
       <AppRouter />
       {!matchPath(RoutePaths.main, location.pathname) && <Footer />}
       <UndoDeletion />
-      <Toaster position="bottom-center" />
+      {/* Above what a page keeps at the bottom of the screen. */}
+      <Toaster position="bottom-center" containerStyle={{ bottom: 'var(--toasts-bottom, 16px)' }} />
     </GoogleOAuthProvider>
   );
 };

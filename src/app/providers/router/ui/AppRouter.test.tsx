@@ -329,7 +329,7 @@ describe('head tags of a Place page', () => {
     open('/place/a', PLACE_TAGS);
 
     await waitFor(() => {
-      expect(document.querySelector('.skeletonPage')).toBeInTheDocument();
+      expect(document.querySelector('.shimmer')).toBeInTheDocument();
     });
 
     expect(head()).toEqual(HEAD_FROM_FUNCTION);

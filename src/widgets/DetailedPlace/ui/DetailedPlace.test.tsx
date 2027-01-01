@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
 import {
   BusinessStatus,
+  type CharacteristicCounts,
   CollectionTotalsDocument,
   PlaceDocument,
   type PlaceQuery,
@@ -17,6 +18,7 @@ import {
 import { trackEvent } from 'shared/lib/analytics';
 import { getBerlinDay, WEEK_DAYS } from 'shared/lib/openingHours';
 import { setUser } from 'shared/stores/auth';
+import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
 import { openMap } from 'shared/stores/lastMap';
 import { DetailedPlace } from './DetailedPlace';
 
@@ -35,7 +37,7 @@ const unmarked = { __typename: 'CharacteristicData', pressed: false, count: 0 } 
 
 // Same Characteristic keys as the production default, so a schema change can't silently drift out of sync.
 const zeroCounts = {
-  __typename: 'CharacteristicCounts',
+  __typename: 'CharacteristicCounts' as const,
   ...(Object.fromEntries(Object.keys(ZERO_CHARACTERISTIC_COUNTS).map((key) => [key, unmarked])) as Record<
     keyof Omit<typeof ZERO_CHARACTERISTIC_COUNTS, '__typename'>,
     typeof unmarked
@@ -43,7 +45,7 @@ const zeroCounts = {
 };
 
 interface PlaceData {
-  characteristicCounts?: typeof zeroCounts | null;
+  characteristicCounts?: CharacteristicCounts | null;
   /** Labels in catalogue order. */
   features?: string[] | null;
   /** By id, for when the id matters. */
@@ -54,6 +56,10 @@ interface PlaceData {
   businessStatus?: BusinessStatus;
   neighborhood?: string;
   images?: string[];
+  address?: string;
+  description?: string;
+  ratingCount?: number;
+  googleId?: string | null;
   openingHours?: Array<{ __typename: 'OpeningHour'; day: string; hours: string }>;
 }
 
@@ -71,6 +77,10 @@ const place = (
     neighborhood = '',
     images = [],
     openingHours = [],
+    address = '',
+    description = '',
+    ratingCount = 0,
+    googleId = null,
   }: PlaceData = {},
 ): PlaceQuery =>
   ({
@@ -83,16 +93,16 @@ const place = (
         __typename: 'PlaceProperties',
         id: placeId,
         name,
-        description: '',
-        address: '',
+        description,
+        address,
         images,
         instagram: null,
         averageRating,
         isFavorite: false,
         neighborhood,
         ortsteil: ortsteil && { __typename: 'Ortsteil', id: ortsteil },
-        ratingCount: 0,
-        googleId: null,
+        ratingCount,
+        googleId,
         businessStatus,
         openingHours,
         additionalInfo,
@@ -555,6 +565,138 @@ describe('DetailedPlace links to more Places', () => {
   });
 });
 
+describe('DetailedPlace facts and actions', () => {
+  const todayHours = () => [
+    { __typename: 'OpeningHour' as const, day: getBerlinDay(new Date()), hours: 'Open 24 hours' },
+  ];
+  const FULL: PlaceData = {
+    averageRating: 4.5,
+    ratingCount: 12,
+    address: 'Teststr. 1, 10999',
+    neighborhood: 'Mitte',
+    description: 'A quiet room.',
+    googleId: 'ChIJ1',
+    characteristicCounts: { ...zeroCounts, freeWifi: { ...unmarked, count: 7 } },
+  };
+  const facts = () => screen.getByRole('heading', { level: 1 }).parentElement!;
+  const rateButton = () => within(facts()).getByRole('button', { name: /^(Rate|Your rating: \d)$/ });
+  const saveButton = (name: string) => screen.getByRole('button', { name });
+
+  const openPlace = async (data: PlaceData, ownRating?: number) => {
+    renderPlacePage([placeMock('a', 'Bonanza', data), reviewsMock('a', { ownRating })], 'a');
+    await (ownRating ? ratedBlock() : findBeansHeading());
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    // jsdom has no scrolling.
+    Element.prototype.scrollIntoView = vi.fn();
+    setUser(null);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.mocked(trackEvent).mockClear();
+    useGuestFavoritesStore.setState({ ids: [] });
+  });
+
+  it('come in the order of what matters, then the rate block and the rest', async () => {
+    await openPlace({ ...FULL, features: ['Wi-Fi'], openingHours: todayHours() });
+
+    const inOrder = [
+      screen.getByRole('img', { name: 'Bonanza image 1' }),
+      screen.getByRole('heading', { level: 1, name: 'Bonanza' }),
+      screen.getByText('4.5'),
+      screen.getByText('(12 ratings)'),
+      screen.getByText('Today: Open 24 hours'),
+      screen.getByRole('link', { name: 'Mitte' }),
+      screen.getByRole('link', { name: 'Directions' }),
+      screen.getByText('A quiet room.'),
+      within(facts()).getByText('7'),
+      screen.getByRole('heading', { name: 'Been here? Rate it' }),
+      screen.getByRole('heading', { name: 'Place info' }),
+      screen.getByRole('heading', { name: 'Opening hours' }),
+      screen.getByRole('heading', { name: 'Reviews' }),
+      screen.getByRole('heading', { name: 'Features' }),
+    ];
+    inOrder.slice(1).forEach((element, index) => {
+      expect(inOrder[index].compareDocumentPosition(element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(screen.getByRole('link', { name: 'Mitte' })).toHaveAttribute('href', '/neighborhood/mitte');
+    expect(screen.getByRole('link', { name: 'Mitte' }).parentElement).toHaveTextContent('Teststr. 1, 10999 · Mitte');
+  });
+
+  it('leave out what is not known', async () => {
+    await openPlace({});
+
+    expect(facts()).toHaveTextContent(/^Bonanza\s?No ratings yet — be the first\s?Directions\s?Save\s?Rate$/);
+    expect(screen.queryByRole('heading', { name: 'Opening hours' })).not.toBeInTheDocument();
+  });
+
+  it('lead to the way there on Google Maps, in a new tab', async () => {
+    await openPlace(FULL);
+
+    const link = screen.getByRole('link', { name: 'Directions' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(new URL(link.getAttribute('href') ?? '').searchParams.get('destination_place_id')).toBe('ChIJ1');
+  });
+
+  it('say whether the Place is saved', async () => {
+    await openPlace(FULL);
+
+    await userEvent.click(saveButton('Save'));
+    expect(saveButton('Saved')).toBeInTheDocument();
+
+    await userEvent.click(saveButton('Saved'));
+    expect(saveButton('Save')).toBeInTheDocument();
+  });
+
+  it('take a person to the beans, counted once', async () => {
+    await openPlace(FULL);
+
+    await userEvent.click(rateButton());
+
+    expect(screen.getByRole('radio', { name: '1 of 5' })).toHaveFocus();
+    expect(trackedEvents('rate_place_click')).toHaveLength(1);
+  });
+
+  it('say the person’s Rating', async () => {
+    await openPlace(FULL, 4);
+
+    expect(rateButton()).toHaveTextContent('Your rating: 4');
+  });
+
+  it('take a person to the beans also when the rate block comes after the press', async () => {
+    renderPlacePage([placeMock('a', 'Bonanza', FULL), reviewsMock('a', { delay: 100 })], 'a');
+    await screen.findByRole('heading', { level: 1 });
+    expect(beansHeading()).not.toBeInTheDocument();
+
+    await userEvent.click(rateButton());
+    await findBeansHeading();
+
+    expect(screen.getByRole('radio', { name: '1 of 5' })).toHaveFocus();
+  });
+
+  it('take nobody to the beans of another Place than the one asked for', async () => {
+    const { navigateTo } = renderPlacePage(
+      [
+        placeMock('a', 'Bonanza', FULL),
+        reviewsMock('a', { delay: 100_000 }),
+        placeMock('b', 'Five Elephant', FULL),
+        reviewsMock('b'),
+      ],
+      'a',
+    );
+    await screen.findByRole('heading', { level: 1, name: 'Bonanza' });
+    await userEvent.click(rateButton());
+
+    navigateTo('b');
+    await findBeansHeading();
+
+    expect(screen.getByRole('radio', { name: '1 of 5' })).not.toHaveFocus();
+  });
+});
+
 describe('Opening hours on the Place page', () => {
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
@@ -577,7 +719,9 @@ describe('Opening hours on the Place page', () => {
     renderPlacePage([placeMock('a', 'Bonanza', { openingHours }), reviewsMock('a')], 'a');
     await findBeansHeading();
 
+    // Once on the page: the block of the opening hours leaves it to the facts.
     expect(screen.getByText('Closed · opens 10 AM')).toBeInTheDocument();
+    expect(screen.getByText('Today: 10 AM to 1 PM, 2 to 6 PM')).toBeInTheDocument();
     expect(screen.getByText('Today:').parentElement).toHaveTextContent('Today: 10 AM to 1 PM, 2 to 6 PM');
 
     await userEvent.click(screen.getByRole('button', { name: 'Show all days schedule' }));
@@ -635,7 +779,7 @@ describe('DetailedPlace of a closed Place', () => {
 
     expect(heading).toHaveAccessibleName('Bonanza');
     expect(neighborhoodLink()).not.toBeInTheDocument();
-    expect(screen.getByText('8 AM to 6 PM')).toBeInTheDocument();
+    expect(screen.getByText('Today: 8 AM to 6 PM')).toBeInTheDocument();
   });
 });
 

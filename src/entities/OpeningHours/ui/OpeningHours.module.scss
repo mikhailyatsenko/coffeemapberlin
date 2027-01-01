@@ -16,12 +16,6 @@
   background: var(--accent-primary-soft);
 }
 
-/* Both classes, to win over the component's own size whichever comes later. */
-.openingHours .openStatus {
-  font-size: 14px;
-  line-height: 19px;
-}
-
 .openingHoursToday {
   font-size: 14px;
   font-weight: var(--font-weight-medium);
@@ -52,7 +46,6 @@
     padding: 10px 12px;
   }
 
-  .openingHours .openStatus,
   .openingHoursToday {
     font-size: 13px;
   }

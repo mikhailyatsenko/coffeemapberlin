@@ -191,7 +191,7 @@ const queryButton = (name: string) => screen.queryByRole('button', { name });
 const beansHeading = () => screen.queryByRole('heading', { name: 'Been here? Rate it' });
 const bean = (rating: number) => screen.getByRole('radio', { name: `${rating} of 5` });
 const marks = () => screen.queryByRole('list', { name: 'Your marks' });
-const numbersShown = () => document.querySelector('.briefInfo')?.textContent;
+const numbersShown = () => document.querySelector('.facts')?.textContent;
 const toastSays = (text: string) =>
   screen.getAllByRole('status').some((status) => status.classList.contains('sr-only') && status.textContent === text);
 
@@ -234,9 +234,9 @@ describe('DetailedPlace when the person removes their Rating or Review', () => {
     expect(toastSays('Rating removed')).toBe(true);
     expect(bean(1)).toHaveFocus();
     expect(document.querySelectorAll('.RateBlock .filledStar')).toHaveLength(0);
-    expect(button('Rate place')).toBeInTheDocument();
+    expect(button('Rate')).toBeInTheDocument();
     // The numbers are never guessed.
-    expect(numbersShown()?.replace('Rate place', '')).toBe(before?.replace('Your rating: 2', ''));
+    expect(numbersShown()?.replace('Rate', '')).toBe(before?.replace('Your rating: 2', ''));
 
     fireEvent.click(button('Undo'));
     expect(button('change')).toHaveFocus();

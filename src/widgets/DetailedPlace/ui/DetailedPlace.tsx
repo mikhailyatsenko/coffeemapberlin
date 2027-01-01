@@ -1,32 +1,35 @@
 // import { driver } from 'driver.js';
-import React, { useCallback, useMemo, useRef, useState, memo } from 'react';
+import clsx from 'clsx';
+import React, { useCallback, useMemo, useState, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BackToMapLink } from 'features/BackToMapLink';
-import { RateBlock, type RateBlockHandle, RateButton } from 'features/RateNow';
+import { RateBlock } from 'features/RateNow';
 import { SendReportInaccuracyForm } from 'features/SendReportInaccuracyForm';
 import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
 import { usePlaceQuery } from 'shared/generated/graphql';
-import { type Characteristic } from 'shared/generated/graphql';
 import { getMapPath } from 'shared/lib/mapAddress';
 import { buildPlaceTags, getCurrentHours, isPermanentlyClosed } from 'shared/lib/pageTags';
 import { hidePendingMarks } from 'shared/lib/reviewCache';
 import { usePendingDeletions } from 'shared/stores/pendingDeletions';
-import { AddToFavButton } from 'shared/ui/AddToFavButton';
-import { characteristicsMap } from 'shared/ui/CharacteristicCountsIcon';
 import { Modal } from 'shared/ui/Modal';
 import { PageHead, PendingPageHead } from 'shared/ui/PageHead';
 import { usePlaceReviews } from '../api/usePlaceReviews';
 import { ErrorPlace } from '../components/ErrorPlace';
-import { Header } from '../components/Header';
+import { ImageSlider } from '../components/ImageSlider';
 import { MoreLikeThis } from '../components/MoreLikeThis';
 import { NewDetailedPlaceCardSkeleton } from '../components/NewDetailedPlaceCardSkeleton';
+import { PlaceActions } from '../components/PlaceActions';
+import { PlaceFacts } from '../components/PlaceFacts';
 import { PlaceFeatures } from '../components/PlaceFeatures';
+import { PlaceInfo } from '../components/PlaceInfo';
+import { RateBlockPlaceholder } from '../components/RateBlockPlaceholder';
 import { ReviewsBlock } from '../components/ReviewsBlock';
-import { Sidebar } from '../components/Sidebar';
 import { REVIEW_TEXT_SELECTOR } from '../constants/reviewText';
 import { getAmenityNames } from '../lib/getAmenityNames';
 import { isMissingPlace } from '../lib/isMissingPlace';
 import { useEditOnArrival } from '../model/useEditOnArrival';
+import { useFocusBeans } from '../model/useFocusBeans';
+import { useHoldsBlocksBelow } from '../model/useHoldsBlocksBelow';
 import { usePlaceCollections } from '../model/usePlaceCollections';
 import { useShowsRateBlock } from '../model/useShowsRateBlock';
 import cls from './DetailedPlace.module.scss';
@@ -41,13 +44,9 @@ interface DetailedPlaceProps {
 const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFound }) => {
   const navigate = useNavigate();
 
-  const rateBlockRef = useRef<RateBlockHandle>(null);
   const [isEditingReview, setIsEditingReview] = useState(false);
   const [editInitialText, setEditInitialText] = useState('');
   const [showReportInaccuracyModal, setShowReportInaccuracyModal] = useState(false);
-
-  // Precompute static keys to satisfy hooks order (before any early returns)
-  const characteristicKeys = useMemo(() => Array.from(characteristicsMap.keys()), []);
 
   const {
     data: placeData,
@@ -70,6 +69,11 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
     hasReviews: Boolean(placeReviewsData),
     hasReviewsError: Boolean(placeReviewsError),
   });
+  const holdsBlocksBelow = useHoldsBlocksBelow({
+    placeId,
+    hasPlace: Boolean(placeData?.place?.properties),
+    showsRateBlock,
+  });
   const displayedReviews = useMemo(() => {
     const own = placeReviewsData?.placeReviews.ownReview;
     const others = placeReviewsData?.placeReviews.othersSorted ?? [];
@@ -82,9 +86,7 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
     setIsEditingReview(true);
   }, []);
 
-  const focusBeans = useCallback(() => {
-    rateBlockRef.current?.focusBeans();
-  }, []);
+  const { rateBlockRef, focusBeans } = useFocusBeans(placeId);
 
   useEditOnArrival({
     isSettled: Boolean(placeReviewsData) || Boolean(placeReviewsError),
@@ -223,61 +225,81 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
     rawCharacteristicCounts ?? ZERO_CHARACTERISTIC_COUNTS,
     pendingDeletions,
   );
+  const { coordinates } = placeData.place.geometry;
+  const currentHours = getCurrentHours({ businessStatus, openingHours });
+
   return (
     <div className={cls.page}>
       <PageHead
         tags={buildPlaceTags({
           ...placeData.place.properties,
           id: placeData.place.id,
-          coordinates: placeData.place.geometry.coordinates,
+          coordinates,
         })}
       />
-      <Header
-        placeId={placeId}
-        name={name}
-        businessStatus={businessStatus}
-        description={description}
-        neighborhood={neighborhood}
-        images={images || []}
-        ratingCount={ratingCount}
-        averageRating={averageRating}
-        characteristicCounts={characteristicCounts}
-        characteristicKeys={characteristicKeys as Characteristic[]}
-        headerActions={
-          <>
-            <RateButton placeId={placeId} rating={ownReview?.userRating} onClick={focusBeans} />
-
-            <AddToFavButton
-              id="favorite-button"
-              theme="square"
-              placeName={name}
-              placeId={placeId}
-              size="medium"
-              isFavorite={isFavorite}
-            />
-          </>
-        }
-      />
-
-      {showsRateBlock && (
-        <div className={cls.rateBlock}>
-          <RateBlock
-            ref={rateBlockRef}
-            key={placeId}
-            placeId={placeId}
-            rating={ownReview?.userRating}
-            characteristicCounts={characteristicCounts}
-            hasReviewText={Boolean(ownReview?.text)}
-            ownReviewId={ownReview?.id}
-            ownReviewPhotoNumbers={ownReview?.photoNumbers}
-            onAddReviewText={() => {
-              document.querySelector<HTMLTextAreaElement>(REVIEW_TEXT_SELECTOR)?.focus();
-            }}
-          />
+      <header className={cls.top}>
+        <div className={cls.photo}>
+          <ImageSlider key={placeId} placeId={placeId} images={images || []} placeName={name} />
         </div>
-      )}
 
-      <div className={cls.layout}>
+        <PlaceFacts
+          name={name}
+          businessStatus={businessStatus}
+          averageRating={averageRating}
+          ratingCount={ratingCount}
+          openingHours={currentHours}
+          address={address}
+          neighborhood={neighborhood}
+          description={description}
+          characteristicCounts={characteristicCounts}
+          actions={
+            <PlaceActions
+              placeId={placeId}
+              name={name}
+              address={address}
+              coordinates={coordinates}
+              googleId={googleId}
+              isFavorite={isFavorite}
+              rating={ownReview?.userRating}
+              onRate={focusBeans}
+            />
+          }
+        />
+
+        <div className={cls.rateBlock}>
+          {showsRateBlock ? (
+            <RateBlock
+              ref={rateBlockRef}
+              key={placeId}
+              placeId={placeId}
+              rating={ownReview?.userRating}
+              characteristicCounts={characteristicCounts}
+              hasReviewText={Boolean(ownReview?.text)}
+              ownReviewId={ownReview?.id}
+              ownReviewPhotoNumbers={ownReview?.photoNumbers}
+              onAddReviewText={() => {
+                document.querySelector<HTMLTextAreaElement>(REVIEW_TEXT_SELECTOR)?.focus();
+              }}
+            />
+          ) : (
+            <RateBlockPlaceholder />
+          )}
+        </div>
+      </header>
+
+      <div className={clsx(cls.layout, holdsBlocksBelow && cls.held)}>
+        <PlaceInfo
+          address={address}
+          phone={phone}
+          googleId={googleId}
+          instagram={instagram}
+          website={website}
+          openingHours={currentHours}
+          openOnMap={openOnMap}
+          openOnGoogleMaps={openOnGoogleMaps}
+          setShowReportInaccuracyModal={setShowReportInaccuracyModal}
+        />
+
         <main className={cls.main}>
           <ReviewsBlock
             placeId={placeId}
@@ -295,24 +317,14 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
           />
         </main>
 
-        <Sidebar
-          address={address}
-          phone={phone}
-          googleId={googleId}
-          instagram={instagram}
-          website={website}
-          openingHours={getCurrentHours({ businessStatus, openingHours })}
-          openOnMap={openOnMap}
-          openOnGoogleMaps={openOnGoogleMaps}
-          setShowReportInaccuracyModal={setShowReportInaccuracyModal}
-        >
+        <aside className={cls.more}>
           <PlaceFeatures key={placeId} features={features} amenityNames={getAmenityNames(additionalInfo)} />
           <MoreLikeThis
             collections={collections}
-            // The Header of a Place that closed for good leads there already.
+            // The facts of a Place that closed for good lead there already.
             neighborhood={isPermanentlyClosed(businessStatus) ? null : neighborhood}
           />
-        </Sidebar>
+        </aside>
       </div>
 
       <div className={cls.breadcrumbs}>

@@ -1,8 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { useEachMinute } from 'shared/hooks/useEachMinute';
-import { getBerlinDay } from 'shared/lib/openingHours';
+import { getBerlinDay, getTodayHours } from 'shared/lib/openingHours';
 import { Modal } from 'shared/ui/Modal';
-import { OpenStatus } from 'shared/ui/OpenStatus';
 import { PortalToBody } from 'shared/ui/Portals/PortalToBody';
 import { OpeningHoursList } from '../components/OpeningHoursList';
 
@@ -13,7 +12,7 @@ export const OpeningHours: React.FC<OpeningHoursProps> = ({ openingHours }) => {
   const [modalOpen, setModalOpen] = useState(false);
 
   const todayDay = useEachMinute(getBerlinDay);
-  const todayHours = openingHours?.find(({ day }) => day === todayDay)?.hours;
+  const todayHours = useEachMinute((now) => getTodayHours(openingHours, now));
 
   const handleOpenModal = useCallback(() => {
     setModalOpen(true);
@@ -26,7 +25,6 @@ export const OpeningHours: React.FC<OpeningHoursProps> = ({ openingHours }) => {
   return (
     <>
       <div className={cls.openingHours}>
-        <OpenStatus openingHours={openingHours} className={cls.openStatus} />
         {todayHours && (
           <p className={cls.openingHoursToday}>
             <span className={cls.openingHoursTodayLabel}>Today:</span> {todayHours}
