@@ -5,6 +5,7 @@ import { useWidth } from 'shared/hooks';
 import { getDistance } from 'shared/lib/distance';
 import { LocateButton } from '../components/LocateButton';
 import { PersonDot } from '../components/PersonDot';
+import { SearchAreaButton } from '../components/SearchAreaButton';
 import { CARD_OFFSET, DEFAULT_VIEW, MIN_ZOOM } from '../constants';
 import {
   clusterCountLayer,
@@ -20,11 +21,12 @@ import { useMapClicks } from '../model/useMapClicks';
 import { useNameSides } from '../model/useNameSides';
 import { useOpenCard } from '../model/useOpenCard';
 import { useRoomImage } from '../model/useRoomImage';
+import { useSearchArea } from '../model/useSearchArea';
 import { type LoadMapProps } from '../types';
 
 const INTERACTIVE_LAYER_IDS = [unclusteredPointLayer.id!, clusterLayer.id!, NAMES_LAYER_ID];
 
-export const LoadMap = ({ initialView, isLocating, onLocate, ...target }: LoadMapProps) => {
+export const LoadMap = ({ initialView, isLocating, onLocate, areaPlaces, onSearchArea, ...target }: LoadMapProps) => {
   const { placesGeo, position } = target;
   const [map, setMap] = useState<MapRef | null>(null);
   const { openPlace, cardRef, open, close } = useOpenCard(map, placesGeo.features);
@@ -40,6 +42,15 @@ export const LoadMap = ({ initialView, isLocating, onLocate, ...target }: LoadMa
     onClickElsewhere: close,
   });
   const { nameSides, updateNameSides } = useNameSides(map, placesGeo.features);
+  const { spot, handleMoveEnd, handleWheel, searchArea } = useSearchArea({
+    map,
+    placesGeo,
+    placesKey: target.placesKey,
+    areaPlaces,
+    onSearchArea,
+    isCardOpen: openPlace !== null,
+    cardRef,
+  });
   useRoomImage(map);
   const isWide = useWidth() >= 768;
   const buttonCorner = isWide ? 'bottom-right' : 'top-left';
@@ -50,7 +61,11 @@ export const LoadMap = ({ initialView, isLocating, onLocate, ...target }: LoadMa
       initialViewState={initialView ?? DEFAULT_VIEW}
       // Every frame, not only the end of a move: a Place may be opened while the map still flies.
       onMove={handleMove}
-      onMoveEnd={updateNameSides}
+      onMoveEnd={(event) => {
+        updateNameSides();
+        handleMoveEnd(event);
+      }}
+      onWheel={handleWheel}
       onResize={updateNameSides}
       minZoom={MIN_ZOOM}
       maxZoom={18}
@@ -98,6 +113,7 @@ export const LoadMap = ({ initialView, isLocating, onLocate, ...target }: LoadMa
         </Popup>
       )}
       {position && <PersonDot position={position} />}
+      <SearchAreaButton spot={spot} onClick={searchArea} />
       {isWide && <NavigationControl position="bottom-right" />}
       <LocateButton
         key={buttonCorner}

@@ -12,6 +12,7 @@ import { FilterHeader } from '../components/FilterHeader';
 import { NeighborhoodFilter } from '../components/NeighborhoodFilter';
 import { OpenNowFilter } from '../components/OpenNowFilter';
 import { RatingFilter } from '../components/RatingFilter';
+import { getEmptyHint } from '../lib/getEmptyHint';
 import { useFilterDraft } from '../model/useFilterDraft';
 import cls from './FilterPanel.module.scss';
 
@@ -99,7 +100,7 @@ const FilterPanelComponent = ({ appliedFilters, addressKey, onApplyFilters, onRe
       <FilterFooter
         canReset={hasFilters(draft) || hasFilters(appliedFilters)}
         resultCount={resultCount}
-        isOpenNow={draft.openNow}
+        emptyHint={getEmptyHint(draft)}
         onReset={handleReset}
         onApply={handleApply}
       />

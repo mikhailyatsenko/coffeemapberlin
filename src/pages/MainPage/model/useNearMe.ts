@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { type Area } from 'shared/lib/area';
 import { getPosition, type LocationFailure } from '../lib/getPosition';
 import { checkIfFar } from './checkIfFar';
 import { setLocated, useLocatedStore } from './locatedStore';
@@ -14,14 +15,18 @@ const MESSAGES: Record<LocationFailure, string> = {
 interface NearMeOptions {
   /** Whether the address asks for the nearest first. */
   isAsked: boolean;
-  setAsked: (isAsked: boolean) => void;
+  /** The area chosen on the map. */
+  area: Area | null;
+  /** Asks for the nearest first; gets the area that was chosen when the person pressed. */
+  onFound: (pastArea: Area | null) => void;
+  onTurnOff: () => void;
 }
 
 /**
  * Near me: on while the address asks for it and the person has been found. The browser is asked for the location only
  * after a press; an address alone uses it if that was allowed before.
  */
-export const useNearMe = ({ isAsked, setAsked }: NearMeOptions) => {
+export const useNearMe = ({ isAsked, area, onFound, onTurnOff }: NearMeOptions) => {
   const located = useLocatedStore((state) => state.located);
   const near = isAsked ? located : null;
   const [isLocating, setIsLocating] = useState(false);
@@ -29,9 +34,9 @@ export const useNearMe = ({ isAsked, setAsked }: NearMeOptions) => {
   const attemptRef = useRef<object | null>(null);
 
   // The address may have changed by the time the person is found.
-  const setAskedRef = useRef(setAsked);
+  const onFoundRef = useRef(onFound);
   useLayoutEffect(() => {
-    setAskedRef.current = setAsked;
+    onFoundRef.current = onFound;
   });
 
   const findPerson = useCallback(async () => {
@@ -76,7 +81,7 @@ export const useNearMe = ({ isAsked, setAsked }: NearMeOptions) => {
 
   /** Finds the person, anew if need be, and turns Near me on; whatever goes wrong leaves everything as it was. */
   const locate = async () => {
-    if (await findPerson()) setAskedRef.current(true);
+    if (await findPerson()) onFoundRef.current(area);
   };
 
   return {
@@ -87,7 +92,7 @@ export const useNearMe = ({ isAsked, setAsked }: NearMeOptions) => {
     /** Forgets the search for the person that goes on. */
     cancel,
     toggle: () => {
-      if (near) setAsked(false);
+      if (near) onTurnOff();
       else locate();
     },
   };

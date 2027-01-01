@@ -8,15 +8,15 @@ import {
   type FilteredPlacesCountQuery,
   type FilteredPlacesCountQueryVariables,
 } from 'shared/generated/graphql';
-import { type AppliedValue, type Filters, hasServerFilters } from 'shared/lib/mapAddress';
+import { type AppliedValue, type Filters, hasLocalFilters, hasServerFilters } from 'shared/lib/mapAddress';
 import { toFilteredPlacesVariables } from 'shared/stores/filters';
-import { useOpenCount } from '../model/useOpenCount';
+import { useLocalCount } from '../model/useLocalCount';
 
 /** A count that takes longer is given up: the message waits for all of them. */
 const MAX_WAIT_MS = 3000;
 
-/** What the server says about the Filters that stay: a number, or the Places to count the open ones among. */
-type Answer = { total: number } | { openAmong: string[] | 'all' } | null;
+/** What the server says about the Filters that stay: a number, or the Places to count among here. */
+type Answer = { total: number } | { among: string[] | 'all' } | null;
 
 interface Removal {
   value: AppliedValue;
@@ -28,7 +28,7 @@ interface Removal {
 export const useRemovals = (appliedValues: AppliedValue[]): Removal[] | undefined => {
   const client = useApolloClient();
   const [answers, setAnswers] = useState<Array<{ value: AppliedValue; answer: Answer }>>();
-  const countOpen = useOpenCount(appliedValues.some(({ without }) => without.openNow));
+  const countHere = useLocalCount(appliedValues.some(({ without }) => without.openNow));
 
   useEffect(() => {
     let isCurrent = true;
@@ -36,7 +36,7 @@ export const useRemovals = (appliedValues: AppliedValue[]): Removal[] | undefine
     // No cache: a partial result in the shared cache would overwrite the Places MainPage reads from it
     const ask = async (filters: Filters): Promise<Answer> => {
       const variables = toFilteredPlacesVariables(filters);
-      if (!filters.openNow) {
+      if (!hasLocalFilters(filters)) {
         const { data } = await client.query<FilteredPlacesCountQuery, FilteredPlacesCountQueryVariables>({
           query: FilteredPlacesCountDocument,
           variables,
@@ -44,13 +44,13 @@ export const useRemovals = (appliedValues: AppliedValue[]): Removal[] | undefine
         });
         return { total: data.filteredPlaces.total };
       }
-      if (!hasServerFilters(filters)) return { openAmong: 'all' };
+      if (!hasServerFilters(filters)) return { among: 'all' };
       const { data } = await client.query<FilteredPlaceIdsQuery, FilteredPlaceIdsQueryVariables>({
         query: FilteredPlaceIdsDocument,
         variables,
         fetchPolicy: 'no-cache',
       });
-      return { openAmong: data.filteredPlaces.places.map(({ id }) => id) };
+      return { among: data.filteredPlaces.places.map(({ id }) => id) };
     };
 
     let timeout: ReturnType<typeof setTimeout>;
@@ -83,11 +83,11 @@ export const useRemovals = (appliedValues: AppliedValue[]): Removal[] | undefine
         continue;
       }
       const total =
-        'total' in answer ? answer.total : countOpen(answer.openAmong === 'all' ? undefined : answer.openAmong);
+        'total' in answer ? answer.total : countHere(value.without, answer.among === 'all' ? undefined : answer.among);
       // Not every Place has loaded.
       if (total === undefined) return undefined;
       removals.push({ value, total });
     }
     return removals;
-  }, [answers, countOpen]);
+  }, [answers, countHere]);
 };

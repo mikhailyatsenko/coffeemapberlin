@@ -38,3 +38,9 @@ export const CARD_MARGIN = 8;
 
 /** Keeps the highlighted marker clear of its card, which hangs under it. */
 export const CARD_OFFSET: [number, number] = [0, 10];
+
+/** "Search this area", in pixels: where it may stand is worked out before it is there. */
+export const SEARCH_AREA_BUTTON = { width: 148, height: 40 };
+
+/** Between that button and what covers the map above it. */
+export const SEARCH_AREA_MARGIN = 12;

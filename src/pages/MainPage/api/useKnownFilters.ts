@@ -13,7 +13,7 @@ const keepKnown = (values: string[], known: string[] | undefined) =>
  * those. Asks for the lists only when there is something to check, which the Features of the quick chips don't need;
  * until they load, or if that fails, the values stay.
  */
-export const useKnownFilters = ({ openNow, minRating, neighborhood, selectedFeatureIds }: Filters) => {
+export const useKnownFilters = ({ openNow, minRating, neighborhood, selectedFeatureIds, area }: Filters) => {
   const neighborhoodsQuery = useAvailableNeighborhoodsQuery({ skip: neighborhood.length === 0 });
   const featuresQuery = useFeatureGroupsQuery({ skip: selectedFeatureIds.every((id) => QUICK_LABELS.has(id)) });
 
@@ -30,10 +30,11 @@ export const useKnownFilters = ({ openNow, minRating, neighborhood, selectedFeat
         selectedFeatureIds,
         features?.map(({ id }) => id),
       ),
+      area,
     };
     const featureLabels = new Map([...(features ?? []).map(({ id, label }) => [id, label] as const), ...QUICK_LABELS]);
     return { filters, appliedValues: getAppliedValues(filters, featureLabels) };
-  }, [openNow, minRating, neighborhood, selectedFeatureIds, knownNeighborhoods, featureGroups]);
+  }, [openNow, minRating, neighborhood, selectedFeatureIds, area, knownNeighborhoods, featureGroups]);
 
   return { ...known, isChecking: neighborhoodsQuery.loading || featuresQuery.loading };
 };

@@ -1,0 +1,22 @@
+.status {
+  position: absolute;
+  z-index: 2; /* as the map's own buttons */
+}
+
+.button {
+  display: block;
+  transform: translateX(-50%);
+  padding: 0;
+  border: 1px solid var(--border-primary);
+  border-radius: 999px;
+  background: var(--bg-primary);
+  box-shadow: 0 2px 6px var(--shadow-md);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+}

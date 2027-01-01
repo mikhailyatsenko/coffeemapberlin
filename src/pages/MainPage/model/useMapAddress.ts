@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { NavigationType, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { RoutePaths } from 'shared/constants';
+import { type Area } from 'shared/lib/area';
 import {
   type Filters,
   getMapPath,
   type MapSelection,
   NO_FILTERS,
   parseMapParams,
+  toSearch,
   withMapParams,
 } from 'shared/lib/mapAddress';
 import { openMap, setMapPath } from 'shared/stores/lastMap';
@@ -17,9 +19,9 @@ const SEARCH_DEBOUNCE_MS = 300;
 /** Marks the entries the main page writes itself, to tell them from links that open it. */
 const OWN_ENTRY = { isMapWrite: true };
 
-/** Whether these are the same Places, in whatever order. */
+/** Whether these are the same Places, in whatever order; Near me, which makes another one, takes the area away. */
 const isSameChoice = (a: MapSelection, b: MapSelection) =>
-  getMapPath({ ...a, nearMe: false }) === getMapPath({ ...b, nearMe: false });
+  getMapPath({ ...a, nearMe: false, area: null }) === getMapPath({ ...b, nearMe: false, area: null });
 
 interface PendingWrite {
   timeout: ReturnType<typeof setTimeout>;
@@ -95,7 +97,7 @@ export const useMapAddress = () => {
     if (!applied.placeId) setMapPath(getMapPath(selection));
     // The view of one Place has left the last map as it was, so Search and Near me start a new one; so does the page as it renders.
     else if (selection.searchQuery || selection.nearMe) openMap(getMapPath(selection));
-    const next = withMapParams(params, selection).toString();
+    const next = toSearch(withMapParams(params, selection));
     navigate({ pathname: RoutePaths.main, search: next }, { replace, state: OWN_ENTRY });
   };
 
@@ -138,8 +140,17 @@ export const useMapAddress = () => {
     resetFilters: () => {
       applyFilters(NO_FILTERS);
     },
-    setNearMe: (nearMe: boolean) => {
-      apply({ nearMe });
+    searchArea: (area: Area) => {
+      apply({ area });
+    },
+    /** The nearest to the person instead of those in the area that applied when they asked; a later one stays. */
+    showNearest: (pastArea: Area | null) => {
+      flushPending();
+      const { area } = writtenRef.current;
+      apply({ nearMe: true, area: getMapPath({ area }) === getMapPath({ area: pastArea }) ? null : area });
+    },
+    leaveNearest: () => {
+      apply({ nearMe: false });
     },
     /** Everything in the row of chips: Near me too, but not Search. */
     clearAll: () => {

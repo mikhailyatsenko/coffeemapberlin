@@ -7,6 +7,7 @@ const NOTHING = {
   minRating: 0,
   neighborhood: [],
   selectedFeatureIds: [],
+  area: null,
   searchQuery: '',
   nearMe: false,
   placeId: null,
@@ -23,6 +24,7 @@ describe('parseMapParams', () => {
       minRating: 4.5,
       neighborhood: ['Mitte', 'Tempelhof-Schöneberg'],
       selectedFeatureIds: ['wifi'],
+      area: null,
       searchQuery: 'five elephant',
       nearMe: false,
       placeId: null,
@@ -67,6 +69,27 @@ describe('Near me', () => {
 
   it.each(['', 'NEAR', 'rating', '52.52,13.40'])('ignores "sort=%s"', (sort) => {
     expect(parse(`?sort=${sort}`)).toEqual(NOTHING);
+  });
+});
+
+describe('an area', () => {
+  const ADDRESS = '/?q=a,b&rating=4&area=13.3000,52.4000,13.5001,52.6000&sort=near';
+  const area = [13.3, 52.4, 13.5001, 52.6] as const;
+
+  it('is a Filter in the address, with four decimals', () => {
+    expect(getMapPath({ area, nearMe: true, minRating: 4, searchQuery: 'a,b' })).toBe(ADDRESS);
+    expect(parse(ADDRESS.slice(1))).toEqual({ ...NOTHING, area, nearMe: true, minRating: 4, searchQuery: 'a,b' });
+    expect(parse('?area=13.3000%2C52.4000%2C13.5001%2C52.6000')).toEqual({ ...NOTHING, area });
+  });
+
+  it('is ignored when it can’t be one', () => {
+    expect(parse('?area=13.5,52.4,13.3,52.6')).toEqual(NOTHING);
+  });
+
+  it('is an applied value, which goes by itself', () => {
+    const [value] = getAppliedValues({ ...NOTHING, area, minRating: 4 }, new Map());
+    expect(value).toMatchObject({ label: 'In this area', name: 'in this area' });
+    expect(getMapPath(value.without)).toBe('/?rating=4');
   });
 });
 
@@ -125,6 +148,7 @@ describe('getAppliedValues', () => {
     minRating: 4.5,
     neighborhood: ['Mitte', 'Pankow'],
     selectedFeatureIds: ['wifi', 'dogsAllowed'],
+    area: null,
   };
 
   it('names every value and holds the Filters without it', () => {

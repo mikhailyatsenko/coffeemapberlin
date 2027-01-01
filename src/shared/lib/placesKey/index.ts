@@ -1,1 +1,1 @@
-export { getNearKey, isNearTurnedOff } from './placesKey';
+export { getNearKey, keepsMap } from './placesKey';

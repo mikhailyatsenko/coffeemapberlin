@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useOpenPlaces } from 'shared/hooks/useOpenPlaces';
+import { type Area, isInArea } from 'shared/lib/area';
 import { getMapPath } from 'shared/lib/mapAddress';
 import { getNearKey } from 'shared/lib/placesKey';
 import { useAuthStore } from 'shared/stores/auth';
@@ -11,6 +12,9 @@ import { type ShownFilterResult } from '../types';
 import { type Located } from './locatedStore';
 
 const NO_PLACES: Place[] = [];
+
+const keepInArea = (places: Place[], area: Area | null) =>
+  area ? places.filter(({ geometry }) => isInArea(geometry.coordinates, area)) : places;
 
 interface ShownPlacesOptions {
   /** `null` while it isn't known. */
@@ -30,7 +34,10 @@ export const useShownPlaces = ({ filterResult, searchQuery, near }: ShownPlacesO
   const result = filterResult?.result;
   const serverPlaces = result === 'all' ? places : result ?? NO_PLACES;
   const openPlaces = useOpenPlaces(serverPlaces, Boolean(filterResult?.filters.openNow));
-  const filterPlaces = filterResult?.filters.openNow ? openPlaces : serverPlaces;
+  /** What the Filters leave, those outside the area too. */
+  const widePlaces = filterResult?.filters.openNow ? openPlaces : serverPlaces;
+  const area = filterResult?.filters.area ?? null;
+  const filterPlaces = useMemo(() => keepInArea(widePlaces, area), [widePlaces, area]);
 
   const favoritePlaces = useMemo(() => places.filter((place) => place.properties.isFavorite), [places]);
 
@@ -45,15 +52,16 @@ export const useShownPlaces = ({ filterResult, searchQuery, near }: ShownPlacesO
       }
       setShowFavorites(false);
     }
-    return filterPlaces;
-  }, [showFavorites, filterPlaces, places, user, favoritePlaces, guestFavIds]);
+    return widePlaces;
+  }, [showFavorites, widePlaces, places, user, favoritePlaces, guestFavIds]);
 
   const foundPlaces = useMemo(() => searchPlaces(placesToDisplay, searchQuery), [placesToDisplay, searchQuery]);
   const position = near?.position;
-  const shownPlaces = useMemo(
-    () => (position ? sortByDistance(foundPlaces, position) : foundPlaces),
-    [foundPlaces, position],
-  );
+  const shownArea = showFavorites ? null : area;
+  const shownPlaces = useMemo(() => {
+    const places = keepInArea(foundPlaces, shownArea);
+    return position ? sortByDistance(places, position) : places;
+  }, [foundPlaces, shownArea, position]);
 
   /** Whether the only Place of an address is shown, also while Filters that end this view load. */
   const isOnePlace = !showFavorites && Boolean(filterResult?.placeId);
@@ -75,7 +83,11 @@ export const useShownPlaces = ({ filterResult, searchQuery, near }: ShownPlacesO
     places,
     /** What the Filters leave, whatever Search and Favorites show; empty while it isn't known. */
     filterPlaces,
+    /** What Filters and Search leave, those outside the area too. */
+    foundPlaces,
     shownPlaces,
+    /** The part of the map they are in, when one is chosen. */
+    shownArea,
     /** Names the choice these Places are the result of (Filters, Search, Favorites, one Place, Near me); `null` until they load. */
     placesKey,
     isOnePlace,

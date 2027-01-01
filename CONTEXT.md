@@ -95,8 +95,12 @@ _Avoid_: Feature, tag, attribute
 ### Finding Places
 
 **Filters**:
-Narrowing the Places shown by being open now, Neighborhood, minimum Average rating and Features. A Place must have every Feature chosen; one whose opening hours aren't known doesn't count as open.
+Narrowing the Places shown by being open now, Neighborhood, minimum Average rating, Features and Area. A Place must have every Feature chosen; one whose opening hours aren't known doesn't count as open.
 _Avoid_: Tags filter, facets
+
+**Area**:
+The part of the map a person chose with "Search this area": what they saw of it then. A Filter that leaves only the Places inside. Any rectangle, unlike a Neighborhood, which has a name and fixed bounds; choosing one never moves the map.
+_Avoid_: Neighborhood, region, viewport, bounds
 
 **Search**:
 Narrowing the Places shown by matching the words of a text with their name, address and Neighborhood. Separate from Filters and applied on top of them.

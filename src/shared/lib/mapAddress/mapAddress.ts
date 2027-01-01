@@ -1,4 +1,5 @@
 import { getMinRatingLabel, MIN_RATINGS, RoutePaths } from 'shared/constants';
+import { formatArea, parseArea } from '../area';
 import { type AppliedValue, type Filters, type MapSelection } from './types';
 
 /** The main page's parameters, in the order they are written. A Filter with several values repeats its own. */
@@ -9,6 +10,8 @@ const PARAMS = {
   neighborhood: 'neighborhood',
   rating: 'rating',
   features: 'features',
+  // After the other Filters: `keepsMap` counts on it.
+  area: 'area',
   sort: 'sort',
 } as const;
 
@@ -18,7 +21,13 @@ const OPEN_NOW = 'now';
 /** The only value of `sort`. */
 const NEAR = 'near';
 
-export const NO_FILTERS: Filters = { openNow: false, minRating: 0, neighborhood: [], selectedFeatureIds: [] };
+export const NO_FILTERS: Filters = {
+  openNow: false,
+  minRating: 0,
+  neighborhood: [],
+  selectedFeatureIds: [],
+  area: null,
+};
 
 /** The history state of a link that returns to the main page as it was left, Favorites included, as Back does. */
 export const MAP_RETURN = { isMapReturn: true };
@@ -27,7 +36,10 @@ export const MAP_RETURN = { isMapReturn: true };
 export const hasServerFilters = ({ minRating, neighborhood, selectedFeatureIds }: Filters) =>
   minRating > 0 || neighborhood.length > 0 || selectedFeatureIds.length > 0;
 
-export const hasFilters = (filters: Filters) => filters.openNow || hasServerFilters(filters);
+/** Whether any Filter is set that is worked out in the browser, from every Place. */
+export const hasLocalFilters = ({ openNow, area }: Pick<Filters, 'openNow' | 'area'>) => openNow || area !== null;
+
+export const hasFilters = (filters: Filters) => hasLocalFilters(filters) || hasServerFilters(filters);
 
 /** The keys of applied values, for whoever looks for one of them. */
 export const OPEN_NOW_KEY = 'open';
@@ -35,9 +47,12 @@ export const getFeatureKey = (id: string) => `feature ${id}`;
 
 /** The values of the Filters one by one; a Feature missing from `featureLabels` gets a general name, not its id. */
 export const getAppliedValues = (filters: Filters, featureLabels: ReadonlyMap<string, string>): AppliedValue[] => {
-  const { openNow, minRating, neighborhood, selectedFeatureIds } = filters;
+  const { openNow, minRating, neighborhood, selectedFeatureIds, area } = filters;
   const ratingLabel = getMinRatingLabel(minRating);
   return [
+    ...(area
+      ? [{ key: 'area', label: 'In this area', name: 'in this area', without: { ...filters, area: null } }]
+      : []),
     ...(openNow
       ? [{ key: OPEN_NOW_KEY, label: 'Open now', name: 'open now', without: { ...filters, openNow: false } }]
       : []),
@@ -77,6 +92,7 @@ export const parseMapParams = (params: URLSearchParams): MapSelection => {
     minRating: MIN_RATINGS.find((option) => option === rating) ?? 0,
     neighborhood: getValues(params, PARAMS.neighborhood),
     selectedFeatureIds: getValues(params, PARAMS.features),
+    area: parseArea(params.get(PARAMS.area)),
     searchQuery: searchQuery.trim() ? searchQuery : '',
     nearMe: params.get(PARAMS.sort) === NEAR,
     placeId: null,
@@ -103,13 +119,17 @@ export const withMapParams = (params: URLSearchParams, selection: MapSelection) 
   [...selection.selectedFeatureIds].sort().forEach((id) => {
     next.append(PARAMS.features, id);
   });
+  if (selection.area) next.set(PARAMS.area, formatArea(selection.area));
   if (selection.nearMe) next.set(PARAMS.sort, NEAR);
   return next;
 };
 
+/** As a part of an address. A comma means nothing there, so an area stays readable. */
+export const toSearch = (params: URLSearchParams) => params.toString().replace(/%2C/g, ',');
+
 /** The main page's address with this selection; what is left out is unset. */
 export const getMapPath = (selection: Partial<MapSelection>) => {
   const whole = { ...NO_FILTERS, searchQuery: '', nearMe: false, placeId: null, ...selection };
-  const params = withMapParams(new URLSearchParams(), whole).toString();
+  const params = toSearch(withMapParams(new URLSearchParams(), whole));
   return params ? `${RoutePaths.main}?${params}` : RoutePaths.main;
 };

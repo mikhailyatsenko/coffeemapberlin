@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { type MapRef, type ViewStateChangeEvent } from 'react-map-gl/maplibre';
-import { isNearTurnedOff } from 'shared/lib/placesKey';
+import { getMapCover } from 'shared/lib/mapCover';
+import { keepsMap } from 'shared/lib/placesKey';
 import { getMapView, getSettledKey, type MapView, setMapView, settleMap } from 'shared/stores/lastMap';
 import { clearPlaceToShow } from 'shared/stores/places';
 import { DEFAULT_VIEW, FIT_DURATION_MS, MAX_FIT_ZOOM, NEAREST_COUNT } from '../constants';
@@ -8,7 +9,8 @@ import { getBounds, getFitPadding } from '../lib/fitPlaces';
 import { type LoadMapProps } from '../types';
 import { type useOpenCard } from './useOpenCard';
 
-interface MapCameraOptions extends Omit<LoadMapProps, 'initialView' | 'isLocating' | 'onLocate'> {
+interface MapCameraOptions
+  extends Pick<LoadMapProps, 'placesGeo' | 'placesKey' | 'fitTo' | 'placeToShow' | 'position'> {
   map: MapRef | null;
   openCard: ReturnType<typeof useOpenCard>['open'];
   closeCard: () => void;
@@ -70,13 +72,24 @@ export const useMapCamera = ({
       return;
     }
     settleMap(placesKey);
-    // The same Places in another order are no reason to take the map from the person.
-    if (isNearTurnedOff(settledKey, placesKey)) return;
+    if (keepsMap(settledKey, placesKey)) return;
 
     const isOpening = settledKey === null && !isAfterOnePlace;
     if (fitTo === 'berlin') {
       // It opens there by itself.
       if (!isOpening) map.flyTo(toFlight(DEFAULT_VIEW));
+      return;
+    }
+    const duration = isOpening ? 0 : FIT_DURATION_MS;
+    if (fitTo !== 'places') {
+      const [west, south, east, north] = fitTo;
+      // Without margins: the area was all that was seen of the map.
+      map.fitBounds([west, south, east, north], {
+        padding: getMapCover(map.getContainer()),
+        bearing: 0,
+        pitch: 0,
+        duration,
+      });
       return;
     }
     if (!features.length) return;
@@ -86,7 +99,7 @@ export const useMapCamera = ({
       maxZoom: MAX_FIT_ZOOM,
       bearing: 0,
       pitch: 0,
-      duration: isOpening ? 0 : FIT_DURATION_MS,
+      duration,
     });
   }, [map, features, placesKey, fitTo, position, openCard, closeCard]);
 

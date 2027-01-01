@@ -76,6 +76,8 @@ const renderMap = (initialView: MapView | null, features: PlacesDataWithGeo['fea
         placesKey="/"
         fitTo="berlin"
         placeToShow={null}
+        areaPlaces={null}
+        onSearchArea={() => {}}
         position={null}
         isLocating={false}
         onLocate={() => {}}

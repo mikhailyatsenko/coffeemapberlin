@@ -38,12 +38,16 @@ export const MainPage = () => {
     applyFilters,
     applyInsteadOfSearch,
     resetFilters,
-    setNearMe,
+    searchArea,
+    showNearest,
+    leaveNearest,
     clearAll,
   } = useMapAddress();
   const { near, isLocating, locate, cancel, toggle } = useNearMe({
     isAsked: addressFilters.nearMe,
-    setAsked: setNearMe,
+    area: addressFilters.area,
+    onFound: showNearest,
+    onTurnOff: leaveNearest,
   });
   const position = near?.position ?? null;
   const allPlaces = useAllPlaces();
@@ -53,13 +57,17 @@ export const MainPage = () => {
     isComplete: allPlaces.isComplete,
   });
   const filtered = useFilteredPlaces(addressFilters, addressPlace);
-  const { places, filterPlaces, shownPlaces, placesKey, isOnePlace, showFavorites, favoritesQuantity } = useShownPlaces(
-    {
-      filterResult: filtered.shown,
-      searchQuery,
-      near,
-    },
-  );
+  const {
+    places,
+    filterPlaces,
+    foundPlaces,
+    shownPlaces,
+    shownArea,
+    placesKey,
+    isOnePlace,
+    showFavorites,
+    favoritesQuantity,
+  } = useShownPlaces({ filterResult: filtered.shown, searchQuery, near });
 
   const { filters, appliedValues } = filtered;
   const result = filtered.shown?.result;
@@ -92,7 +100,10 @@ export const MainPage = () => {
     // Favorites are chosen from all Places, whatever the Filters.
     isComplete: showFavorites ? allPlaces.isComplete : isResultKnown,
     isOnePlace,
+    area: shownArea,
   });
+  // Not while another set is on its way: the map goes to that one.
+  const canSearchArea = !isOnePlace && !showFavorites && !filtered.isLoading;
   const view = getResultsView({
     appliedValues,
     placeName: addressPlace.place?.properties.name,
@@ -110,15 +121,17 @@ export const MainPage = () => {
 
   const placesGeo = { type: 'FeatureCollection' as const, features: shownPlaces };
 
-  const { filterButtonRef, applyAndLeave, clearFilters, clearAllAndLeave, showNeighborhood } = useFilterActions({
-    filters,
-    applyFilters,
-    applyInsteadOfSearch,
-    clearAll: () => {
-      cancel();
-      clearAll();
-    },
-  });
+  const { filterButtonRef, applyAndLeave, clearFilters, clearAllAndLeave, searchAreaAndLeave, showNeighborhood } =
+    useFilterActions({
+      filters,
+      applyFilters,
+      applyInsteadOfSearch,
+      clearAll: () => {
+        cancel();
+        clearAll();
+      },
+      searchArea,
+    });
 
   const filterButton = !showFavorites && (
     <FloatingFilterButton activeFilterCount={appliedValues.length} buttonRef={filterButtonRef} inline />
@@ -202,6 +215,8 @@ export const MainPage = () => {
             placesGeo={placesGeo}
             initialView={keptMapView}
             placeToShow={placeToShow}
+            areaPlaces={canSearchArea ? foundPlaces : null}
+            onSearchArea={searchAreaAndLeave}
             position={position}
             isLocating={isLocating}
             onLocate={locate}

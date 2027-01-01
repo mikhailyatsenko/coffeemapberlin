@@ -24,7 +24,7 @@ export const getMaxCardWidth = (map: MapRef) => {
 };
 
 /** The box of an element in the map's own pixels. */
-const getBoxOnMap = (element: Element, map: HTMLElement): Box => {
+export const getBoxOnMap = (element: Element, map: HTMLElement): Box => {
   const origin = map.getBoundingClientRect();
   const { left, top, right, bottom } = element.getBoundingClientRect();
   return { left: left - origin.left, top: top - origin.top, right: right - origin.left, bottom: bottom - origin.top };

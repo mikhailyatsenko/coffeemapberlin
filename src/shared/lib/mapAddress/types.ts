@@ -1,10 +1,14 @@
-/** The Filters as chosen; `false`, `minRating` 0 and empty lists stand for unset ones. */
+import { type Area } from '../area';
+
+/** The Filters as chosen; `false`, `minRating` 0, empty lists and `null` stand for unset ones. */
 export interface Filters {
   /** Worked out in the browser from the hours of the Places; the server doesn't know this one. */
   openNow: boolean;
   minRating: number;
   neighborhood: string[];
   selectedFeatureIds: string[];
+  /** The part of the map to look in, chosen there; worked out in the browser too. */
+  area: Area | null;
 }
 
 /** One applied value of the Filters, ready to be shown and taken away. */

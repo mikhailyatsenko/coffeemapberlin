@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useFilteredPlaceIdsQuery, useFilteredPlacesCountQuery } from 'shared/generated/graphql';
-import { type Filters, hasServerFilters } from 'shared/lib/mapAddress';
+import { type Filters, hasLocalFilters, hasServerFilters } from 'shared/lib/mapAddress';
 import { toFilteredPlacesVariables } from 'shared/stores/filters';
-import { useOpenCount } from '../model/useOpenCount';
+import { useLocalCount } from '../model/useLocalCount';
 import { type ResultCount } from '../types/resultCount';
 
 const DEBOUNCE_MS = 300;
@@ -35,27 +35,33 @@ export const useResultCount = (filters: Filters, isOpen: boolean): ResultCount =
     };
   }, [isOpen, filters]);
 
-  const { openNow } = debouncedFilters;
+  const isLocal = hasLocalFilters(debouncedFilters);
   const variables = toFilteredPlacesVariables(debouncedFilters);
-  const isAmongAll = openNow && !hasServerFilters(debouncedFilters);
+  const isAmongAll = isLocal && !hasServerFilters(debouncedFilters);
 
   // No cache: a partial result in the shared cache would overwrite the Places MainPage reads from it
-  const count = useFilteredPlacesCountQuery({ skip: !isOpen || openNow, variables, fetchPolicy: 'no-cache' });
-  // The server doesn't know which are open, so those are counted here.
+  const count = useFilteredPlacesCountQuery({ skip: !isOpen || isLocal, variables, fetchPolicy: 'no-cache' });
+  // The server doesn't know which are open or in the area, so those are counted here.
   const ids = useFilteredPlaceIdsQuery({
-    skip: !isOpen || !openNow || isAmongAll,
+    skip: !isOpen || !isLocal || isAmongAll,
     variables,
     fetchPolicy: 'no-cache',
   });
-  const countOpen = useOpenCount(isOpen && openNow);
+  const countHere = useLocalCount(isOpen && debouncedFilters.openNow);
 
-  const { loading, error } = openNow ? ids : count;
+  const { loading, error } = isLocal ? ids : count;
   const getTotal = () => {
-    if (isAmongAll) return countOpen();
+    if (isAmongAll) return countHere(debouncedFilters);
     // Only a settled request counts: on reopen, Apollo hands back the last open's data while it asks again
     if (loading) return undefined;
-    if (!openNow) return count.data?.filteredPlaces.total;
-    return ids.data && countOpen(ids.data.filteredPlaces.places.map(({ id }) => id));
+    if (!isLocal) return count.data?.filteredPlaces.total;
+    return (
+      ids.data &&
+      countHere(
+        debouncedFilters,
+        ids.data.filteredPlaces.places.map(({ id }) => id),
+      )
+    );
   };
   const total = getTotal();
   if (isOpen && total !== undefined && total !== lastTotal) {
