@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ShareButton } from 'features/Share';
 import { COLLECTION_INTROS } from 'shared/constants/collectionIntros';
 import { getCollectionFacts, type Collection } from 'shared/lib/collections';
 import { buildCollectionTags, getCollectionTitle } from 'shared/lib/pageTags';
@@ -39,7 +40,10 @@ export const CollectionContent = ({ collection }: { collection: Collection }) =>
         <PendingPageHead title={getCollectionTitle(collection)} />
       )}
       <Breadcrumbs collection={collection} />
-      <h1 className={cls.title}>{heading}</h1>
+      <div className={cls.heading}>
+        <h1 className={cls.title}>{heading}</h1>
+        <ShareButton title={heading} page={{ kind: 'collection', path: collection.path }} />
+      </div>
       {places && <p className={cls.facts}>{getCollectionFacts(theme, places)}</p>}
       {!places && !hasFailed && (
         <p className={cls.facts} aria-hidden="true">

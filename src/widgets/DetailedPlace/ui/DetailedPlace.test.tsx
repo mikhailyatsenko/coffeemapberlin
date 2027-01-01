@@ -610,7 +610,8 @@ describe('DetailedPlace facts and actions', () => {
       screen.getByText('(12 ratings)'),
       screen.getByText('Today: Open 24 hours'),
       screen.getByRole('link', { name: 'Mitte' }),
-      screen.getByRole('link', { name: 'Directions' }),
+      screen.getByRole('button', { name: 'Share' }),
+      screen.getByRole('button', { name: 'Directions' }),
       screen.getByText('A quiet room.'),
       within(facts()).getByText('7'),
       screen.getByRole('heading', { name: 'Been here? Rate it' }),
@@ -629,16 +630,38 @@ describe('DetailedPlace facts and actions', () => {
   it('leave out what is not known', async () => {
     await openPlace({});
 
-    expect(facts()).toHaveTextContent(/^Bonanza\s?No ratings yet — be the first\s?Directions\s?Save\s?Rate$/);
+    expect(facts()).toHaveTextContent(/^Bonanza\s?No ratings yet — be the first\s?Share\s?Directions\s?Save\s?Rate$/);
     expect(screen.queryByRole('heading', { name: 'Opening hours' })).not.toBeInTheDocument();
   });
 
-  it('lead to the way there on Google Maps, in a new tab', async () => {
+  it('lead to the way there, and close its menu on the way to another Place', async () => {
+    const { navigateTo } = renderPlacePage(
+      [placeMock('a', 'Bonanza', FULL), reviewsMock('a'), placeMock('b', 'Five Elephant', FULL), reviewsMock('b')],
+      'a',
+    );
+    await findBeansHeading();
+    navigateTo('b');
+    await screen.findByRole('heading', { level: 1, name: 'Five Elephant' });
+    // From the cache from now on, so the page goes straight from one Place to the other.
+    navigateTo('a');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Directions' }));
+    const link = screen.getByRole<HTMLAnchorElement>('link', { name: 'Google Maps' });
+    expect(new URL(link.href).searchParams.get('destination')).toBe('Bonanza, Teststr. 1, 10999');
+
+    navigateTo('b');
+    expect(screen.queryByRole('link', { name: 'Google Maps' })).not.toBeInTheDocument();
+  });
+
+  it('share the Place', async () => {
+    const share = vi.fn<Navigator['share']>().mockResolvedValue();
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
     await openPlace(FULL);
 
-    const link = screen.getByRole('link', { name: 'Directions' });
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(new URL(link.getAttribute('href') ?? '').searchParams.get('destination_place_id')).toBe('ChIJ1');
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }));
+
+    expect(share.mock.calls).toEqual([[{ title: 'Bonanza', url: 'https://3welle.com/place/a' }]]);
+    Reflect.deleteProperty(navigator, 'share');
   });
 
   it('say whether the Place is saved', async () => {

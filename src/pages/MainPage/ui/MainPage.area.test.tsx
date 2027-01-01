@@ -19,8 +19,8 @@ import { WEEK_DAYS } from 'shared/lib/openingHours';
 import { setFilterPanelOpen } from 'shared/stores/filters';
 import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
 import { openMap } from 'shared/stores/lastMap';
+import { useLocatedStore } from 'shared/stores/located';
 import { revalidatePlaces, setShowFavorites } from 'shared/stores/places';
-import { useLocatedStore } from '../model/locatedStore';
 import { MainPage } from './MainPage';
 
 type Place = GetPlacesQuery['places']['places'][number];

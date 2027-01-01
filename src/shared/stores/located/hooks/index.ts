@@ -1,0 +1,1 @@
+export { useLocatedStore } from './useLocatedStore';

@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { ShareButton } from 'features/Share';
 import { type Characteristic, type CharacteristicCounts } from 'shared/generated/graphql';
 import { useEachMinute } from 'shared/hooks/useEachMinute';
 import { getTodayHours, type OpeningHours } from 'shared/lib/openingHours';
@@ -15,6 +16,7 @@ import cls from './PlaceFacts.module.scss';
 const CHARACTERISTICS = Array.from(characteristicsMap.keys()) as Characteristic[];
 
 interface PlaceFactsProps {
+  placeId: string;
   name: string;
   businessStatus?: BusinessStatusValue | null;
   averageRating?: number | null;
@@ -31,6 +33,7 @@ interface PlaceFactsProps {
 
 /** What matters most about a Place, in the order it matters. */
 export const PlaceFacts = ({
+  placeId,
   name,
   businessStatus,
   averageRating,
@@ -71,17 +74,20 @@ export const PlaceFacts = ({
         </div>
       )}
 
-      {(address || neighborhood) && (
-        <p className={cls.address}>
-          {address}
-          {address && neighborhood && ' · '}
-          {neighborhood && (
-            <Link className={cls.link} to={getNeighborhoodPath(neighborhood)}>
-              {neighborhood}
-            </Link>
-          )}
-        </p>
-      )}
+      <div className={cls.addressRow}>
+        {(address || neighborhood) && (
+          <p className={cls.address}>
+            {address}
+            {address && neighborhood && ' · '}
+            {neighborhood && (
+              <Link className={cls.link} to={getNeighborhoodPath(neighborhood)}>
+                {neighborhood}
+              </Link>
+            )}
+          </p>
+        )}
+        <ShareButton className={cls.share} title={name} page={{ kind: 'place', placeId }} />
+      </div>
 
       {actions}
 

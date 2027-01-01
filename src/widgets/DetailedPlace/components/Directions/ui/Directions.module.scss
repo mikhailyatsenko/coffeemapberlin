@@ -1,0 +1,63 @@
+.directions {
+  position: relative;
+  display: grid;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 15; /* over the arrows of the Place photo, under the Navbar */
+  width: 264px;
+  padding: 6px;
+  font-size: 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 14%);
+
+  /* From the bar at the bottom of the screen. */
+  @media (width <= 768px) {
+    top: auto;
+    bottom: calc(100% + 8px);
+  }
+
+  /* It gets the focus only when what had it goes away. */
+  &:focus {
+    outline: none;
+  }
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  text-align: left;
+  border-radius: 6px;
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--bg-hover);
+    }
+  }
+
+  &[aria-disabled='true'] {
+    color: var(--text-secondary);
+    cursor: default;
+  }
+}
+
+.note {
+  padding: 10px 12px;
+  line-height: 20px;
+  color: var(--text-secondary);
+
+  /* Stays in the page, so that screen readers announce what appears in it. */
+  &:empty {
+    padding: 0;
+  }
+}

@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { type Area } from 'shared/lib/area';
-import { getPosition, type LocationFailure } from '../lib/getPosition';
+import { getPosition, LOCATION_MESSAGES, type LocationFailure } from 'shared/lib/geolocation';
+import { setLocated, useLocatedStore } from 'shared/stores/located';
 import { checkIfFar } from './checkIfFar';
-import { setLocated, useLocatedStore } from './locatedStore';
 
-const MESSAGES: Record<LocationFailure, string> = {
-  refused: 'We can’t see your location. You can allow it in your browser’s settings.',
-  unavailable: 'Your location isn’t available right now. Please try again.',
-  timeout: 'Finding your location took too long. Please try again.',
+const MESSAGES: Record<LocationFailure | 'far', string> = {
+  ...LOCATION_MESSAGES,
   far: 'You seem to be far from Berlin',
 };
 

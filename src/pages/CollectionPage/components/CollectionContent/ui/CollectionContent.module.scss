@@ -3,8 +3,15 @@
   padding-top: 24px;
 }
 
-.title {
+.heading {
+  display: flex;
+  gap: 16px;
+  align-items: center;
   margin: 12px 0 6px;
+}
+
+.title {
+  min-width: 0;
   font-size: 32px;
   color: #111111;
 

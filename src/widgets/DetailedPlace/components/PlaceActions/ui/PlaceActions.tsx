@@ -21,7 +21,8 @@ interface PlaceActionsProps {
  */
 export const PlaceActions = ({ placeId, destination, isFavorite, rating, onRate }: PlaceActionsProps) => (
   <div className={cls.actions} role="group" aria-label="Actions">
-    <Directions className={cls.action} destination={destination} />
+    {/* The key closes the menu of one Place on the way to another. */}
+    <Directions key={placeId} className={cls.action} placeId={placeId} destination={destination} />
     <AddToFavButton
       className={cls.action}
       theme="labelled"

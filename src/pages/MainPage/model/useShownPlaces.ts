@@ -5,11 +5,11 @@ import { getMapPath } from 'shared/lib/mapAddress';
 import { getNearKey } from 'shared/lib/placesKey';
 import { useAuthStore } from 'shared/stores/auth';
 import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
+import { type Located } from 'shared/stores/located';
 import { type Place, setShowFavorites, usePlacesStore } from 'shared/stores/places';
 import { searchPlaces } from '../lib/searchPlaces';
 import { sortByDistance } from '../lib/sortByDistance';
 import { type ShownFilterResult } from '../types';
-import { type Located } from './locatedStore';
 
 const NO_PLACES: Place[] = [];
 

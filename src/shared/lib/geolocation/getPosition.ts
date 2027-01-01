@@ -5,8 +5,15 @@ const TIMEOUT_MS = 10_000;
 /** The codes of `GeolocationPositionError`. */
 const FAILURES: Record<number, LocationFailure> = { 1: 'refused', 2: 'unavailable', 3: 'timeout' };
 
-/** Why the person can't be shown what is near them. */
-export type LocationFailure = 'refused' | 'unavailable' | 'timeout' | 'far';
+/** Why it isn't known where the person is. */
+export type LocationFailure = 'refused' | 'unavailable' | 'timeout';
+
+/** What to tell them then. */
+export const LOCATION_MESSAGES: Record<LocationFailure, string> = {
+  refused: 'We can’t see your location. You can allow it in your browser’s settings.',
+  unavailable: 'Your location isn’t available right now. Please try again.',
+  timeout: 'Finding your location took too long. Please try again.',
+};
 
 /** Where the person is now; the browser asks them first unless they have allowed it. */
 export const getPosition = async () =>

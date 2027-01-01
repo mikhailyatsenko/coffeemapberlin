@@ -266,6 +266,20 @@ describe('the Collection page', () => {
     );
   });
 
+  it('is shared by its own address, whatever the letters and parameters of the one it was opened at', async () => {
+    const share = vi.fn<Navigator['share']>().mockResolvedValue();
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+    open({ path: '/cafes/Kreuzberg/work?utm_source=x' });
+    await card('Place p0');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }));
+
+    expect(share.mock.calls).toEqual([
+      [{ title: 'Laptop-friendly cafes in Kreuzberg', url: 'https://3welle.com/cafes/kreuzberg/work' }],
+    ]);
+    Reflect.deleteProperty(navigator, 'share');
+  });
+
   it('counts Wi-Fi only where it is known, and only for Work', async () => {
     open({ places: [place('a')] });
     expect(await screen.findByText('1 place rated 4.0 or higher')).toBeInTheDocument();

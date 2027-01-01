@@ -243,6 +243,7 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
         </div>
 
         <PlaceFacts
+          placeId={placeId}
           name={name}
           businessStatus={businessStatus}
           averageRating={averageRating}

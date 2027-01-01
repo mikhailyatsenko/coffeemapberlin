@@ -47,6 +47,24 @@
   line-height: 22px;
 }
 
+/* Share stands beside the first line, so it adds no line of its own. */
+.addressRow {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  max-width: 100%;
+}
+
+.address {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* As easy to tap as the other buttons, and the row no higher for it. */
+.addressRow .share {
+  margin: -11px 0;
+}
+
 /* The link is easier to tap, and the line as high as without it. */
 .address .link {
   display: inline-block;
