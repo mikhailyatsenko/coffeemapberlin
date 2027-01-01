@@ -70,7 +70,8 @@ vi.mock('react-map-gl/maplibre', async () => {
     Layer: ({ id, filter }: ComponentProps<typeof Layer> & { filter?: unknown[] }) =>
       id === 'highlighted-point' ? <output aria-label="Highlighted">{String(filter?.at(-1))}</output> : null,
     Popup: ({ children }: { children: ReactNode }) => <article aria-label="Card">{children}</article>,
-    GeolocateControl: () => null,
+    Marker: () => null,
+    useControl: (create: () => unknown) => create(),
     NavigationControl: () => null,
   };
 });

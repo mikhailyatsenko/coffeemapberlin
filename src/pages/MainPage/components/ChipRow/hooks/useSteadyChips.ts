@@ -12,6 +12,14 @@ const showChip = (row: HTMLElement, chip: Element) => {
   else if (pastEnd > 0) row.scrollLeft += Math.min(pastEnd, left - fadeWidth);
 };
 
+interface HeldChip {
+  chip: Element;
+  left: number;
+  scrollLeft: number;
+  /** Whether what the chip was pressed for takes time, as finding the person does. */
+  isBusy: boolean;
+}
+
 /**
  * Keeps the row's chips where the person expects them when its content changes. After a press the chip stays under the
  * pointer, as far as the row can scroll, whatever came or went before it. After any other change, as when an address
@@ -20,11 +28,15 @@ const showChip = (row: HTMLElement, chip: Element) => {
 export const useSteadyChips = (rowRef: RefObject<HTMLElement | null>, contentKey: string, labelsKey?: string) => {
   /** How the row was left here: anything else since then is the person's own scrolling. */
   const lastRef = useRef<{ contentKey: string; scrollLeft: number } | null>(null);
-  const heldRef = useRef<{ chip: Element; left: number } | null>(null);
+  const heldRef = useRef<HeldChip | null>(null);
 
   const placeChips = useCallback((row: HTMLElement) => {
-    const held = heldRef.current;
+    let held = heldRef.current;
     heldRef.current = null;
+    // The person may have scrolled the row in the meantime, or the press came to nothing.
+    if (held?.isBusy && (row.scrollLeft !== held.scrollLeft || held.chip.getAttribute('aria-pressed') !== 'true')) {
+      held = null;
+    }
     if (held?.chip.isConnected) {
       row.scrollLeft += getLeft(held.chip) - held.left;
       return;
@@ -49,14 +61,19 @@ export const useSteadyChips = (rowRef: RefObject<HTMLElement | null>, contentKey
     lastRef.current = { contentKey, scrollLeft: row.scrollLeft };
   }, [rowRef, contentKey, labelsKey, placeChips]);
 
-  return useCallback(({ target }: MouseEvent) => {
-    const chip = target instanceof Element ? target.closest('a, button') : null;
-    if (!chip) return;
-    const held = { chip, left: getLeft(chip) };
-    heldRef.current = held;
-    // What a press changes is rendered by then; a later change has another cause.
-    setTimeout(() => {
-      if (heldRef.current === held) heldRef.current = null;
-    });
-  }, []);
+  return useCallback(
+    ({ target }: MouseEvent) => {
+      const chip = target instanceof Element ? target.closest('a, button') : null;
+      if (!chip) return;
+      const held: HeldChip = { chip, left: getLeft(chip), scrollLeft: rowRef.current?.scrollLeft ?? 0, isBusy: false };
+      heldRef.current = held;
+      // What a press changes is rendered by then; a later change has another cause, unless the chip says it is busy.
+      setTimeout(() => {
+        if (heldRef.current !== held) return;
+        if (chip.getAttribute('aria-busy') === 'true') held.isBusy = true;
+        else heldRef.current = null;
+      });
+    },
+    [rowRef],
+  );
 };

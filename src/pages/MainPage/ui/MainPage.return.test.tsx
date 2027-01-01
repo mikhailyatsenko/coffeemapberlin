@@ -187,7 +187,7 @@ describe('MainPage on a return', () => {
     // Another address and another set in between, as if the page had been reloaded.
     openMap('/?q=another-map');
     openMap('/');
-    const { unmount } = render(<PlacesList places={[]} placesKey="another set" />);
+    const { unmount } = render(<PlacesList places={[]} placesKey="another set" position={null} />);
     unmount();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();

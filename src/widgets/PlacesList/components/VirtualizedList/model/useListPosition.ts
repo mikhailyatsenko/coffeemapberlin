@@ -10,7 +10,7 @@ import { getCardHeights, getListPosition, setListPosition } from './listPosition
 const CARD_GAP = 8;
 const DEFAULT_CARD_SIZE = 149;
 
-interface ListPositionOptions extends PlacesListProps {
+interface ListPositionOptions extends Pick<PlacesListProps, 'places' | 'placesKey'> {
   layout: ListLayout;
   /** Whether the list itself is rendered. */
   isRendered: boolean;

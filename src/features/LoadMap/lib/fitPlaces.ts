@@ -1,13 +1,12 @@
 import { getMapCover } from 'shared/lib/mapCover';
-import { type PlacesDataWithGeo } from 'shared/types';
 import { DATA_NOTE_HEIGHT, FIT_MARGIN } from '../constants';
 
-type Corner = [number, number];
+type Point = [number, number];
 
 /** South-west and north-east. */
-export const getPlacesBounds = (places: PlacesDataWithGeo['features']): [Corner, Corner] => {
-  const longitudes = places.map(({ geometry }) => geometry.coordinates[0]);
-  const latitudes = places.map(({ geometry }) => geometry.coordinates[1]);
+export const getBounds = (points: number[][]): [Point, Point] => {
+  const longitudes = points.map(([longitude]) => longitude);
+  const latitudes = points.map(([, latitude]) => latitude);
   return [
     [Math.min(...longitudes), Math.min(...latitudes)],
     [Math.max(...longitudes), Math.max(...latitudes)],

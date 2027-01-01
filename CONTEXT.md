@@ -102,6 +102,10 @@ _Avoid_: Tags filter, facets
 Narrowing the Places shown by matching the words of a text with their name, address and Neighborhood. Separate from Filters and applied on top of them.
 _Avoid_: Filter (for matching a text), lookup
 
+**Near me**:
+Putting the Places shown in order of their straight-line distance from the person, nearest first, with that distance on each card. An order, not a Filter: it removes no Place.
+_Avoid_: Nearby filter, Sort by distance, My location
+
 **Quiz**:
 A few questions about what a person is looking for, answered with a handful of Places matching their Neighborhood and Amenities.
 _Avoid_: Test, survey, finder, match-maker

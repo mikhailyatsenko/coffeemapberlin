@@ -1,0 +1,95 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
+import { getPosition, type LocationFailure } from '../lib/getPosition';
+import { isFarFromPlaces } from './isFarFromPlaces';
+import { setLocated, useLocatedStore } from './locatedStore';
+
+const MESSAGES: Record<LocationFailure, string> = {
+  refused: 'We can’t see your location. You can allow it in your browser’s settings.',
+  unavailable: 'Your location isn’t available right now. Please try again.',
+  timeout: 'Finding your location took too long. Please try again.',
+  far: 'You seem to be far from Berlin',
+};
+
+interface NearMeOptions {
+  /** Whether the address asks for the nearest first. */
+  isAsked: boolean;
+  setAsked: (isAsked: boolean) => void;
+}
+
+/**
+ * Near me: on while the address asks for it and the person has been found. The browser is asked for the location only
+ * after a press; an address alone uses it if that was allowed before.
+ */
+export const useNearMe = ({ isAsked, setAsked }: NearMeOptions) => {
+  const located = useLocatedStore((state) => state.located);
+  const near = isAsked ? located : null;
+  const [isLocating, setIsLocating] = useState(false);
+  /** The search for the person that goes on; leaving the page ends it. */
+  const attemptRef = useRef<object | null>(null);
+
+  // The address may have changed by the time the person is found.
+  const setAskedRef = useRef(setAsked);
+  useLayoutEffect(() => {
+    setAskedRef.current = setAsked;
+  });
+
+  const findPerson = useCallback(async () => {
+    if (attemptRef.current) return false;
+    const attempt = {};
+    attemptRef.current = attempt;
+    setIsLocating(true);
+    const found = await getPosition();
+    const result = Array.isArray(found) && (await isFarFromPlaces(found)) ? 'far' : found;
+    if (attemptRef.current !== attempt) return false;
+    attemptRef.current = null;
+    setIsLocating(false);
+
+    if (Array.isArray(result)) {
+      setLocated(result);
+      return true;
+    }
+    toast.error(MESSAGES[result], { id: 'location' });
+    return false;
+  }, []);
+
+  useEffect(
+    () => () => {
+      attemptRef.current = null;
+      setIsLocating(false);
+    },
+    [],
+  );
+
+  const isWaiting = isAsked && !located;
+  useEffect(() => {
+    if (!isWaiting) return;
+    let isLeft = false;
+    const findIfAllowed = async () => {
+      // Missing in some browsers, and not every one knows this permission.
+      const permission = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
+      if (!isLeft && permission?.state === 'granted') await findPerson();
+    };
+    findIfAllowed();
+    return () => {
+      isLeft = true;
+    };
+  }, [isWaiting, findPerson]);
+
+  /** Finds the person, anew if need be, and turns Near me on; whatever goes wrong leaves everything as it was. */
+  const locate = async () => {
+    if (await findPerson()) setAskedRef.current(true);
+  };
+
+  return {
+    /** Where the person is, while the nearest to there come first. */
+    near,
+    isLocating,
+    locate,
+    toggle: () => {
+      if (isLocating) return;
+      if (near) setAsked(false);
+      else locate();
+    },
+  };
+};

@@ -23,7 +23,7 @@ interface PendingWrite {
 }
 
 /**
- * The applied Filters and Search, which live in the address. Filters get a history entry of their own. Search is
+ * The applied Filters, Search and Near me, which live in the address. Filters and Near me get a history entry of their own. Search is
  * typed into the state at once and into the present entry when typing stops, or before anything is clicked: a click
  * may lead away from the page, and the entry has to hold the text by then.
  */
@@ -86,8 +86,8 @@ export const useMapAddress = () => {
     writtenRef.current = selection;
     // Not only once the page renders at the new address: the click that wrote Search may lead away before that.
     if (!applied.placeId) setMapPath(getMapPath(selection));
-    // The view of one Place has left the last map as it was, so Search starts a new one; so does the page as it renders.
-    else if (selection.searchQuery) openMap(getMapPath(selection));
+    // The view of one Place has left the last map as it was, so Search and Near me start a new one; so does the page as it renders.
+    else if (selection.searchQuery || selection.nearMe) openMap(getMapPath(selection));
     const next = withMapParams(params, selection).toString();
     navigate({ pathname: RoutePaths.main, search: next }, { replace, state: OWN_ENTRY });
   };
@@ -107,14 +107,15 @@ export const useMapAddress = () => {
     pendingRef.current = { timeout: setTimeout(flushPending, SEARCH_DEBOUNCE_MS), write: writeSearch };
   };
 
-  const apply = (filters: Filters, query: string) => {
+  /** What isn't given stays. Each of these ends the view of one Place. */
+  const apply = (selection: Partial<MapSelection>) => {
     flushPending();
-    setSearchQuery(query);
-    write({ ...filters, searchQuery: query, placeId: null }, { replace: false });
+    if (selection.searchQuery !== undefined) setSearchQuery(selection.searchQuery);
+    write({ ...writtenRef.current, ...selection, placeId: null }, { replace: false });
   };
 
   const applyFilters = (filters: Filters) => {
-    apply(filters, searchQuery);
+    apply({ ...filters, searchQuery });
   };
 
   return {
@@ -125,10 +126,17 @@ export const useMapAddress = () => {
     applyFilters,
     /** Filters instead of what is typed, which stays in the entry before. */
     applyInsteadOfSearch: (filters: Filters) => {
-      apply(filters, '');
+      apply({ ...filters, searchQuery: '' });
     },
     resetFilters: () => {
       applyFilters(NO_FILTERS);
+    },
+    setNearMe: (nearMe: boolean) => {
+      apply({ nearMe });
+    },
+    /** Everything in the row of chips: Near me too, but not Search. */
+    clearAll: () => {
+      apply({ ...NO_FILTERS, searchQuery, nearMe: false });
     },
   };
 };

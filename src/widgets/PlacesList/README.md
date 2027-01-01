@@ -58,10 +58,11 @@ src/widgets/PlacesList/
 ```tsx
 import { PlacesList } from 'widgets/PlacesList';
 
-<PlacesList places={places} placesKey={placesKey} />;
+<PlacesList places={places} placesKey={placesKey} position={null} />;
 ```
 
 ## Пропсы
 
 - `places: Place[]` - массив мест для отображения
 - `placesKey: string | null` - имя набора мест (Filters, Search, Favorites): новый набор начинается сверху, на возврате к тому же позиция восстанавливается; `null`, пока места грузятся и когда позиция не хранится (показано одно место)
+- `position: Coordinates | null` - где находится человек, пока ближайшие места стоят первыми: по ней на карточках показано расстояние

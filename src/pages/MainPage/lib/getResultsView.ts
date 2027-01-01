@@ -9,6 +9,9 @@ interface ResultsViewOptions {
   isPlacePending: boolean;
   searchQuery: string;
   showFavorites: boolean;
+  /** Whether the nearest Places come first. */
+  isNear: boolean;
+  isLocating: boolean;
   /** Whether the Places shown are still those of another choice. */
   isLoading: boolean;
   /** How many Places are shown; `undefined` while more of them may still load. */
@@ -23,6 +26,8 @@ export const getResultsView = ({
   isPlacePending,
   searchQuery,
   showFavorites,
+  isNear,
+  isLocating,
   isLoading,
   shownCount,
   suggestionsCount,
@@ -42,6 +47,10 @@ export const getResultsView = ({
       ? `No places match: ${appliedValues.map(({ name }) => name).join(', ')}`
       : getPlacesCount(placesCount);
   };
+  const getNearAnnouncement = () => {
+    if (isLocating) return 'Locating…';
+    return isNear && onePlaceName === undefined ? 'Nearest places first' : '';
+  };
   const getSuggestionsAnnouncement = () => {
     if (suggestionsCount === 0) return '';
     return suggestionsCount === 1 ? '1 suggestion' : `${suggestionsCount} suggestions`;
@@ -54,10 +63,12 @@ export const getResultsView = ({
     /** The chips of the Filters. */
     hasFilterRow: onePlaceName === undefined && !isPlacePending && !showFavorites && suggestionsCount === 0,
     /** At the end of that row. */
-    hasPopular: appliedValues.length === 0 && !isSearching,
+    hasPopular: appliedValues.length === 0 && !isNear && !isSearching,
     placesCount,
     isEmptyByFilters: isFiltered && isEmpty && !isSearching,
     isEmptyBySearch: isEmpty && isSearching,
-    announcement: [getResultAnnouncement(), getSuggestionsAnnouncement()].filter(Boolean).join('. '),
+    announcement: [getResultAnnouncement(), getNearAnnouncement(), getSuggestionsAnnouncement()]
+      .filter(Boolean)
+      .join('. '),
   };
 };

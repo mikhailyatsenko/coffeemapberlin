@@ -14,7 +14,8 @@ const HINT_RETURN_DELAY = 400;
 
 const HINT_STORAGE_KEY = 'list-hint-seen';
 
-type ListData = Pick<VirtualizedItemProps, 'isMobile' | 'onHeightChange'> & Pick<VirtualizedListProps, 'places'>;
+type ListData = Pick<VirtualizedItemProps, 'isMobile' | 'position' | 'onHeightChange'> &
+  Pick<VirtualizedListProps, 'places'>;
 
 // Outside the list: a new function would be a new component to react-window, which then mounts every card again.
 const renderItem = ({ index, style, data }: ListChildComponentProps<ListData>) => (
@@ -23,13 +24,14 @@ const renderItem = ({ index, style, data }: ListChildComponentProps<ListData>) =
     style={style}
     place={data.places[index]}
     isMobile={data.isMobile}
+    position={data.position}
     onHeightChange={data.onHeightChange}
   />
 );
 
 const getItemKey = (index: number, { places }: ListData) => places[index].id;
 
-const VirtualizedListComponent = ({ places, placesKey, containerSize }: VirtualizedListProps) => {
+const VirtualizedListComponent = ({ places, placesKey, position, containerSize }: VirtualizedListProps) => {
   const virtualListRef = useRef<List | VariableSizeList | null>(null);
   const outerRef = useRef<HTMLDivElement>(null);
   const width = useWidth();
@@ -86,8 +88,8 @@ const VirtualizedListComponent = ({ places, placesKey, containerSize }: Virtuali
   }, [canHint, isHintSeen]);
 
   const itemData = useMemo(
-    () => ({ places, isMobile, onHeightChange: setItemHeight }),
-    [places, isMobile, setItemHeight],
+    () => ({ places, isMobile, position, onHeightChange: setItemHeight }),
+    [places, isMobile, position, setItemHeight],
   );
 
   if (!isRendered) {

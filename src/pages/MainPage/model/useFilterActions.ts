@@ -8,10 +8,11 @@ interface FilterActionsOptions {
   filters: Filters;
   applyFilters: (filters: Filters) => void;
   applyInsteadOfSearch: (filters: Filters) => void;
+  clearAll: () => void;
 }
 
 /** What the buttons over the map do with the Filters; those that go away with it leave the focus on the Filters button. */
-export const useFilterActions = ({ filters, applyFilters, applyInsteadOfSearch }: FilterActionsOptions) => {
+export const useFilterActions = ({ filters, applyFilters, applyInsteadOfSearch, clearAll }: FilterActionsOptions) => {
   const filterButtonRef = useRef<HTMLButtonElement>(null);
 
   const applyAndLeave = (next: Filters) => {
@@ -24,6 +25,10 @@ export const useFilterActions = ({ filters, applyFilters, applyInsteadOfSearch }
     applyAndLeave,
     clearFilters: () => {
       applyAndLeave(NO_FILTERS);
+    },
+    clearAllAndLeave: () => {
+      clearAll();
+      filterButtonRef.current?.focus();
     },
     /** For a suggestion: this Neighborhood instead of the chosen ones and of Search. */
     showNeighborhood: (name: string) => {

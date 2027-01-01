@@ -1,15 +1,10 @@
 import { useState } from 'react';
-import {
-  GeolocateControl,
-  Layer,
-  Map as MapGL,
-  type MapRef,
-  NavigationControl,
-  Popup,
-  Source,
-} from 'react-map-gl/maplibre';
+import { Layer, Map as MapGL, type MapRef, NavigationControl, Popup, Source } from 'react-map-gl/maplibre';
 import { TooltipCardOnMap } from 'entities/TooltipCardOnMap';
 import { useWidth } from 'shared/hooks';
+import { getDistance } from 'shared/lib/distance';
+import { LocateButton } from '../components/LocateButton';
+import { PersonDot } from '../components/PersonDot';
 import { CARD_OFFSET, DEFAULT_VIEW, MIN_ZOOM } from '../constants';
 import {
   clusterCountLayer,
@@ -29,8 +24,8 @@ import { type LoadMapProps } from '../types';
 
 const INTERACTIVE_LAYER_IDS = [unclusteredPointLayer.id!, clusterLayer.id!, NAMES_LAYER_ID];
 
-export const LoadMap = ({ initialView, ...target }: LoadMapProps) => {
-  const { placesGeo } = target;
+export const LoadMap = ({ initialView, isLocating, onLocate, ...target }: LoadMapProps) => {
+  const { placesGeo, position } = target;
   const [map, setMap] = useState<MapRef | null>(null);
   const { openPlace, cardRef, open, close } = useOpenCard(map, placesGeo.features);
   const { holdView, handleMove } = useMapCamera({ ...target, map, openCard: open, closeCard: close });
@@ -46,7 +41,8 @@ export const LoadMap = ({ initialView, ...target }: LoadMapProps) => {
   });
   const { nameSides, updateNameSides } = useNameSides(map, placesGeo.features);
   useRoomImage(map);
-  const screenWidth = useWidth();
+  const isWide = useWidth() >= 768;
+  const buttonPosition = isWide ? 'bottom-right' : 'top-left';
 
   return (
     <MapGL
@@ -94,12 +90,22 @@ export const LoadMap = ({ initialView, ...target }: LoadMapProps) => {
           latitude={openPlace.geometry.coordinates[1]}
         >
           <div ref={cardRef}>
-            <TooltipCardOnMap properties={openPlace.properties} />
+            <TooltipCardOnMap
+              properties={openPlace.properties}
+              distance={position ? getDistance(position, openPlace.geometry.coordinates) : undefined}
+            />
           </div>
         </Popup>
       )}
-      {screenWidth >= 768 && <NavigationControl position="bottom-right" />}
-      <GeolocateControl position={screenWidth >= 768 ? 'bottom-right' : 'top-left'} />
+      {position && <PersonDot position={position} />}
+      {isWide && <NavigationControl position="bottom-right" />}
+      <LocateButton
+        key={buttonPosition}
+        position={buttonPosition}
+        isActive={position !== null}
+        isLocating={isLocating}
+        onLocate={onLocate}
+      />
     </MapGL>
   );
 };

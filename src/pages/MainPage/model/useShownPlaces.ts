@@ -1,11 +1,14 @@
 import { useMemo } from 'react';
 import { useOpenPlaces } from 'shared/hooks/useOpenPlaces';
 import { getMapPath } from 'shared/lib/mapAddress';
+import { getNearKey } from 'shared/lib/placesKey';
 import { useAuthStore } from 'shared/stores/auth';
 import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
 import { type Place, setShowFavorites, usePlacesStore } from 'shared/stores/places';
 import { searchPlaces } from '../lib/searchPlaces';
+import { sortByDistance } from '../lib/sortByDistance';
 import { type ShownFilterResult } from '../types';
+import { type Located } from './locatedStore';
 
 const NO_PLACES: Place[] = [];
 
@@ -13,10 +16,12 @@ interface ShownPlacesOptions {
   /** `null` while it isn't known. */
   filterResult: ShownFilterResult | null;
   searchQuery: string;
+  /** Where the person is, when the nearest come first. */
+  near: Located | null;
 }
 
-/** The Places in the list and on the map: Favorites or what the Filters leave, then Search. */
-export const useShownPlaces = ({ filterResult, searchQuery }: ShownPlacesOptions) => {
+/** The Places in the list and on the map: Favorites or what the Filters leave, then Search, then their order. */
+export const useShownPlaces = ({ filterResult, searchQuery, near }: ShownPlacesOptions) => {
   const places = usePlacesStore((state) => state.places);
   const showFavorites = usePlacesStore((state) => state.showFavorites);
   const user = useAuthStore((state) => state.user);
@@ -43,7 +48,12 @@ export const useShownPlaces = ({ filterResult, searchQuery }: ShownPlacesOptions
     return filterPlaces;
   }, [showFavorites, filterPlaces, places, user, favoritePlaces, guestFavIds]);
 
-  const shownPlaces = useMemo(() => searchPlaces(placesToDisplay, searchQuery), [placesToDisplay, searchQuery]);
+  const foundPlaces = useMemo(() => searchPlaces(placesToDisplay, searchQuery), [placesToDisplay, searchQuery]);
+  const position = near?.position;
+  const shownPlaces = useMemo(
+    () => (position ? sortByDistance(foundPlaces, position) : foundPlaces),
+    [foundPlaces, position],
+  );
 
   /** Whether the only Place of an address is shown, also while Filters that end this view load. */
   const isOnePlace = !showFavorites && Boolean(filterResult?.placeId);
@@ -57,13 +67,17 @@ export const useShownPlaces = ({ filterResult, searchQuery }: ShownPlacesOptions
       : null;
   };
 
+  const choiceKey = getPlacesKey();
+  // The order that really applies, not the one the address asks for.
+  const placesKey = choiceKey !== null && near && !isOnePlace ? getNearKey(choiceKey, near.count) : choiceKey;
+
   return {
     places,
     /** What the Filters leave, whatever Search and Favorites show; empty while it isn't known. */
     filterPlaces,
     shownPlaces,
-    /** Names the choice these Places are the result of (Filters, Search, Favorites, one Place); `null` until they load. */
-    placesKey: getPlacesKey(),
+    /** Names the choice these Places are the result of (Filters, Search, Favorites, one Place, Near me); `null` until they load. */
+    placesKey,
     isOnePlace,
     showFavorites,
     favoritesQuantity: favoritePlaces.length || (!user ? guestFavIds.length : 0),

@@ -51,7 +51,8 @@ vi.mock('react-map-gl/maplibre', async () => {
     Source: () => null,
     Layer: () => null,
     Popup: () => null,
-    GeolocateControl: () => null,
+    Marker: () => null,
+    useControl: (create: () => unknown) => create(),
     NavigationControl: () => null,
   };
 });
@@ -176,10 +177,10 @@ const type = (value: string) => {
   fireEvent.change(screen.getByRole('searchbox'), { target: { value } });
 };
 /** A move the library reports; one by hand comes with the event that caused it. */
-const moveMap = ({ byHand, ...eventData }: { byHand: boolean; geolocateSource?: boolean }) => {
+const moveMap = ({ byHand }: { byHand: boolean }) => {
   const target = { getCenter: () => ({ lng: 13.35, lat: 52.51 }), getZoom: () => 14 };
   act(() => {
-    const move: unknown = { target, originalEvent: byHand ? new MouseEvent('mousemove') : undefined, ...eventData };
+    const move: unknown = { target, originalEvent: byHand ? new MouseEvent('mousemove') : undefined };
     lastMapProps().onMove?.(move as Parameters<NonNullable<MapProps['onMove']>>[0]);
   });
 };
@@ -237,12 +238,9 @@ describe('MainPage: the map and its results', () => {
     });
   });
 
-  it.each([
-    ['who moved it', { byHand: true }],
-    ['who asked for their location', { byHand: false, geolocateSource: true }],
-  ])('leaves the map to a person %s before the rest of the Places arrived', async (_, move) => {
+  it('leaves the map to a person who moved it before the rest of the Places arrived', async () => {
     await openSite('/?q=al', { moreDelay: 100 });
-    moveMap(move);
+    moveMap({ byHand: true });
 
     await settle(150);
     expectNoMove();

@@ -95,6 +95,10 @@
       background: var(--bg-hover);
     }
 
+    &[aria-disabled='true'] {
+      cursor: default;
+    }
+
     &[aria-pressed='true'] {
       border-color: transparent;
       background: var(--accent-primary-active);

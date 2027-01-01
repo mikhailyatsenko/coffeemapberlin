@@ -4,8 +4,8 @@ import instagramIcon from 'shared/assets/instagram.svg';
 import { IMAGEKIT_CDN_URL, RoutePaths } from 'shared/constants';
 import { type GetPlacesQuery } from 'shared/generated/graphql';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
-import { BadgePill } from 'shared/ui/BadgePill';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
+import { NeighborhoodLine } from 'shared/ui/NeighborhoodLine';
 import { OpenStatus } from 'shared/ui/OpenStatus';
 import { RatingSummary } from 'shared/ui/RatingSummary';
 
@@ -13,9 +13,11 @@ import cls from './TooltipCardOnMap.module.scss';
 
 interface TooltipCardOnMapProps {
   properties: GetPlacesQuery['places']['places'][number]['properties'];
+  /** In metres, while the nearest Places come first. */
+  distance?: number;
 }
 
-export const TooltipCardOnMap = ({ properties }: TooltipCardOnMapProps) => {
+export const TooltipCardOnMap = ({ properties, distance }: TooltipCardOnMapProps) => {
   const { averageRating, ratingCount, name, address, instagram, openingHours } = properties;
 
   const placePath = generatePath(`/${RoutePaths.placePage}`, { id: properties.id });
@@ -50,9 +52,7 @@ export const TooltipCardOnMap = ({ properties }: TooltipCardOnMapProps) => {
         </div>
 
         <RatingSummary averageRating={averageRating} ratingCount={ratingCount} size="small" />
-        {properties.neighborhood && (
-          <BadgePill text={properties.neighborhood} color="green" size="small" className={cls.badgePill} />
-        )}
+        <NeighborhoodLine neighborhood={properties.neighborhood} distance={distance} />
         <OpenStatus openingHours={openingHours} />
         <div className={cls.address}>{address}</div>
         <div className={cls.iconsGroup}>

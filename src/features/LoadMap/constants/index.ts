@@ -8,6 +8,9 @@ export const MIN_ZOOM = 8;
 /** A single Place or a tight group is shown with the streets around it. */
 export const MAX_FIT_ZOOM = 15.5;
 
+/** How many of the nearest Places the map shows together with the person. */
+export const NEAREST_COUNT = 5;
+
 export const FIT_DURATION_MS = 1000;
 
 /** Around the fitted Places, for their markers; on the right for the map's buttons too. */

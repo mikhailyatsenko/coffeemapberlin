@@ -44,6 +44,7 @@
   .content {
     padding: 10px;
     width: 100%;
+    min-width: 0; /* a long Neighborhood gives way instead of pushing the distance out */
     display: flex;
     flex-direction: column;
     gap: 2px;

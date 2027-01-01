@@ -1,10 +1,12 @@
 import { useRef } from 'react';
-import { type AppliedValue, type Filters, NO_FILTERS } from 'shared/lib/mapAddress';
+import LocationIcon from 'shared/assets/location.svg?react';
+import { type AppliedValue, type Filters } from 'shared/lib/mapAddress';
 import { getPlacesCount } from 'shared/lib/placesCount';
 import { ChipList, ChipRow, ChipTitle } from '../../ChipRow';
 import { CrossIcon } from '../../CrossIcon';
 import { PopularRow } from '../../PopularRow';
-import { QUICK_CHIPS } from '../constants';
+import { QuickChip } from '../../QuickChip';
+import { OPEN_NOW, QUICK_FEATURE_FILTERS, QUICK_KEYS, type QuickFilter } from '../constants';
 import cls from './FilterRow.module.scss';
 
 interface FilterRowProps {
@@ -16,19 +18,36 @@ interface FilterRowProps {
   placesCount?: number;
   /** Whether the popular Collections follow the chips. */
   hasPopular: boolean;
+  /** Whether the nearest Places come first. */
+  isNear: boolean;
+  isLocating: boolean;
   onApply: (filters: Filters) => void;
   /** The same when nothing in the row can keep the focus. */
   onLeave: (filters: Filters) => void;
+  onToggleNear: () => void;
+  /** Near me too, unlike a change of the Filters. */
+  onClearAll: () => void;
 }
 
 /**
- * The Filters in one line over the map: the quick chips, each turned on and off with one press, and with something
+ * The Filters and Near me in one line over the map: the quick chips, each turned on and off with one press, and with something
  * applied the number of Places and the values without a quick chip, each a button that removes it.
  */
-export const FilterRow = ({ filters, appliedValues, placesCount, hasPopular, onApply, onLeave }: FilterRowProps) => {
+export const FilterRow = ({
+  filters,
+  appliedValues,
+  placesCount,
+  hasPopular,
+  isNear,
+  isLocating,
+  onApply,
+  onLeave,
+  onToggleNear,
+  onClearAll,
+}: FilterRowProps) => {
   const removersRef = useRef(new Map<string, HTMLButtonElement>());
-  const isApplied = appliedValues.length > 0;
-  const otherValues = appliedValues.filter(({ key }) => !QUICK_CHIPS.some((chip) => chip.key === key));
+  const isApplied = appliedValues.length > 0 || isNear;
+  const otherValues = appliedValues.filter(({ key }) => !QUICK_KEYS.has(key));
 
   const remove = (index: number) => {
     const { without } = otherValues[index];
@@ -41,10 +60,26 @@ export const FilterRow = ({ filters, appliedValues, placesCount, hasPopular, onA
     removersRef.current.get(neighbour.key)?.focus();
   };
 
+  const renderQuickFilter = ({ key, label, Icon, add }: QuickFilter) => {
+    const value = appliedValues.find((applied) => applied.key === key);
+    return (
+      <li key={key}>
+        <QuickChip
+          label={label}
+          Icon={Icon}
+          isPressed={Boolean(value)}
+          onClick={() => {
+            onApply(value ? value.without : add(filters));
+          }}
+        />
+      </li>
+    );
+  };
+
   return (
     <ChipRow
       label="Filters"
-      contentKey={appliedValues.map(({ key }) => key).join('\n')}
+      contentKey={[...appliedValues.map(({ key }) => key), isNear && 'near'].filter(Boolean).join('\n')}
       labelsKey={appliedValues.map(({ label }) => label).join('\n')}
     >
       {isApplied && (
@@ -71,32 +106,20 @@ export const FilterRow = ({ filters, appliedValues, placesCount, hasPopular, onA
             </button>
           </li>
         ))}
-        {QUICK_CHIPS.map(({ key, label, Icon, add }) => {
-          const value = appliedValues.find((applied) => applied.key === key);
-          return (
-            <li key={key}>
-              <button
-                type="button"
-                aria-pressed={Boolean(value)}
-                onClick={() => {
-                  onApply(value ? value.without : add(filters));
-                }}
-              >
-                <Icon className={cls.icon} aria-hidden="true" />
-                {label}
-                {value && <CrossIcon />}
-              </button>
-            </li>
-          );
-        })}
+        {renderQuickFilter(OPEN_NOW)}
+        <li key="near">
+          <QuickChip
+            label={isLocating ? 'Locating…' : 'Near me'}
+            Icon={LocationIcon}
+            isPressed={isNear}
+            isBusy={isLocating}
+            onClick={onToggleNear}
+          />
+        </li>
+        {QUICK_FEATURE_FILTERS.map(renderQuickFilter)}
         {isApplied && (
           <li>
-            <button
-              type="button"
-              onClick={() => {
-                onLeave(NO_FILTERS);
-              }}
-            >
+            <button type="button" onClick={onClearAll}>
               Clear all
             </button>
           </li>

@@ -8,6 +8,7 @@ const NOTHING = {
   neighborhood: [],
   selectedFeatureIds: [],
   searchQuery: '',
+  nearMe: false,
   placeId: null,
 };
 
@@ -23,6 +24,7 @@ describe('parseMapParams', () => {
       neighborhood: ['Mitte', 'Tempelhof-Schöneberg'],
       selectedFeatureIds: ['wifi'],
       searchQuery: 'five elephant',
+      nearMe: false,
       placeId: null,
     });
   });
@@ -53,6 +55,18 @@ describe('parseMapParams', () => {
 
   it('survives a broken encoding', () => {
     expect(() => parse('?q=%E0%A4%A&neighborhood=%')).not.toThrow();
+  });
+});
+
+describe('Near me', () => {
+  it('is an order in the address, beside Filters and Search', () => {
+    expect(parse('?sort=near')).toEqual({ ...NOTHING, nearMe: true });
+    expect(getMapPath({ nearMe: true, searchQuery: 'bon', minRating: 4 })).toBe('/?q=bon&rating=4&sort=near');
+    expect(withMapParams(new URLSearchParams('utm_source=a&sort=near'), NOTHING).toString()).toBe('utm_source=a');
+  });
+
+  it.each(['', 'NEAR', 'rating', '52.52,13.40'])('ignores "sort=%s"', (sort) => {
+    expect(parse(`?sort=${sort}`)).toEqual(NOTHING);
   });
 });
 

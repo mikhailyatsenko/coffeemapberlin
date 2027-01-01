@@ -10,8 +10,8 @@ import { type GetPlacesQuery } from 'shared/generated/graphql';
 import { showPlaceOnMap } from 'shared/stores/places';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 
-import { BadgePill } from 'shared/ui/BadgePill';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
+import { NeighborhoodLine } from 'shared/ui/NeighborhoodLine';
 import { OpenStatus } from 'shared/ui/OpenStatus';
 import { RatingSummary } from 'shared/ui/RatingSummary';
 import { useNameOverflow } from '../hooks/useNameOverflow';
@@ -20,9 +20,11 @@ import cls from './PlaceCard.module.scss';
 interface PlaceCardProps {
   properties: GetPlacesQuery['places']['places'][number]['properties'];
   index: number;
+  /** In metres, while the nearest Places come first. */
+  distance?: number;
 }
 
-const PlaceCardComponent = ({ properties, index }: PlaceCardProps) => {
+const PlaceCardComponent = ({ properties, index, distance }: PlaceCardProps) => {
   const nameRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -92,9 +94,7 @@ const PlaceCardComponent = ({ properties, index }: PlaceCardProps) => {
         </div>
         <RatingSummary averageRating={properties.averageRating} ratingCount={properties.ratingCount} size="small" />
         {properties.description && <div className={cls.description}>{properties.description}</div>}
-        {properties.neighborhood && (
-          <BadgePill text={properties.neighborhood} color="green" size="small" className={cls.badgePill} />
-        )}
+        <NeighborhoodLine neighborhood={properties.neighborhood} distance={distance} />
         <div className={cls.cardFooter}>
           <div className={cls.whenAndWhere}>
             <OpenStatus openingHours={properties.openingHours} />
@@ -127,4 +127,7 @@ const PlaceCardComponent = ({ properties, index }: PlaceCardProps) => {
   );
 };
 
-export const PlaceCard = memo(PlaceCardComponent, (prev, next) => prev.properties === next.properties);
+export const PlaceCard = memo(
+  PlaceCardComponent,
+  (prev, next) => prev.properties === next.properties && prev.distance === next.distance,
+);

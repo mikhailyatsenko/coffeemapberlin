@@ -267,7 +267,7 @@ const renderMap = (path = '/', { totals = totalsMock(), mocks = [] as MockedResp
 
 const EVERY_PLACE = ['Place a', 'Place b', 'Place dog'];
 /** The quick chips, in their order. */
-const QUICK = ['Open now', 'Laptop-friendly', 'Outdoor seating', 'Dog-friendly'];
+const QUICK = ['Open now', 'Near me', 'Laptop-friendly', 'Outdoor seating', 'Dog-friendly'];
 const ALL_FILTERS = '/?neighborhood=Mitte&rating=4&features=dogsAllowed';
 const searchInput = () => screen.getByRole('searchbox', { name: /search coffee shops/i });
 const filterButton = async (active?: number) =>

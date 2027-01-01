@@ -1,3 +1,4 @@
+import { type Coordinates } from 'shared/lib/distance';
 import { type Place } from 'shared/stores/places';
 
 export interface PlacesListProps {
@@ -7,6 +8,8 @@ export interface PlacesListProps {
    * restores its position. `null` while the Places load, and for Places whose position isn't kept.
    */
   placesKey: string | null;
+  /** Where the person is, for the distances on the cards; `null` unless the nearest Places come first. */
+  position: Coordinates | null;
 }
 
 export interface ContainerSizeManagerProps {
@@ -25,5 +28,6 @@ export interface VirtualizedItemProps {
   style: React.CSSProperties;
   place: Place;
   isMobile: boolean;
+  position: Coordinates | null;
   onHeightChange?: (placeId: string, index: number, height: number) => void;
 }

@@ -167,6 +167,22 @@ describe('ChipRow', () => {
       expect(row().scrollLeft).toBe(50);
     });
 
+    it.each([
+      ['under the pointer when what it was pressed for takes time', undefined, 50 + WIDTH],
+      ['just in sight when the person scrolled the row meanwhile', 80, WIDTH],
+    ])('keeps the chip %s', async (_, scrolledTo, expected) => {
+      const { rerender } = render(getRow(CHIPS));
+      row().scrollLeft = 50;
+      const chip = screen.getByRole('button', { name: 'b' });
+      chip.setAttribute('aria-busy', 'true');
+      fireEvent.click(chip);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      if (scrolledTo !== undefined) row().scrollLeft = scrolledTo;
+
+      rerender(getRow(CHIPS, ['b']));
+      expect(row().scrollLeft).toBe(expected);
+    });
+
     it('stays when a pressed chip goes', () => {
       const { rerender } = render(getRow(CHIPS, ['d']));
       row().scrollLeft = 150;

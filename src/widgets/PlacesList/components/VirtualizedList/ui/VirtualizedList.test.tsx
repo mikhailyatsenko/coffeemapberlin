@@ -30,7 +30,9 @@ describe('VirtualizedList swipe hint (mobile)', () => {
   let reducedMotion: boolean;
 
   const renderList = (containerSize = mobileSize) => {
-    const result = render(<VirtualizedList places={places} placesKey="/" containerSize={containerSize} />);
+    const result = render(
+      <VirtualizedList position={null} places={places} placesKey="/" containerSize={containerSize} />,
+    );
     advance(0);
     return result;
   };
@@ -159,7 +161,9 @@ describe('VirtualizedList position', () => {
     { length: 40 },
     (_, i) => ({ id: String(i), properties: {}, geometry: { coordinates: [0, 0] } }) as unknown as Place,
   );
-  const strip = (items: Place[]) => <VirtualizedList places={items} placesKey="/" containerSize={mobileSize} />;
+  const strip = (items: Place[]) => (
+    <VirtualizedList position={null} places={items} placesKey="/" containerSize={mobileSize} />
+  );
   const CARD = 406;
 
   beforeEach(() => {
@@ -220,7 +224,9 @@ describe('VirtualizedList position', () => {
       vi.stubGlobal('innerWidth', 1280);
       vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(100_000);
       useListPositionStore.setState({ heights: new Map() });
-      const column = (items: Place[]) => <VirtualizedList places={items} placesKey="/" containerSize={desktopSize} />;
+      const column = (items: Place[]) => (
+        <VirtualizedList position={null} places={items} placesKey="/" containerSize={desktopSize} />
+      );
       const { container, rerender } = render(column(many.slice(0, 30)));
       const list = getScrollContainer(container);
       list.scrollTop = 2000;

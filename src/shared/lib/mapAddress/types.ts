@@ -18,9 +18,11 @@ export interface AppliedValue {
   without: Filters;
 }
 
-/** What the main page's address holds: the applied Filters and Search, or one Place, which wins over them. */
+/** What the main page's address holds: the applied Filters, Search and order, or one Place, which wins over them. */
 export interface MapSelection extends Filters {
   searchQuery: string;
+  /** Whether the nearest Places are asked for first. Where the person is, which that takes, is never in the address. */
+  nearMe: boolean;
   /** The only Place to show; it may not exist. */
   placeId: string | null;
 }

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { type MapRef, type ViewStateChangeEvent } from 'react-map-gl/maplibre';
+import { isNearTurnedOff } from 'shared/lib/placesKey';
 import { getMapView, getSettledKey, type MapView, setMapView, settleMap } from 'shared/stores/lastMap';
 import { clearPlaceToShow } from 'shared/stores/places';
-import { DEFAULT_VIEW, FIT_DURATION_MS, MAX_FIT_ZOOM } from '../constants';
-import { getFitPadding, getPlacesBounds } from '../lib/fitPlaces';
+import { DEFAULT_VIEW, FIT_DURATION_MS, MAX_FIT_ZOOM, NEAREST_COUNT } from '../constants';
+import { getBounds, getFitPadding } from '../lib/fitPlaces';
 import { type LoadMapProps } from '../types';
 import { type useOpenCard } from './useOpenCard';
 
-interface MapCameraOptions extends Omit<LoadMapProps, 'initialView'> {
+interface MapCameraOptions extends Omit<LoadMapProps, 'initialView' | 'isLocating' | 'onLocate'> {
   map: MapRef | null;
   openCard: ReturnType<typeof useOpenCard>['open'];
   closeCard: () => void;
@@ -22,7 +23,8 @@ const toFlight = ({ longitude, latitude, zoom }: MapView) => ({
 });
 
 /**
- * Moves the map: to each new set of Places once, and to a Place that is asked for. In between it is the person's. The
+ * Moves the map: to each new set of Places once, to the person and what is nearest when the set is in order from there,
+ * and to a Place that is asked for. In between it is the person's. The
  * library itself jumps instead of flying under `prefers-reduced-motion`.
  */
 export const useMapCamera = ({
@@ -31,6 +33,7 @@ export const useMapCamera = ({
   placesKey,
   fitTo,
   placeToShow,
+  position,
   openCard,
   closeCard,
 }: MapCameraOptions) => {
@@ -67,6 +70,8 @@ export const useMapCamera = ({
       return;
     }
     settleMap(placesKey);
+    // The same Places in another order are no reason to take the map from the person.
+    if (isNearTurnedOff(settledKey, placesKey)) return;
 
     const isOpening = settledKey === null && !isAfterOnePlace;
     if (fitTo === 'berlin') {
@@ -75,14 +80,15 @@ export const useMapCamera = ({
       return;
     }
     if (!features.length) return;
-    map.fitBounds(getPlacesBounds(features), {
+    const points = features.map(({ geometry }) => geometry.coordinates);
+    map.fitBounds(getBounds(position ? [position, ...points.slice(0, NEAREST_COUNT)] : points), {
       padding: getFitPadding(map.getContainer()),
       maxZoom: MAX_FIT_ZOOM,
       bearing: 0,
       pitch: 0,
       duration: isOpening ? 0 : FIT_DURATION_MS,
     });
-  }, [map, features, placesKey, fitTo, openCard, closeCard]);
+  }, [map, features, placesKey, fitTo, position, openCard, closeCard]);
 
   /** From now on the view is the person's: the rest of these Places, still loading, must not take the map away. */
   const holdView = useCallback(() => {
@@ -105,8 +111,7 @@ export const useMapCamera = ({
     // Not `event.viewState`: after a change of the map's size it may be the one of an earlier page.
     const { lng, lat } = event.target.getCenter();
     setMapView({ longitude: lng, latitude: lat, zoom: event.target.getZoom() });
-    // The "Find my location" button marks its moves in its own way.
-    if (event.originalEvent || 'geolocateSource' in event) holdView();
+    if (event.originalEvent) holdView();
   };
 
   return { holdView, handleMove };

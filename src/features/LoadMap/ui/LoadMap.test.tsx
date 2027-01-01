@@ -46,7 +46,8 @@ vi.mock('react-map-gl/maplibre', () => ({
     return null;
   },
   Popup: () => null,
-  GeolocateControl: () => null,
+  Marker: () => null,
+  useControl: (create: () => unknown) => create(),
   NavigationControl: () => null,
 }));
 
@@ -75,6 +76,9 @@ const renderMap = (initialView: MapView | null, features: PlacesDataWithGeo['fea
         placesKey="/"
         fitTo="berlin"
         placeToShow={null}
+        position={null}
+        isLocating={false}
+        onLocate={() => {}}
       />
     </MockedProvider>,
   );

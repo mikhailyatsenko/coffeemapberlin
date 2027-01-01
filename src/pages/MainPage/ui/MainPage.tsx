@@ -22,6 +22,7 @@ import { useAddressPlace } from '../model/useAddressPlace';
 import { useFilterActions } from '../model/useFilterActions';
 import { useKeptMapView } from '../model/useKeptMapView';
 import { useMapAddress } from '../model/useMapAddress';
+import { useNearMe } from '../model/useNearMe';
 import { usePlaceToShow } from '../model/usePlaceToShow';
 import { useShownPlaces } from '../model/useShownPlaces';
 import { useSuggestions } from '../model/useSuggestions';
@@ -30,8 +31,18 @@ import cls from './MainPage.module.scss';
 const NONE: string[] = [];
 
 export const MainPage = () => {
-  const { addressFilters, searchQuery, changeSearch, applyFilters, applyInsteadOfSearch, resetFilters } =
-    useMapAddress();
+  const {
+    addressFilters,
+    searchQuery,
+    changeSearch,
+    applyFilters,
+    applyInsteadOfSearch,
+    resetFilters,
+    setNearMe,
+    clearAll,
+  } = useMapAddress();
+  const { near, isLocating, locate, toggle } = useNearMe({ isAsked: addressFilters.nearMe, setAsked: setNearMe });
+  const position = near?.position ?? null;
   const allPlaces = useAllPlaces();
   const addressPlace = useAddressPlace({
     placeId: addressFilters.placeId,
@@ -43,6 +54,7 @@ export const MainPage = () => {
     {
       filterResult: filtered.shown,
       searchQuery,
+      near,
     },
   );
 
@@ -84,6 +96,8 @@ export const MainPage = () => {
     isPlacePending: addressPlace.isPending,
     searchQuery,
     showFavorites,
+    isNear: near !== null,
+    isLocating,
     isLoading: filtered.isLoading,
     shownCount: isResultKnown ? shownPlaces.length : undefined,
     suggestionsCount: suggestions.length,
@@ -93,10 +107,11 @@ export const MainPage = () => {
 
   const placesGeo = { type: 'FeatureCollection' as const, features: shownPlaces };
 
-  const { filterButtonRef, applyAndLeave, clearFilters, showNeighborhood } = useFilterActions({
+  const { filterButtonRef, applyAndLeave, clearFilters, clearAllAndLeave, showNeighborhood } = useFilterActions({
     filters,
     applyFilters,
     applyInsteadOfSearch,
+    clearAll,
   });
 
   const filterButton = !showFavorites && (
@@ -144,8 +159,12 @@ export const MainPage = () => {
             appliedValues={appliedValues}
             placesCount={view.placesCount}
             hasPopular={view.hasPopular}
+            isNear={near !== null}
+            isLocating={isLocating}
             onApply={applyFilters}
             onLeave={applyAndLeave}
+            onToggleNear={toggle}
+            onClearAll={clearAllAndLeave}
           />
         )}
         {/* Always in the page: a status that comes together with its text isn't announced. */}
@@ -171,9 +190,17 @@ export const MainPage = () => {
           />
         )}
         {/* Also without Places: the list has to know that another set was shown in between. */}
-        <PlacesList places={shownPlaces} placesKey={keptKey} />
+        <PlacesList places={shownPlaces} placesKey={keptKey} position={position} />
         <Suspense fallback={null}>
-          <MainMapLazy placesGeo={placesGeo} initialView={keptMapView} placeToShow={placeToShow} {...mapTarget} />
+          <MainMapLazy
+            placesGeo={placesGeo}
+            initialView={keptMapView}
+            placeToShow={placeToShow}
+            position={position}
+            isLocating={isLocating}
+            onLocate={locate}
+            {...mapTarget}
+          />
         </Suspense>
       </main>
       {/* The space is kept even while no row of chips is shown, so that the button never moves. */}
@@ -182,7 +209,7 @@ export const MainPage = () => {
       </div>
       <FilterPanel
         appliedFilters={filters}
-        addressKey={getMapPath({ ...addressFilters, searchQuery: '' })}
+        addressKey={getMapPath({ ...addressFilters, searchQuery: '', nearMe: false })}
         onApplyFilters={applyFilters}
         onResetFilters={resetFilters}
       />

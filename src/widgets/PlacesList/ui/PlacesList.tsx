@@ -7,7 +7,7 @@ import { VirtualizedList } from '../components/VirtualizedList';
 import { type PlacesListProps } from '../types';
 import cls from './PlacesList.module.scss';
 
-const PlacesListComponent = ({ places, placesKey }: PlacesListProps) => {
+const PlacesListComponent = ({ places, placesKey, position }: PlacesListProps) => {
   // const filteredPlaces = usePlacesStore((state) => state.filteredPlaces);
 
   // if (filteredPlaces) {
@@ -26,7 +26,7 @@ const PlacesListComponent = ({ places, placesKey }: PlacesListProps) => {
       {/* Virtualized version for users */}
       <div className={cls.PlacesList}>
         <ContainerSizeManager>
-          {(size) => <VirtualizedList places={places} placesKey={placesKey} containerSize={size} />}
+          {(size) => <VirtualizedList places={places} placesKey={placesKey} position={position} containerSize={size} />}
         </ContainerSizeManager>
       </div>
     </div>

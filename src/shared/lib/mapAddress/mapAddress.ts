@@ -9,10 +9,14 @@ const PARAMS = {
   neighborhood: 'neighborhood',
   rating: 'rating',
   features: 'features',
+  sort: 'sort',
 } as const;
 
 /** The only value of `open`. */
 const OPEN_NOW = 'now';
+
+/** The only value of `sort`. */
+const NEAR = 'near';
 
 export const NO_FILTERS: Filters = { openNow: false, minRating: 0, neighborhood: [], selectedFeatureIds: [] };
 
@@ -65,7 +69,7 @@ const getValues = (params: URLSearchParams, name: string) => [
  */
 export const parseMapParams = (params: URLSearchParams): MapSelection => {
   const placeId = params.get(PARAMS.place)?.trim();
-  if (placeId) return { ...NO_FILTERS, searchQuery: '', placeId };
+  if (placeId) return { ...NO_FILTERS, searchQuery: '', nearMe: false, placeId };
   const rating = Number(params.get(PARAMS.rating));
   const searchQuery = params.get(PARAMS.search) ?? '';
   return {
@@ -74,6 +78,7 @@ export const parseMapParams = (params: URLSearchParams): MapSelection => {
     neighborhood: getValues(params, PARAMS.neighborhood),
     selectedFeatureIds: getValues(params, PARAMS.features),
     searchQuery: searchQuery.trim() ? searchQuery : '',
+    nearMe: params.get(PARAMS.sort) === NEAR,
     placeId: null,
   };
 };
@@ -98,12 +103,13 @@ export const withMapParams = (params: URLSearchParams, selection: MapSelection) 
   [...selection.selectedFeatureIds].sort().forEach((id) => {
     next.append(PARAMS.features, id);
   });
+  if (selection.nearMe) next.set(PARAMS.sort, NEAR);
   return next;
 };
 
 /** The main page's address with this selection; what is left out is unset. */
 export const getMapPath = (selection: Partial<MapSelection>) => {
-  const whole = { ...NO_FILTERS, searchQuery: '', placeId: null, ...selection };
+  const whole = { ...NO_FILTERS, searchQuery: '', nearMe: false, placeId: null, ...selection };
   const params = withMapParams(new URLSearchParams(), whole).toString();
   return params ? `${RoutePaths.main}?${params}` : RoutePaths.main;
 };
