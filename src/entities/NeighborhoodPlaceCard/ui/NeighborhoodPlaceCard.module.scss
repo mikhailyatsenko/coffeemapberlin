@@ -153,7 +153,7 @@
   }
 }
 
-/* Narrower still, the open status takes two lines. */
+/* Narrower still, the open status takes two lines: see OpenStatus, whose 195px are the card's less its padding. */
 @container (width < 219px) {
   .statusSkeleton {
     margin: 9.5px 0;

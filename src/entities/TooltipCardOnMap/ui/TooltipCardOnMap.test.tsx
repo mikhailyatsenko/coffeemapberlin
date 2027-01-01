@@ -1,12 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { WEEK_DAYS } from 'shared/lib/openingHours';
 import { TooltipCardOnMap } from './TooltipCardOnMap';
 
 // The favorite button owns its own data access; the rating doesn't depend on it.
 vi.mock('shared/ui/AddToFavButton', () => ({ AddToFavButton: () => null }));
-
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 const renderCard = (averageRating: number, ratingCount: number) =>
   render(
@@ -25,7 +24,7 @@ const renderCard = (averageRating: number, ratingCount: number) =>
           isFavorite: false,
           neighborhood: 'Mitte',
           googleId: null,
-          openingHours: DAYS.map((day) => ({ __typename: 'OpeningHour', day, hours: 'Open 24 hours' })),
+          openingHours: WEEK_DAYS.map((day) => ({ __typename: 'OpeningHour', day, hours: 'Open 24 hours' })),
         }}
       />
     </MemoryRouter>,

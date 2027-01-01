@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getBerlinDay, getOpenStatus } from '.';
-
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+import { getBerlinDay, getOpenStatus, WEEK_DAYS } from '.';
 
 /** The same hours every day, except the days named. */
 const week = (everyDay: string, others: Record<string, string | undefined> = {}) =>
-  DAYS.flatMap((day) => {
+  WEEK_DAYS.flatMap((day) => {
     const hours = day in others ? others[day] : everyDay;
     return hours === undefined ? [] : [{ day, hours }];
   });
@@ -139,6 +137,13 @@ describe('getOpenStatus', () => {
       ['2027-03-28T17:00:00+02:00', 'Open now · until 3 AM'],
     ])('in spring: at %s "%s"', (moment, text) => {
       expect(at(week('5 PM to 3 AM'), moment)?.[1]).toBe(text);
+    });
+
+    it.each([
+      ['2027-03-28T01:59:00+01:00', 'Closes soon · 2:30 AM'],
+      ['2027-03-28T03:00:00+02:00', 'Closed · opens 5 PM'],
+    ])('in spring, when it closes at a time the clock skips: at %s "%s"', (moment, text) => {
+      expect(at(week('5 PM to 2:30 AM'), moment)?.[1]).toBe(text);
     });
 
     it.each([

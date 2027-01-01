@@ -1,4 +1,4 @@
-import { getBerlinDate, getWeekDay, toMoment } from './berlinTime.js';
+import { getBerlinMidnight, getWeekDay, toMoment } from './berlinTime.js';
 import { isOpenAllDay, parseHours } from './parseHours.js';
 
 export interface OpenStatus {
@@ -7,7 +7,7 @@ export interface OpenStatus {
   text: string;
 }
 
-/** In minutes after midnight of the day it opens; one that ends the next day closes after 1440. */
+/** In minutes after midnight of the day it opens; one that runs to midnight or past it closes at 1440 or later. */
 interface Period {
   opens: number;
   closes: number;
@@ -47,7 +47,7 @@ const formatTime = (minutes: number) => {
 export const getOpenStatus = (openingHours: OpeningHours | null | undefined, now: Date): OpenStatus | null => {
   if (!openingHours?.length) return null;
 
-  const today = getBerlinDate(now);
+  const today = getBerlinMidnight(now);
   /** Null for a day whose hours aren't known. */
   const periodsOf = (daysLater: number) => {
     const day = getWeekDay(today, daysLater);

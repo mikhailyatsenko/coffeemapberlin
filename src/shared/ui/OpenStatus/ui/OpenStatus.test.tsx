@@ -1,10 +1,10 @@
 import { act, render, screen } from '@testing-library/react';
 import { Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WEEK_DAYS } from 'shared/lib/openingHours';
 import { OpenStatus } from './OpenStatus';
 
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const everyDay = (hours: string) => DAYS.map((day) => ({ day, hours }));
+const everyDay = (hours: string) => WEEK_DAYS.map((day) => ({ day, hours }));
 
 const advance = (ms: number) => {
   act(() => {

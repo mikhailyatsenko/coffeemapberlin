@@ -15,7 +15,7 @@ import {
   ShortlistId,
 } from 'shared/generated/graphql';
 import { trackEvent } from 'shared/lib/analytics';
-import { getBerlinDay } from 'shared/lib/openingHours';
+import { getBerlinDay, WEEK_DAYS } from 'shared/lib/openingHours';
 import { setUser } from 'shared/stores/auth';
 import { openMap } from 'shared/stores/lastMap';
 import { DetailedPlace } from './DetailedPlace';
@@ -556,8 +556,6 @@ describe('DetailedPlace links to more Places', () => {
 });
 
 describe('Opening hours on the Place page', () => {
-  const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
     setUser(null);
@@ -571,7 +569,7 @@ describe('Opening hours on the Place page', () => {
   it("say whether it is open, today's hours and the week, by the day in Berlin", async () => {
     // Still Monday in UTC, already Tuesday in Berlin.
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-04T23:30:00Z') });
-    const openingHours = DAYS.map((day) => ({
+    const openingHours = WEEK_DAYS.map((day) => ({
       __typename: 'OpeningHour' as const,
       day,
       hours: day === 'Tuesday' ? '10 AM to 1 PM, 2 to 6 PM' : '8 AM to 5 PM',

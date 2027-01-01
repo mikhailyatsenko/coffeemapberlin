@@ -1,14 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { WEEK_DAYS } from 'shared/lib/openingHours';
 import { type NeighborhoodPlaceCardProps } from '../types';
 import { NeighborhoodPlaceCard } from './NeighborhoodPlaceCard';
 import { NeighborhoodPlaceRow } from './NeighborhoodPlaceRow';
 
 // The favorite button owns its own data access; the rating count doesn't depend on it.
 vi.mock('shared/ui/AddToFavButton', () => ({ AddToFavButton: () => null }));
-
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 const place = (ratingCount: number): NeighborhoodPlaceCardProps['place'] => ({
   __typename: 'Place',
@@ -29,7 +28,7 @@ const place = (ratingCount: number): NeighborhoodPlaceCardProps['place'] => ({
     isFavorite: false,
     ownRating: null,
     googleId: null,
-    openingHours: DAYS.map((day) => ({ __typename: 'OpeningHour', day, hours: 'Open 24 hours' })),
+    openingHours: WEEK_DAYS.map((day) => ({ __typename: 'OpeningHour', day, hours: 'Open 24 hours' })),
     neighborhood: 'Mitte',
     shortlistIds: [],
   },

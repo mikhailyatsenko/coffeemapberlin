@@ -36,9 +36,9 @@
 ## Comments
 
 - `getOpenStatus` gives a state and a text; ticket 03 can narrow by the state (`closed` or not). The hook is `shared/hooks/useEachMinute`: it takes any function of the moment that returns a primitive.
-- Times are compared as moments, not as the clock's numbers: "Closes soon" counts real minutes on the days the clock changes, and in autumn, when an hour comes twice, a Place closes at its first pass and doesn't open again.
+- Times are compared as moments, not as the clock's numbers: "Closes soon" counts real minutes on the days the clock changes, and in autumn, when an hour comes twice, a Place closes at its first pass and doesn't open again; a time that spring skips is the moment of the change.
 - "Yesterday's hours, when they could still run" ends at today's first opening, or at noon if that is earlier. Until then an unreadable yesterday gives no status.
-- A Place that stays open for more than 24 hours says "Open 24 hours"; the last day before a day with other hours says "until 12 AM".
+- A Place that stays open for more than 24 hours says "Open 24 hours", also on the evening before a whole day, since "until 12 AM" would name the wrong night; the last day before a day with other hours says "until 12 AM".
 - At 768 and wider the status stands above the address, beside the buttons: a line of its own that makes the card only 6px higher (141 instead of 135). `DEFAULT_CARD_SIZE` is 149.
 - The longest text, "Closed · opens tomorrow 10:30 AM", is 195px wide. Where there is less room (the shelves of five on a Neighborhood's page, the card on the map at 768, phones under 390) the status takes the height of two lines in every state, so a change never moves the card. A Collection's card has 9px gaps instead of 12 on a phone, so that one line is enough at 390.
 - The Place page says nothing about today when the day is missing from the hours (it said "Today closed").

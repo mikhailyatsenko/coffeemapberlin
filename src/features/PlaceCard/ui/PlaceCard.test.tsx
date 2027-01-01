@@ -2,12 +2,11 @@ import { render, screen } from '@testing-library/react';
 import { type ComponentProps } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { WEEK_DAYS } from 'shared/lib/openingHours';
 import { PlaceCard } from './PlaceCard';
 
 // The favorite button owns its own data access; the rating row doesn't depend on it.
 vi.mock('shared/ui/AddToFavButton', () => ({ AddToFavButton: () => null }));
-
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 type Properties = ComponentProps<typeof PlaceCard>['properties'];
 
@@ -24,7 +23,7 @@ const properties = (averageRating: number | null, ratingCount: number): Properti
   isFavorite: false,
   neighborhood: 'Mitte',
   googleId: null,
-  openingHours: DAYS.map((day) => ({ __typename: 'OpeningHour', day, hours: 'Open 24 hours' })),
+  openingHours: WEEK_DAYS.map((day) => ({ __typename: 'OpeningHour', day, hours: 'Open 24 hours' })),
 });
 
 const renderCard = (averageRating: number | null, ratingCount: number) =>
