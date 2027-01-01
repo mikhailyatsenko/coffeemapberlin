@@ -280,6 +280,16 @@ export const PLACE_NAMES = gql`
   }
 `;
 
+export const GET_FILTERED_PLACE_IDS = gql`
+  query FilteredPlaceIds($neighborhood: [String], $minRating: Float, $featureIds: [ID!]) {
+    filteredPlaces(neighborhood: $neighborhood, minRating: $minRating, featureIds: $featureIds) {
+      places {
+        id
+      }
+    }
+  }
+`;
+
 export const GET_FILTERED_PLACES_COUNT = gql`
   query FilteredPlacesCount($neighborhood: [String], $minRating: Float, $featureIds: [ID!]) {
     filteredPlaces(neighborhood: $neighborhood, minRating: $minRating, featureIds: $featureIds) {

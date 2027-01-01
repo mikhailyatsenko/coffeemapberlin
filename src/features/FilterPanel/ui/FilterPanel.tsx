@@ -10,6 +10,7 @@ import { FeaturesFilter } from '../components/FeaturesFilter';
 import { FilterFooter } from '../components/FilterFooter';
 import { FilterHeader } from '../components/FilterHeader';
 import { NeighborhoodFilter } from '../components/NeighborhoodFilter';
+import { OpenNowFilter } from '../components/OpenNowFilter';
 import { RatingFilter } from '../components/RatingFilter';
 import { useFilterDraft } from '../model/useFilterDraft';
 import cls from './FilterPanel.module.scss';
@@ -25,10 +26,8 @@ interface FilterPanelProps {
 
 const FilterPanelComponent = ({ appliedFilters, addressKey, onApplyFilters, onResetFilters }: FilterPanelProps) => {
   const isOpen = useFiltersStore((state) => state.isFilterPanelOpen);
-  const { draft, setMinRating, toggleNeighborhood, clearNeighborhoods, toggleFeature, clearDraft } = useFilterDraft(
-    appliedFilters,
-    `${isOpen} ${addressKey}`,
-  );
+  const { draft, toggleOpenNow, setMinRating, toggleNeighborhood, clearNeighborhoods, toggleFeature, clearDraft } =
+    useFilterDraft(appliedFilters, `${isOpen} ${addressKey}`);
   const width = useWidth();
   const isMobile = width <= 900;
 
@@ -76,6 +75,7 @@ const FilterPanelComponent = ({ appliedFilters, addressKey, onApplyFilters, onRe
       <FilterHeader onClose={handleClose} />
 
       <div className={cls.content}>
+        <OpenNowFilter isOn={draft.openNow} onToggle={toggleOpenNow} />
         <RatingFilter minRating={draft.minRating} onChange={setMinRating} />
         {loadingFeatures ? (
           <div className={cls.featuresLoading} role="status" aria-label="Loading features">
@@ -99,6 +99,7 @@ const FilterPanelComponent = ({ appliedFilters, addressKey, onApplyFilters, onRe
       <FilterFooter
         canReset={hasFilters(draft) || hasFilters(appliedFilters)}
         resultCount={resultCount}
+        isOpenNow={draft.openNow}
         onReset={handleReset}
         onApply={handleApply}
       />

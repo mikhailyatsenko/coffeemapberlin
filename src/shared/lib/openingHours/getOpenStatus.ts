@@ -13,7 +13,7 @@ interface Period {
   closes: number;
 }
 
-type OpeningHours = ReadonlyArray<{ day: string; hours: string }>;
+export type OpeningHours = ReadonlyArray<{ day: string; hours: string }>;
 
 const HOUR = 60 * 60_000;
 const DAY_MINUTES = 24 * 60;
@@ -94,4 +94,10 @@ export const getOpenStatus = (openingHours: OpeningHours | null | undefined, now
     }
   }
   return { state: 'closed', text: 'Closed' };
+};
+
+/** Whether a Place is known to be open at a moment. */
+export const isOpenAt = (openingHours: OpeningHours | null | undefined, now: Date) => {
+  const status = getOpenStatus(openingHours, now);
+  return status !== null && status.state !== 'closed';
 };

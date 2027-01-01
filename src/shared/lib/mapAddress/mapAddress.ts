@@ -5,24 +5,32 @@ import { type AppliedValue, type Filters, type MapSelection } from './types';
 const PARAMS = {
   place: 'place',
   search: 'q',
+  open: 'open',
   neighborhood: 'neighborhood',
   rating: 'rating',
   features: 'features',
 } as const;
 
-export const NO_FILTERS: Filters = { minRating: 0, neighborhood: [], selectedFeatureIds: [] };
+/** The only value of `open`. */
+const OPEN_NOW = 'now';
+
+export const NO_FILTERS: Filters = { openNow: false, minRating: 0, neighborhood: [], selectedFeatureIds: [] };
 
 /** The history state of a link that returns to the main page as it was left, Favorites included, as Back does. */
 export const MAP_RETURN = { isMapReturn: true };
 
-export const hasFilters = ({ minRating, neighborhood, selectedFeatureIds }: Filters) =>
+/** Whether any Filter is set that the server narrows Places by. */
+export const hasServerFilters = ({ minRating, neighborhood, selectedFeatureIds }: Filters) =>
   minRating > 0 || neighborhood.length > 0 || selectedFeatureIds.length > 0;
+
+export const hasFilters = (filters: Filters) => filters.openNow || hasServerFilters(filters);
 
 /** The values of the Filters one by one; a Feature missing from `featureLabels` gets a general name, not its id. */
 export const getAppliedValues = (filters: Filters, featureLabels: ReadonlyMap<string, string>): AppliedValue[] => {
-  const { minRating, neighborhood, selectedFeatureIds } = filters;
+  const { openNow, minRating, neighborhood, selectedFeatureIds } = filters;
   const ratingLabel = getMinRatingLabel(minRating);
   return [
+    ...(openNow ? [{ key: 'open', label: 'Open now', name: 'open now', without: { ...filters, openNow: false } }] : []),
     ...neighborhood.map((name) => ({
       key: `neighborhood ${name}`,
       label: name,
@@ -55,6 +63,7 @@ export const parseMapParams = (params: URLSearchParams): MapSelection => {
   const rating = Number(params.get(PARAMS.rating));
   const searchQuery = params.get(PARAMS.search) ?? '';
   return {
+    openNow: params.get(PARAMS.open) === OPEN_NOW,
     minRating: MIN_RATINGS.find((option) => option === rating) ?? 0,
     neighborhood: getValues(params, PARAMS.neighborhood),
     selectedFeatureIds: getValues(params, PARAMS.features),
@@ -74,6 +83,7 @@ export const withMapParams = (params: URLSearchParams, selection: MapSelection) 
     return next;
   }
   if (selection.searchQuery.trim()) next.set(PARAMS.search, selection.searchQuery);
+  if (selection.openNow) next.set(PARAMS.open, OPEN_NOW);
   // Sorted, so that the same Filters have one address however they were chosen.
   [...selection.neighborhood].sort().forEach((name) => {
     next.append(PARAMS.neighborhood, name);

@@ -2,6 +2,7 @@ export {
   getAppliedValues,
   getMapPath,
   hasFilters,
+  hasServerFilters,
   MAP_RETURN,
   NO_FILTERS,
   parseMapParams,

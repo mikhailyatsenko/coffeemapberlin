@@ -5,7 +5,7 @@ import { PlacesList } from 'widgets/PlacesList';
 import { EmptyFilterResults, FilterPanel } from 'features/FilterPanel';
 import { FloatingFilterButton } from 'features/FloatingFilterButton';
 import { EmptySearchResults, SearchPlaces } from 'features/SearchPlaces';
-import { getMapPath } from 'shared/lib/mapAddress';
+import { getMapPath, hasFilters } from 'shared/lib/mapAddress';
 import { buildMainTags } from 'shared/lib/pageTags';
 import { Loader } from 'shared/ui/Loader';
 import { PageHead } from 'shared/ui/PageHead';
@@ -40,10 +40,12 @@ export const MainPage = () => {
     isComplete: allPlaces.isComplete,
   });
   const filtered = useFilteredPlaces(addressFilters, addressPlace);
-  const { places, shownPlaces, placesKey, isOnePlace, showFavorites, favoritesQuantity } = useShownPlaces({
-    filterResult: filtered.shown,
-    searchQuery,
-  });
+  const { places, filterPlaces, shownPlaces, placesKey, isOnePlace, showFavorites, favoritesQuantity } = useShownPlaces(
+    {
+      filterResult: filtered.shown,
+      searchQuery,
+    },
+  );
 
   const { filters, appliedValues } = filtered;
   const result = filtered.shown?.result;
@@ -66,7 +68,7 @@ export const MainPage = () => {
     placesKey: keptKey,
     isMapClosed: Boolean(error),
   });
-  const placeToShow = usePlaceToShow({ showFavorites, filterResult: result });
+  const placeToShow = usePlaceToShow({ showFavorites, filterPlaces });
 
   // Before every Place has loaded, "nothing found" and the number of found ones may still be wrong
   const isResultKnown = result === 'all' ? allPlaces.isComplete : result !== undefined;
@@ -88,7 +90,7 @@ export const MainPage = () => {
     suggestionsCount: suggestions.length,
   });
   // Whatever Search and Favorites show meanwhile, so that the counts of the message are asked for once.
-  const isFilterResultEmpty = !filtered.isLoading && Array.isArray(result) && result.length === 0;
+  const isFilterResultEmpty = hasFilters(filters) && !filtered.isLoading && isResultKnown && filterPlaces.length === 0;
 
   const placesGeo = { type: 'FeatureCollection' as const, features: shownPlaces };
 

@@ -11,17 +11,19 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AvailableNeighborhoodsDocument,
   CollectionTotalsDocument,
   FeatureGroupsDocument,
+  FilteredPlaceIdsDocument,
   FilteredPlacesCountDocument,
   FilteredPlacesDocument,
   GetPlacesDocument,
   type FilteredPlacesQueryVariables,
   type GetPlacesQuery,
 } from 'shared/generated/graphql';
+import { WEEK_DAYS } from 'shared/lib/openingHours';
 import { setFilterPanelOpen } from 'shared/stores/filters';
 import { setShowFavorites, usePlacesStore } from 'shared/stores/places';
 import { MainPage } from './MainPage';
@@ -56,6 +58,9 @@ vi.mock('shared/constants/collections', async (importOriginal) => ({
   ],
 }));
 
+/** The hours of some Places on every day; the others' aren't known. */
+const HOURS: Record<string, string> = { a: '8 AM to 6 PM', dog: '8 AM to 10 PM', few: '8 PM to 11 PM' };
+
 const place = (id: string): Place => ({
   __typename: 'Place',
   id,
@@ -73,7 +78,9 @@ const place = (id: string): Place => ({
     ratingCount: 5,
     isFavorite: false,
     googleId: null,
-    openingHours: [],
+    openingHours: HOURS[id]
+      ? WEEK_DAYS.map((day) => ({ __typename: 'OpeningHour' as const, day, hours: HOURS[id] }))
+      : [],
     neighborhood: 'Mitte',
   },
 });
@@ -493,6 +500,116 @@ describe('MainPage', () => {
       goTo(-1);
 
       expect(address()).toBe('/');
+    });
+  });
+
+  describe('Open now', () => {
+    const MORNING = '2027-01-06T11:00:00+01:00';
+    const EVENING = '2027-01-06T18:00:00+01:00';
+    const NIGHT = '2027-01-06T23:30:00+01:00';
+    /** As when the minute turns. */
+    const turnClock = (time: string) => {
+      vi.setSystemTime(new Date(time));
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    };
+    const idsMock = (ids: string[]): MockedResponse => ({
+      request: { query: FilteredPlaceIdsDocument },
+      variableMatcher: () => true,
+      maxUsageCount: Number.POSITIVE_INFINITY,
+      result: {
+        data: {
+          filteredPlaces: { __typename: 'PlacesResponse', places: ids.map((id) => ({ __typename: 'Place', id })) },
+        },
+      },
+    });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(MORNING));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('alone narrows every Place without asking the server, and is counted on the button', async () => {
+      renderMap('/?open=now');
+
+      await expectPlaces(['Place a', 'Place dog']);
+      expect(await filterButton(1)).toBeInTheDocument();
+      expect(await screen.findByText('2 places', { selector: 'section p' })).toBeInTheDocument();
+      expect(filteredRequest).not.toHaveBeenCalled();
+    });
+
+    it('gives no number before every Place has loaded', async () => {
+      renderMap('/?open=now', { mocks: [{ ...getPlacesMock({ offset: 60 }, [place('few')]), delay: 300 }] });
+
+      await expectPlaces(['Place a', 'Place dog']);
+      expect(screen.getByText('Loading…')).toBeInTheDocument();
+      expect(await screen.findByText('2 places', { selector: 'section p' })).toBeInTheDocument();
+    });
+
+    it('narrows what other Filters and Search leave', async () => {
+      renderMap('/?open=now&neighborhood=Mitte');
+      await expectPlaces(['Place dog']);
+
+      goTo('/?open=now&q=place');
+      await expectPlaces(['Place a', 'Place dog']);
+    });
+
+    it('follows the clock, in the list and in the number', async () => {
+      renderMap('/?open=now');
+      await expectPlaces(['Place a', 'Place dog']);
+
+      turnClock(EVENING);
+
+      expect(mapPlaces()).toEqual(['Place dog']);
+      expect(screen.getByText('1 place', { selector: 'section p' })).toBeInTheDocument();
+    });
+
+    it('leaves Favorites alone', async () => {
+      renderMap('/?open=now');
+      await expectPlaces(['Place a', 'Place dog']);
+
+      everyPlaceIsFavorite();
+
+      await expectPlaces(EVERY_PLACE);
+    });
+
+    it('goes with a press on its chip', async () => {
+      renderMap('/?open=now&rating=4');
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Remove filter: open now' }));
+
+      expect(address()).toBe('/?rating=4');
+    });
+
+    it('offers its removal when nothing is open', async () => {
+      vi.setSystemTime(new Date(NIGHT));
+      renderMap('/?open=now');
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Remove open now12 places' }));
+
+      expect(address()).toBe('/');
+      await expectPlaces(EVERY_PLACE);
+    });
+
+    it('counts what the removal of another Filter would bring by what is open then', async () => {
+      renderMap('/?open=now&neighborhood=Pankow&rating=4.5', { mocks: [idsMock(['a', 'b', 'few', 'dog'])] });
+      await screen.findByRole('button', { name: 'Remove Pankow2 places' });
+      expect(screen.getByRole('button', { name: 'Remove rating 4.5+2 places' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Remove open now12 places' })).toBeInTheDocument();
+
+      turnClock(EVENING);
+      expect(screen.getByRole('button', { name: 'Remove Pankow1 place' })).toBeInTheDocument();
+    });
+
+    it('left alone by a removal is counted without a request', async () => {
+      renderMap('/?open=now&neighborhood=Pankow');
+
+      expect(await screen.findByRole('button', { name: 'Remove Pankow2 places' })).toBeInTheDocument();
     });
   });
 

@@ -3,8 +3,8 @@ import { type FixedSizeList, type ListOnScrollProps, type VariableSizeList } fro
 import { type Place } from 'shared/stores/places';
 import { STRIP_ITEM_SIZE } from '../../../constants';
 import { type PlacesListProps } from '../../../types';
-import { findAnchorIndex, toAnchor, toScrollOffset } from '../lib/listAnchor';
-import { type ListLayout } from '../types';
+import { findAnchorIndex, toAnchor, toOffsetWithoutAnchor, toScrollOffset } from '../lib/listAnchor';
+import { type ListAnchor, type ListLayout } from '../types';
 import { getCardHeights, getListPosition, setListPosition } from './listPositionStore';
 
 const CARD_GAP = 8;
@@ -26,14 +26,15 @@ export const useListPosition = (
   listRef: RefObject<FixedSizeList | VariableSizeList | null>,
   { places, placesKey, layout, isRendered }: ListPositionOptions,
 ) => {
-  const getItemSize = useCallback(
-    (index: number) => {
+  const getPlaceSize = useCallback(
+    ({ id }: Place) => {
       if (layout === 'horizontal') return STRIP_ITEM_SIZE;
-      const height = getCardHeights().get(places[index].id);
+      const height = getCardHeights().get(id);
       return height === undefined ? DEFAULT_CARD_SIZE : height + CARD_GAP;
     },
-    [layout, places],
+    [layout],
   );
+  const getItemSize = useCallback((index: number) => getPlaceSize(places[index]), [places, getPlaceSize]);
 
   const shown = isRendered && placesKey !== null ? `${layout} ${placesKey}` : null;
   /** The set, in this layout, and its Places that the offset of the list belongs to; before that it means nothing. */
@@ -62,15 +63,28 @@ export const useListPosition = (
       return;
     }
 
-    const { anchor } = kept;
-    const isSettled = settledRef.current?.shown === shown;
-    if (isSettled && (!anchor || findAnchorIndex(places, anchor) === anchor.index)) {
+    const holdAt = (scrollOffset: number, newAnchor: ListAnchor | null) => {
       settledRef.current = { shown, places };
+      isHeldRef.current = true;
+      setListPosition({ placesKey, layout, anchor: newAnchor });
+      scrollOffsetRef.current = scrollOffset;
+      list.scrollTo(scrollOffset);
+    };
+
+    const { anchor } = kept;
+    const lastPlaces = settledRef.current?.shown === shown ? settledRef.current.places : null;
+    const foundIndex = anchor ? findAnchorIndex(places, anchor) : -1;
+    if (lastPlaces && (!anchor || foundIndex === anchor.index)) {
+      settledRef.current = { shown, places };
+      return;
+    }
+    if (lastPlaces && anchor && foundIndex === -1) {
+      const scrollOffset = toOffsetWithoutAnchor(lastPlaces, places, anchor, getPlaceSize);
+      holdAt(scrollOffset, toAnchor(places, scrollOffset, getItemSize));
       return;
     }
     // An offset inside a card of the strip says nothing about a card of the vertical list.
     const offset = kept.layout === layout ? anchor?.offset : 0;
-    const foundIndex = anchor ? findAnchorIndex(places, anchor) : -1;
     const target = anchor && {
       placeId: anchor.placeId,
       index: foundIndex === -1 ? anchor.index : foundIndex,
@@ -78,13 +92,8 @@ export const useListPosition = (
     };
     const scrollOffset = toScrollOffset(places, target, getItemSize);
     // The Place may still come with the rest of them.
-    if (scrollOffset === null) return;
-    settledRef.current = { shown, places };
-    isHeldRef.current = true;
-    setListPosition({ placesKey, layout, anchor: target });
-    scrollOffsetRef.current = scrollOffset;
-    list.scrollTo(scrollOffset);
-  }, [listRef, places, placesKey, layout, shown, getItemSize]);
+    if (scrollOffset !== null) holdAt(scrollOffset, target);
+  }, [listRef, places, placesKey, layout, shown, getItemSize, getPlaceSize]);
 
   const keepPosition = useCallback(() => {
     if (placesKey === null) return;

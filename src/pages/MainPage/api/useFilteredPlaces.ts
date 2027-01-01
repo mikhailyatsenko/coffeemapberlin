@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useFilteredPlacesQuery } from 'shared/generated/graphql';
-import { type Filters, getMapPath, hasFilters } from 'shared/lib/mapAddress';
+import { type Filters, getMapPath, hasServerFilters } from 'shared/lib/mapAddress';
 import { toFilteredPlacesVariables } from 'shared/stores/filters';
 import { type Place } from 'shared/stores/places';
 import { type FilterResult, type ShownFilterResult } from '../types';
@@ -14,12 +14,14 @@ interface OnePlaceOptions {
 }
 
 /**
- * The Places that match the Filters of the address, or the one Place it asks for. While they load, `shown` stays what was last shown, with the
- * Filters of its own, and is `null` when nothing was: every Place must not pass for the answer.
+ * The Places that match the Filters of the address as the server knows them, or the one Place it asks for. While they
+ * load, `shown` stays what was last shown, with the Filters of its own, and is `null` when nothing was: every Place must
+ * not pass for the answer.
  */
 export const useFilteredPlaces = (addressFilters: Filters, { place, isPending }: OnePlaceOptions) => {
   const { filters, appliedValues, isChecking } = useKnownFilters(addressFilters);
-  const isFiltered = hasFilters(filters);
+  // Whether a Place is open now is worked out here, from what this leaves.
+  const isFiltered = hasServerFilters(filters);
 
   // Asked before the check is over: nearly always the values are right, and the Places come without a wait.
   const { data, error } = useFilteredPlacesQuery({

@@ -1,5 +1,7 @@
-/** The Filters as chosen; `minRating` 0 and empty lists stand for unset ones. */
+/** The Filters as chosen; `false`, `minRating` 0 and empty lists stand for unset ones. */
 export interface Filters {
+  /** Worked out in the browser from the hours of the Places; the server doesn't know this one. */
+  openNow: boolean;
   minRating: number;
   neighborhood: string[];
   selectedFeatureIds: string[];

@@ -95,7 +95,7 @@ _Avoid_: Feature, tag, attribute
 ### Finding Places
 
 **Filters**:
-Narrowing the Places shown by Neighborhood, minimum Average rating and Features. A Place must have every Feature chosen.
+Narrowing the Places shown by being open now, Neighborhood, minimum Average rating and Features. A Place must have every Feature chosen; one whose opening hours aren't known doesn't count as open.
 _Avoid_: Tags filter, facets
 
 **Search**:

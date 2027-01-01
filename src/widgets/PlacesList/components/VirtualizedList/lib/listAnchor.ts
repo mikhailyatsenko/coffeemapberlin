@@ -28,3 +28,25 @@ export const toScrollOffset = (places: Place[], anchor: ListAnchor | null, getSi
   for (let index = 0; index < target; index += 1) start += getSize(index);
   return start + anchor.offset;
 };
+
+/**
+ * Where to scroll when the anchor's Place left the set, as one that closes does: the first of those below it that stay
+ * keeps its place on the screen, whatever went above it.
+ */
+export const toOffsetWithoutAnchor = (
+  lastPlaces: Place[],
+  places: Place[],
+  { index, offset }: ListAnchor,
+  getSize: (place: Place) => number,
+) => {
+  const getStart = (end: number) => places.slice(0, end).reduce((start, place) => start + getSize(place), 0);
+  const indexes = new Map(places.map(({ id }, newIndex) => [id, newIndex]));
+  let distance = -offset;
+  for (const place of lastPlaces.slice(index)) {
+    const newIndex = indexes.get(place.id);
+    if (newIndex !== undefined) return Math.max(0, getStart(newIndex) - distance);
+    distance += getSize(place);
+  }
+  // Nothing stays below: the end of the list, which the browser doesn't scroll past.
+  return getStart(places.length);
+};

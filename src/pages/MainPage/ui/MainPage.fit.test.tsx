@@ -11,6 +11,7 @@ import {
   type GetPlacesQuery,
   GetPlacesDocument,
 } from 'shared/generated/graphql';
+import { WEEK_DAYS } from 'shared/lib/openingHours';
 import { toggleGuestFavorite, useGuestFavoritesStore } from 'shared/stores/guestFavorites';
 import { openMap } from 'shared/stores/lastMap';
 import { revalidatePlaces, setShowFavorites } from 'shared/stores/places';
@@ -147,11 +148,11 @@ const settle = async (ms = 30) => {
   });
 };
 
-const openSite = async (path = '/', { moreDelay = 0, filteredDelay = 0 } = {}) => {
+const openSite = async (path = '/', { moreDelay = 0, filteredDelay = 0, first = FIRST } = {}) => {
   render(
     <MockedProvider
       mocks={[
-        batchMock({ limit: 60, offset: 0 }, FIRST),
+        batchMock({ limit: 60, offset: 0 }, first),
         batchMock({ offset: 60 }, MORE, moreDelay),
         failingMock,
         filteredMock(filteredDelay),
@@ -374,5 +375,38 @@ describe('MainPage: the map and its results', () => {
     await settle();
     expect(screen.getByRole('searchbox')).toHaveValue('al');
     expectNoMove();
+  });
+
+  it('stays where it is when the clock changes which Places are open, and renders only then', async () => {
+    const withHours = (item: Place, hours: string): Place => ({
+      ...item,
+      properties: {
+        ...item.properties,
+        openingHours: WEEK_DAYS.map((day) => ({ __typename: 'OpeningHour', day, hours })),
+      },
+    });
+    const turnClock = (time: string) => {
+      vi.setSystemTime(new Date(time));
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    };
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-06T17:58:00+01:00'));
+    await openSite('/?open=now', {
+      first: [withHours(FIRST[0], '8 AM to 6 PM'), withHours(FIRST[1], '8 AM to 10 PM')],
+    });
+    expect(fitBounds).toHaveBeenCalledTimes(1);
+    forgetMoves();
+    const renders = mapProps.mock.calls.length;
+
+    turnClock('2027-01-06T17:59:00+01:00');
+    expect(mapProps).toHaveBeenCalledTimes(renders);
+
+    turnClock('2027-01-06T18:00:00+01:00');
+    await settle();
+    expect(mapProps.mock.calls.length).toBeGreaterThan(renders);
+    expectNoMove();
+    vi.useRealTimers();
   });
 });

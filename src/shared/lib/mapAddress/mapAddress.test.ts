@@ -2,13 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { getAppliedValues, getMapPath, parseMapParams, withMapParams } from './mapAddress';
 
 const parse = (search: string) => parseMapParams(new URLSearchParams(search));
-const NOTHING = { minRating: 0, neighborhood: [], selectedFeatureIds: [], searchQuery: '', placeId: null };
+const NOTHING = {
+  openNow: false,
+  minRating: 0,
+  neighborhood: [],
+  selectedFeatureIds: [],
+  searchQuery: '',
+  placeId: null,
+};
 
 describe('parseMapParams', () => {
   it('reads Search and every Filter', () => {
     expect(
-      parse('?q=five+elephant&neighborhood=Mitte&neighborhood=Tempelhof-Sch%C3%B6neberg&rating=4.5&features=wifi'),
+      parse(
+        '?q=five+elephant&open=now&neighborhood=Mitte&neighborhood=Tempelhof-Sch%C3%B6neberg&rating=4.5&features=wifi',
+      ),
     ).toEqual({
+      openNow: true,
       minRating: 4.5,
       neighborhood: ['Mitte', 'Tempelhof-Schöneberg'],
       selectedFeatureIds: ['wifi'],
@@ -28,6 +38,10 @@ describe('parseMapParams', () => {
       expect(parse(`?rating=${rating}`)).toEqual(NOTHING);
     },
   );
+
+  it.each(['', 'yes', 'NOW', 'true', 'later'])('ignores "open=%s"', (open) => {
+    expect(parse(`?open=${open}`)).toEqual(NOTHING);
+  });
 
   it('drops empty and repeated values', () => {
     expect(parse('?q=+&neighborhood=&neighborhood=Mitte&neighborhood=Mitte&features=+&features=wifi')).toEqual({
@@ -67,10 +81,12 @@ describe('getMapPath', () => {
   });
 
   it('writes the same address whatever order the values were chosen in', () => {
-    const address = '/?q=bon&neighborhood=Mitte&neighborhood=Pankow&rating=4&features=dogsAllowed&features=wifi';
+    const address =
+      '/?q=bon&open=now&neighborhood=Mitte&neighborhood=Pankow&rating=4&features=dogsAllowed&features=wifi';
     expect(
       getMapPath({
         selectedFeatureIds: ['wifi', 'dogsAllowed'],
+        openNow: true,
         minRating: 4,
         neighborhood: ['Pankow', 'Mitte'],
         searchQuery: 'bon',
@@ -81,7 +97,7 @@ describe('getMapPath', () => {
 
 describe('withMapParams', () => {
   it('replaces its own parameters and leaves the others alone', () => {
-    const params = withMapParams(new URLSearchParams('utm_source=a&rating=4&q=bon&neighborhood=Mitte'), {
+    const params = withMapParams(new URLSearchParams('utm_source=a&open=now&rating=4&q=bon&neighborhood=Mitte'), {
       ...NOTHING,
       neighborhood: ['Pankow'],
     });
@@ -90,7 +106,12 @@ describe('withMapParams', () => {
 });
 
 describe('getAppliedValues', () => {
-  const filters = { minRating: 4.5, neighborhood: ['Mitte', 'Pankow'], selectedFeatureIds: ['wifi', 'dogsAllowed'] };
+  const filters = {
+    openNow: false,
+    minRating: 4.5,
+    neighborhood: ['Mitte', 'Pankow'],
+    selectedFeatureIds: ['wifi', 'dogsAllowed'],
+  };
 
   it('names every value and holds the Filters without it', () => {
     const labels = new Map([
@@ -113,6 +134,12 @@ describe('getAppliedValues', () => {
       '/?neighborhood=Mitte&neighborhood=Pankow&rating=4.5&features=dogsAllowed',
       '/?neighborhood=Mitte&neighborhood=Pankow&rating=4.5&features=wifi',
     ]);
+  });
+
+  it('names being open now and holds the other Filters without it', () => {
+    const [open] = getAppliedValues({ ...NOTHING, openNow: true, minRating: 4 }, new Map());
+    expect(open).toMatchObject({ label: 'Open now', name: 'open now' });
+    expect(getMapPath(open.without)).toBe('/?rating=4');
   });
 
   it('never shows the id of a Feature whose name isn’t known', () => {

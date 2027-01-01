@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useFilteredPlacesCountQuery } from 'shared/generated/graphql';
-import { type Filters } from 'shared/lib/mapAddress';
+import { useEffect, useState } from 'react';
+import { useFilteredPlaceIdsQuery, useFilteredPlacesCountQuery } from 'shared/generated/graphql';
+import { type Filters, hasServerFilters } from 'shared/lib/mapAddress';
 import { toFilteredPlacesVariables } from 'shared/stores/filters';
+import { useOpenCount } from '../model/useOpenCount';
 import { type ResultCount } from '../types/resultCount';
 
 const DEBOUNCE_MS = 300;
@@ -11,8 +12,7 @@ const DEBOUNCE_MS = 300;
  * Asks at once when the modal opens, then 300 ms after the last change.
  */
 export const useResultCount = (filters: Filters, isOpen: boolean): ResultCount => {
-  const variables = useMemo(() => toFilteredPlacesVariables(filters), [filters]);
-  const [debouncedVariables, setDebouncedVariables] = useState(variables);
+  const [debouncedFilters, setDebouncedFilters] = useState(filters);
   const [lastTotal, setLastTotal] = useState<number | null>(null);
 
   // On open: count the current Filters at once, and forget the count from the last time the modal was open
@@ -20,7 +20,7 @@ export const useResultCount = (filters: Filters, isOpen: boolean): ResultCount =
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
     if (isOpen) {
-      setDebouncedVariables(variables);
+      setDebouncedFilters(filters);
       setLastTotal(null);
     }
   }
@@ -28,32 +28,46 @@ export const useResultCount = (filters: Filters, isOpen: boolean): ResultCount =
   useEffect(() => {
     if (!isOpen) return;
     const timeout = setTimeout(() => {
-      setDebouncedVariables(variables);
+      setDebouncedFilters(filters);
     }, DEBOUNCE_MS);
     return () => {
       clearTimeout(timeout);
     };
-  }, [isOpen, variables]);
+  }, [isOpen, filters]);
 
-  // No cache: a total-only result in the shared cache would overwrite the Places MainPage reads from it
-  const { data, loading, error } = useFilteredPlacesCountQuery({
-    skip: !isOpen,
-    variables: debouncedVariables,
+  const { openNow } = debouncedFilters;
+  const variables = toFilteredPlacesVariables(debouncedFilters);
+  const isAmongAll = openNow && !hasServerFilters(debouncedFilters);
+
+  // No cache: a partial result in the shared cache would overwrite the Places MainPage reads from it
+  const count = useFilteredPlacesCountQuery({ skip: !isOpen || openNow, variables, fetchPolicy: 'no-cache' });
+  // The server doesn't know which are open, so those are counted here.
+  const ids = useFilteredPlaceIdsQuery({
+    skip: !isOpen || !openNow || isAmongAll,
+    variables,
     fetchPolicy: 'no-cache',
   });
+  const countOpen = useOpenCount(isOpen && openNow);
 
-  // Only a settled request counts: on reopen, Apollo hands back the last open's data while it asks again
-  const total = loading ? undefined : data?.filteredPlaces.total;
+  const { loading, error } = openNow ? ids : count;
+  const getTotal = () => {
+    if (isAmongAll) return countOpen();
+    // Only a settled request counts: on reopen, Apollo hands back the last open's data while it asks again
+    if (loading) return undefined;
+    if (!openNow) return count.data?.filteredPlaces.total;
+    return ids.data && countOpen(ids.data.filteredPlaces.places.map(({ id }) => id));
+  };
+  const total = getTotal();
   if (isOpen && total !== undefined && total !== lastTotal) {
     setLastTotal(total);
   }
   // A failed count leaves no total behind, so the next change reads "Counting places…", not a stale number
-  const hasFailed = Boolean(error) && !loading && variables === debouncedVariables;
+  const hasFailed = Boolean(error) && !loading && filters === debouncedFilters;
   if (hasFailed && lastTotal !== null) {
     setLastTotal(null);
   }
 
   if (hasFailed) return { status: 'unavailable' };
   if (lastTotal === null) return { status: 'counting' };
-  return { status: 'ready', total: lastTotal, isUpdating: loading || variables !== debouncedVariables };
+  return { status: 'ready', total: lastTotal, isUpdating: total === undefined || filters !== debouncedFilters };
 };

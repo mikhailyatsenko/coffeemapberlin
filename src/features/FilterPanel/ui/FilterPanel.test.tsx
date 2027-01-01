@@ -1,16 +1,19 @@
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AvailableNeighborhoodsDocument,
+  FilteredPlaceIdsDocument,
   FilteredPlacesCountDocument,
   FeatureGroupsDocument,
   type FeatureGroupsQuery,
   type FilteredPlacesCountQueryVariables,
 } from 'shared/generated/graphql';
 import { type Filters, NO_FILTERS } from 'shared/lib/mapAddress';
+import { WEEK_DAYS } from 'shared/lib/openingHours';
 import { setFilterPanelOpen, useFiltersStore } from 'shared/stores/filters';
+import { type Place, usePlacesStore } from 'shared/stores/places';
 import { FilterPanel } from './FilterPanel';
 
 const NEIGHBORHOODS = ['Mitte', 'Pankow', 'Charlottenburg-Wilmersdorf'];
@@ -249,7 +252,7 @@ describe('FilterPanel', () => {
       await user.click(screen.getByRole('button', { name: '4+' }));
       await user.click(await screen.findByRole('button', { name: 'Mitte' }));
       await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
-      expect(onApplyFilters).toHaveBeenCalledWith({ minRating: 4, neighborhood: ['Mitte'], selectedFeatureIds: [] });
+      expect(onApplyFilters).toHaveBeenCalledWith({ ...NO_FILTERS, minRating: 4, neighborhood: ['Mitte'] });
     });
   });
 
@@ -341,6 +344,106 @@ describe('FilterPanel', () => {
       await user.click(await within(group).findByRole('button', { name: 'Mitte' }));
       expect(screen.getByText('Counting places…')).toBeInTheDocument();
       expect(await screen.findByText('24 places match')).toBeInTheDocument();
+    });
+  });
+
+  describe('Open now', () => {
+    const withHours = (id: string, hours: string) =>
+      ({ id, properties: { openingHours: WEEK_DAYS.map((day) => ({ day, hours })) } }) as unknown as Place;
+    const idsRequest = vi.fn();
+    const idsMock: MockedResponse<Record<string, unknown>, FilteredPlacesCountQueryVariables> = {
+      request: { query: FilteredPlaceIdsDocument },
+      variableMatcher: () => true,
+      maxUsageCount: Number.POSITIVE_INFINITY,
+      result: (variables) => {
+        idsRequest(variables);
+        const places = ['day', 'night', 'elsewhere'].map((id) => ({ __typename: 'Place', id }));
+        return { data: { filteredPlaces: { __typename: 'PlacesResponse', places } } };
+      },
+    };
+    const setLoaded = (hasMoreBatchLoaded: boolean) => {
+      act(() => {
+        usePlacesStore.setState({
+          places: [
+            withHours('day', '8 AM to 6 PM'),
+            withHours('long', '8 AM to 10 PM'),
+            withHours('night', '8 to 11 PM'),
+          ],
+          hasInitialBatchLoaded: true,
+          hasMoreBatchLoaded,
+        });
+      });
+    };
+    const tick = (time: string) => {
+      vi.setSystemTime(new Date(time));
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2027-01-06T11:00:00+01:00'));
+      setLoaded(true);
+      setFilterPanelOpen(true);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.clearAllMocks();
+      usePlacesStore.setState({ places: [], hasInitialBatchLoaded: false, hasMoreBatchLoaded: false });
+    });
+
+    it('is a switch that Apply takes along and Reset turns off', async () => {
+      const user = userEvent.setup();
+      const onApplyFilters = vi.fn();
+      renderPanel({ onApplyFilters });
+      const openNow = screen.getByRole('switch', { name: 'Open now' });
+      expect(openNow).not.toBeChecked();
+
+      await user.click(openNow);
+      expect(openNow).toBeChecked();
+      await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
+      expect(onApplyFilters).toHaveBeenCalledWith({ ...NO_FILTERS, openNow: true });
+
+      setFilterPanelOpen(true);
+      await user.click(await screen.findByRole('switch', { name: 'Open now' }));
+      await user.click(screen.getByRole('button', { name: 'Reset' }));
+      expect(screen.getByRole('switch', { name: 'Open now' })).not.toBeChecked();
+    });
+
+    it('alone is counted here, without a request, and the count follows the clock', async () => {
+      renderPanel({ countMocks: [], applied: { openNow: true } });
+
+      expect(await screen.findByText('2 places match')).toBeInTheDocument();
+      tick('2027-01-06T18:00:00+01:00');
+      expect(screen.getByText('1 place matches')).toBeInTheDocument();
+      tick('2027-01-06T23:30:00+01:00');
+      expect(screen.getByText('No places match these filters')).toBeInTheDocument();
+      expect(screen.getByText(/Try turning off “Open now”/)).toBeInTheDocument();
+    });
+
+    it('with other Filters counts the open ones among those the server finds', async () => {
+      const user = userEvent.setup();
+      renderPanel({ countMocks: [idsMock, ...COUNT_MOCKS], applied: { neighborhood: ['Mitte'] } });
+      expect(await screen.findByText('24 places match')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('switch', { name: 'Open now' }));
+      expect(await screen.findByText('1 place matches')).toBeInTheDocument();
+      expect(idsRequest).toHaveBeenCalledWith({ neighborhood: ['Mitte'] });
+
+      await user.click(screen.getByRole('switch', { name: 'Open now' }));
+      expect(await screen.findByText('24 places match')).toBeInTheDocument();
+    });
+
+    it('gives no count before every Place has loaded', async () => {
+      setLoaded(false);
+      renderPanel({ countMocks: [], applied: { openNow: true } });
+      await screen.findByText('Dogs allowed');
+      expect(screen.getByText('Counting places…')).toBeInTheDocument();
+
+      setLoaded(true);
+      expect(screen.getByText('2 places match')).toBeInTheDocument();
     });
   });
 });

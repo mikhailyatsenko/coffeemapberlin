@@ -9,7 +9,7 @@ const keepKnown = (values: string[], known: string[] | undefined) =>
  * The Filters of the address without the Neighborhoods and Features that don't exist: the server finds nothing for
  * those. Asks for the lists only when there is something to check; until they load, or if that fails, the values stay.
  */
-export const useKnownFilters = ({ minRating, neighborhood, selectedFeatureIds }: Filters) => {
+export const useKnownFilters = ({ openNow, minRating, neighborhood, selectedFeatureIds }: Filters) => {
   const neighborhoodsQuery = useAvailableNeighborhoodsQuery({ skip: neighborhood.length === 0 });
   const featuresQuery = useFeatureGroupsQuery({ skip: selectedFeatureIds.length === 0 });
 
@@ -19,6 +19,7 @@ export const useKnownFilters = ({ minRating, neighborhood, selectedFeatureIds }:
   const known = useMemo(() => {
     const features = featureGroups?.flatMap((group) => group.features);
     const filters: Filters = {
+      openNow,
       minRating,
       neighborhood: keepKnown(neighborhood, knownNeighborhoods),
       selectedFeatureIds: keepKnown(
@@ -28,7 +29,7 @@ export const useKnownFilters = ({ minRating, neighborhood, selectedFeatureIds }:
     };
     const featureLabels = new Map(features?.map(({ id, label }) => [id, label]));
     return { filters, appliedValues: getAppliedValues(filters, featureLabels) };
-  }, [minRating, neighborhood, selectedFeatureIds, knownNeighborhoods, featureGroups]);
+  }, [openNow, minRating, neighborhood, selectedFeatureIds, knownNeighborhoods, featureGroups]);
 
   return { ...known, isChecking: neighborhoodsQuery.loading || featuresQuery.loading };
 };

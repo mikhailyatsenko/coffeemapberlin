@@ -25,6 +25,9 @@ export const useFilterDraft = (applied: Filters, resetKey: string) => {
 
   return {
     draft: chosen ?? applied,
+    toggleOpenNow: () => {
+      change(({ openNow }) => ({ openNow: !openNow }));
+    },
     setMinRating: (minRating: number) => {
       change(() => ({ minRating }));
     },

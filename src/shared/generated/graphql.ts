@@ -1183,6 +1183,15 @@ export type PlaceNamesQueryVariables = Exact<Record<string, never>>;
 
 export interface PlaceNamesQuery { __typename?: 'Query', places: { __typename?: 'PlacesResponse', places: Array<{ __typename?: 'Place', id: string, properties: { __typename?: 'PlaceProperties', id: string, name: string } }> } }
 
+export type FilteredPlaceIdsQueryVariables = Exact<{
+  neighborhood?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
+  minRating?: InputMaybe<Scalars['Float']['input']>;
+  featureIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+}>;
+
+
+export interface FilteredPlaceIdsQuery { __typename?: 'Query', filteredPlaces: { __typename?: 'PlacesResponse', places: Array<{ __typename?: 'Place', id: string }> } }
+
 export type FilteredPlacesCountQueryVariables = Exact<{
   neighborhood?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
   minRating?: InputMaybe<Scalars['Float']['input']>;
@@ -2946,6 +2955,54 @@ export type PlaceNamesQueryHookResult = ReturnType<typeof usePlaceNamesQuery>;
 export type PlaceNamesLazyQueryHookResult = ReturnType<typeof usePlaceNamesLazyQuery>;
 export type PlaceNamesSuspenseQueryHookResult = ReturnType<typeof usePlaceNamesSuspenseQuery>;
 export type PlaceNamesQueryResult = Apollo.QueryResult<PlaceNamesQuery, PlaceNamesQueryVariables>;
+export const FilteredPlaceIdsDocument = gql`
+    query FilteredPlaceIds($neighborhood: [String], $minRating: Float, $featureIds: [ID!]) {
+  filteredPlaces(
+    neighborhood: $neighborhood
+    minRating: $minRating
+    featureIds: $featureIds
+  ) {
+    places {
+      id
+    }
+  }
+}
+    `;
+
+/**
+ * __useFilteredPlaceIdsQuery__
+ *
+ * To run a query within a React component, call `useFilteredPlaceIdsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useFilteredPlaceIdsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useFilteredPlaceIdsQuery({
+ *   variables: {
+ *      neighborhood: // value for 'neighborhood'
+ *      minRating: // value for 'minRating'
+ *      featureIds: // value for 'featureIds'
+ *   },
+ * });
+ */
+export function useFilteredPlaceIdsQuery(baseOptions?: Apollo.QueryHookOptions<FilteredPlaceIdsQuery, FilteredPlaceIdsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<FilteredPlaceIdsQuery, FilteredPlaceIdsQueryVariables>(FilteredPlaceIdsDocument, options);
+      }
+export function useFilteredPlaceIdsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<FilteredPlaceIdsQuery, FilteredPlaceIdsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<FilteredPlaceIdsQuery, FilteredPlaceIdsQueryVariables>(FilteredPlaceIdsDocument, options);
+        }
+export function useFilteredPlaceIdsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<FilteredPlaceIdsQuery, FilteredPlaceIdsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<FilteredPlaceIdsQuery, FilteredPlaceIdsQueryVariables>(FilteredPlaceIdsDocument, options);
+        }
+export type FilteredPlaceIdsQueryHookResult = ReturnType<typeof useFilteredPlaceIdsQuery>;
+export type FilteredPlaceIdsLazyQueryHookResult = ReturnType<typeof useFilteredPlaceIdsLazyQuery>;
+export type FilteredPlaceIdsSuspenseQueryHookResult = ReturnType<typeof useFilteredPlaceIdsSuspenseQuery>;
+export type FilteredPlaceIdsQueryResult = Apollo.QueryResult<FilteredPlaceIdsQuery, FilteredPlaceIdsQueryVariables>;
 export const FilteredPlacesCountDocument = gql`
     query FilteredPlacesCount($neighborhood: [String], $minRating: Float, $featureIds: [ID!]) {
   filteredPlaces(

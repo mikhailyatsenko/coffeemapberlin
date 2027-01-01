@@ -1,7 +1,7 @@
 import { type Filters } from 'shared/lib/mapAddress';
 import { type Place } from 'shared/stores/places';
 
-/** What the Filters or the one Place of the address leave to choose from; `all` without either. */
+/** What the server's Filters or the one Place of the address leave to choose from; `all` without either. */
 export type FilterResult = Place[] | 'all';
 
 /** A result and the choice it belongs to, which isn't the address's while a new one loads. */

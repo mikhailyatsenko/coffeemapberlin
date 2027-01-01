@@ -197,4 +197,27 @@ describe('VirtualizedList position', () => {
 
     expect(getScrollContainer(returned.container).scrollLeft).toBe(30 * CARD);
   });
+
+  describe('when Places close while the list is open', () => {
+    const closeAll = (closed: number[]) => {
+      const { container, rerender } = render(strip(many));
+      getScrollContainer(container).scrollLeft = 30 * CARD + 100;
+      fireEvent.scroll(getScrollContainer(container));
+      rerender(strip(many.filter((_, i) => !closed.includes(i))));
+      return getScrollContainer(container).scrollLeft;
+    };
+
+    it('stays on its Place when others above and below close', () => {
+      expect(closeAll([3, 35])).toBe(29 * CARD + 100);
+    });
+
+    it('leaves the next one that stays where it is when its Place closes too', () => {
+      // 32 was two cards after 30; now 29 cards are before it.
+      expect(closeAll([3, 30, 31])).toBe(29 * CARD - (2 * CARD - 100));
+    });
+
+    it('goes to the top when every Place closes', () => {
+      expect(closeAll(many.map((_, i) => i))).toBe(0);
+    });
+  });
 });
