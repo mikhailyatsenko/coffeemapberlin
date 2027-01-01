@@ -156,7 +156,10 @@ const featuresMock: MockedResponse = {
             __typename: 'FeatureGroup',
             id: 'company',
             label: "Who's coming",
-            features: [{ __typename: 'Feature', id: 'dogsAllowed', label: 'Dogs allowed' }],
+            features: [
+              { __typename: 'Feature', id: 'kidFriendly', label: 'Kid-friendly' },
+              { __typename: 'Feature', id: 'dogsAllowed', label: 'Dogs allowed' },
+            ],
           },
         ],
       },
@@ -263,6 +266,8 @@ const renderMap = (path = '/', { totals = totalsMock(), mocks = [] as MockedResp
   );
 
 const EVERY_PLACE = ['Place a', 'Place b', 'Place dog'];
+/** The quick chips, in their order. */
+const QUICK = ['Open now', 'Laptop-friendly', 'Outdoor seating', 'Dog-friendly'];
 const ALL_FILTERS = '/?neighborhood=Mitte&rating=4&features=dogsAllowed';
 const searchInput = () => screen.getByRole('searchbox', { name: /search coffee shops/i });
 const filterButton = async (active?: number) =>
@@ -581,7 +586,7 @@ describe('MainPage', () => {
     it('goes with a press on its chip', async () => {
       renderMap('/?open=now&rating=4');
 
-      await userEvent.click(await screen.findByRole('button', { name: 'Remove filter: open now' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Open now', pressed: true }));
 
       expect(address()).toBe('/?rating=4');
     });
@@ -725,7 +730,7 @@ describe('MainPage', () => {
 
       await user.type(searchInput(), 'mitte');
       expect(suggested()[0]).toBe('Neighborhood: Mitte');
-      expect(screen.queryByRole('region', { name: 'Applied filters' })).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Filters' })).toBeNull();
       // Past "Clear search" and the Filters button.
       await user.tab();
       await user.tab();
@@ -743,7 +748,7 @@ describe('MainPage', () => {
       expect(address()).toBe('/?q=mitte&neighborhood=Pankow&rating=4');
       expect(searchInput()).toHaveValue('mitte');
       expect(suggestions()).toBeNull();
-      expect(screen.getByRole('region', { name: 'Applied filters' })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Filters' })).toBeInTheDocument();
     });
 
     it('lead to the page of a Collection', async () => {
@@ -781,7 +786,7 @@ describe('MainPage', () => {
 
       await user.click(screen.getByRole('list', { name: 'Map' }));
       expect(suggestions()).toBeNull();
-      expect(screen.getByRole('region', { name: 'Applied filters' })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Filters' })).toBeInTheDocument();
 
       await user.click(searchInput());
       expect(suggestions()).toBeInTheDocument();
@@ -892,24 +897,24 @@ describe('MainPage', () => {
     });
   });
 
-  describe('the row of applied Filters', () => {
-    const findRow = async () => await screen.findByRole('region', { name: 'Applied filters' });
-    const queryRow = () => screen.queryByRole('region', { name: 'Applied filters' });
+  describe('the row of Filters', () => {
+    const findRow = async () => await screen.findByRole('region', { name: 'Filters' });
+    const queryRow = () => screen.queryByRole('region', { name: 'Filters' });
+    const buttons = (row: HTMLElement) =>
+      within(row)
+        .getAllByRole('button')
+        .map(({ textContent }) => textContent);
     const chip = (name: string) => screen.getByRole('button', { name: `Remove filter: ${name}` });
 
     it('shows the number of Places and every value, as many as the count on the button', async () => {
-      renderMap(ALL_FILTERS);
+      renderMap('/?neighborhood=Mitte&rating=4&features=kidFriendly&features=dogsAllowed');
 
-      const row = within(await findRow());
-      expect(await row.findByText('1 place')).toBeInTheDocument();
-      expect(await row.findByRole('button', { name: 'Remove filter: Dogs allowed' })).toBeInTheDocument();
-      expect(row.getAllByRole('button').map(({ textContent }) => textContent)).toEqual([
-        'Mitte',
-        '4+',
-        'Dogs allowed',
-        'Clear all',
-      ]);
-      expect(await filterButton(3)).toBeInTheDocument();
+      const row = await findRow();
+      expect(await within(row).findByText('0 places')).toBeInTheDocument();
+      expect(await within(row).findByRole('button', { name: 'Remove filter: Kid-friendly' })).toBeInTheDocument();
+      expect(buttons(row)).toEqual(['Mitte', '4+', 'Kid-friendly', ...QUICK, 'Clear all']);
+      expect(within(row).getByRole('button', { pressed: true })).toHaveAccessibleName('Dog-friendly');
+      expect(await filterButton(4)).toBeInTheDocument();
       expect(featuresRequest).toHaveBeenCalledTimes(1);
     });
 
@@ -937,7 +942,7 @@ describe('MainPage', () => {
       expect(chip('rating 4+')).toBeInTheDocument();
     });
 
-    it('goes with its last value and leaves the focus on the Filters button', async () => {
+    it('loses its last value and leaves the focus on the Filters button', async () => {
       const user = userEvent.setup();
       renderMap('/?rating=4');
       await findRow();
@@ -946,7 +951,7 @@ describe('MainPage', () => {
       await user.keyboard('{Enter}');
 
       expect(address()).toBe('/');
-      expect(queryRow()).toBeNull();
+      expect(buttons(await findRow())).toEqual(QUICK);
       expect(await filterButton()).toHaveFocus();
       await expectPlaces(EVERY_PLACE);
     });
@@ -958,7 +963,7 @@ describe('MainPage', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
 
       expect(address()).toBe('/?q=dog');
-      expect(queryRow()).toBeNull();
+      expect(buttons(await findRow())).toEqual(QUICK);
       expect(await filterButton()).toHaveFocus();
     });
 
@@ -969,13 +974,13 @@ describe('MainPage', () => {
     });
 
     it('works without the names of Features and doesn’t show their ids', async () => {
-      renderMap('/?neighborhood=Mitte&features=dogsAllowed', {
+      renderMap('/?neighborhood=Mitte&features=kidFriendly', {
         mocks: [{ request: { query: FeatureGroupsDocument }, error: new Error('down') }],
       });
       const row = await findRow();
       await settle();
 
-      expect(row).not.toHaveTextContent('dogsAllowed');
+      expect(row).not.toHaveTextContent('kidFriendly');
       await userEvent.click(chip('a feature'));
       expect(address()).toBe('/?neighborhood=Mitte');
     });
@@ -997,6 +1002,68 @@ describe('MainPage', () => {
       everyPlaceIsFavorite();
 
       expect(queryRow()).toBeNull();
+    });
+
+    it('has the quick chips at once, before anything has loaded, and the Collections after them', async () => {
+      renderMap();
+
+      const row = await findRow();
+      expect(buttons(row)).toEqual(QUICK);
+      expect(within(row).queryAllByRole('button', { pressed: true })).toEqual([]);
+      const popular = await within(row).findByRole('navigation', { name: 'Popular' });
+      expect(popular.previousElementSibling).toContainElement(screen.getByRole('button', { name: 'Dog-friendly' }));
+      expect(screen.getByRole('heading', { name: 'Popular' })).toBeInTheDocument();
+    });
+
+    it('turns a quick chip on and off with a step of the history each, and the chip keeps the focus', async () => {
+      const user = userEvent.setup();
+      renderMap('/', { mocks: [featuresMock] });
+      await expectPlaces(EVERY_PLACE);
+      const row = await findRow();
+      const dogs = screen.getByRole('button', { name: 'Dog-friendly' });
+
+      dogs.focus();
+      await user.keyboard('{Enter}');
+      expect(address()).toBe('/?features=dogsAllowed');
+      expect(dogs).toHaveAttribute('aria-pressed', 'true');
+      expect(dogs).toHaveFocus();
+      expect(buttons(row)).toEqual([...QUICK, 'Clear all']);
+      expect(within(row).queryByRole('navigation')).toBeNull();
+      expect(await filterButton(1)).toBeInTheDocument();
+
+      await user.keyboard(' ');
+      expect(address()).toBe('/');
+      expect(dogs).toHaveAttribute('aria-pressed', 'false');
+      expect(dogs).toHaveFocus();
+      expect(queryRow()).toBe(row);
+      await expectPlaces(EVERY_PLACE);
+
+      goTo(-1);
+      expect(address()).toBe('/?features=dogsAllowed');
+      expect(dogs).toHaveAttribute('aria-pressed', 'true');
+      goTo(-1);
+      expect(address()).toBe('/');
+      // Its name and id are ours.
+      expect(featuresRequest).not.toHaveBeenCalled();
+    });
+
+    it('adds a quick chip to the other Filters and Search', async () => {
+      renderMap('/?neighborhood=Mitte&q=dog');
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Open now' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Laptop-friendly' }));
+
+      expect(address()).toBe('/?q=dog&open=now&neighborhood=Mitte&features=laptopFriendly');
+    });
+
+    it('shows the quick chips alone for Search without suggestions', async () => {
+      renderMap();
+      await screen.findByRole('navigation', { name: 'Popular' });
+
+      fireEvent.change(searchInput(), { target: { value: 'zzz' } });
+
+      expect(buttons(await findRow())).toEqual(QUICK);
+      expect(screen.queryByRole('navigation', { name: 'Popular' })).toBeNull();
     });
 
     it('announces the result once it is there', async () => {
@@ -1030,10 +1097,10 @@ describe('MainPage', () => {
       await screen.findByRole('button', { name: 'Reset Filters' });
       // The message and what a screen reader is told.
       expect(screen.getAllByText(/No places match:/).map(({ textContent }) => textContent)).toEqual([
-        'No places match: Pankow, rating 4.5+, Dogs allowed',
-        'No places match: Pankow, rating 4.5+, Dogs allowed',
+        'No places match: Pankow, rating 4.5+, Dog-friendly',
+        'No places match: Pankow, rating 4.5+, Dog-friendly',
       ]);
-      expect(removals()).toEqual(['Remove Dogs allowed7 places', 'Remove Pankow1 place']);
+      expect(removals()).toEqual(['Remove Dog-friendly7 places', 'Remove Pankow1 place']);
       expect(countRequest).toHaveBeenCalledTimes(3);
 
       await userEvent.click(screen.getByRole('button', { name: /^Remove Pankow/ }));

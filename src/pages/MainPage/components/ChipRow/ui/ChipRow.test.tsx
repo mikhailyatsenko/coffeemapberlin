@@ -1,18 +1,23 @@
 import { createEvent, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ChipList } from './ChipList';
 import { ChipRow } from './ChipRow';
+import { ChipTitle } from './ChipTitle';
 
 /** jsdom lays nothing out, so the row gets its sizes here. */
 const renderRow = (contentWidth: number) => {
   render(
-    <ChipRow as="section" label="Applied filters" title="22 places">
-      <li>
-        <button type="button">Mitte</button>
-      </li>
+    <ChipRow label="Filters" contentKey="Mitte">
+      <ChipTitle>22 places</ChipTitle>
+      <ChipList>
+        <li>
+          <button type="button">Mitte</button>
+        </li>
+      </ChipList>
     </ChipRow>,
   );
-  const row = screen.getByRole('region', { name: 'Applied filters' });
+  const row = screen.getByRole('region', { name: 'Filters' });
   Object.defineProperties(row, { clientWidth: { value: 216 }, scrollWidth: { value: contentWidth } });
   return (scrollLeft: number) => {
     row.scrollLeft = scrollLeft;
@@ -37,7 +42,7 @@ describe('ChipRow', () => {
   /** Returns how far the row went, and whether the wheel was kept from the page. */
   const turnWheel = (contentWidth: number, wheel: WheelEventInit) => {
     renderRow(contentWidth);
-    const row = screen.getByRole('region', { name: 'Applied filters' });
+    const row = screen.getByRole('region', { name: 'Filters' });
     const event = createEvent.wheel(row, wheel);
     fireEvent(row, event);
     return { scrollLeft: row.scrollLeft, isTaken: event.defaultPrevented };
@@ -54,7 +59,7 @@ describe('ChipRow', () => {
   it('leaves the wheel to the page at its end', () => {
     const scrollTo = renderRow(400);
     scrollTo(184);
-    const row = screen.getByRole('region', { name: 'Applied filters' });
+    const row = screen.getByRole('region', { name: 'Filters' });
     const event = createEvent.wheel(row, { deltaY: 100 });
     fireEvent(row, event);
     expect(event.defaultPrevented).toBe(false);
@@ -98,8 +103,8 @@ describe('ChipRow', () => {
         </li>
       );
       const getRow = (names: string[]) => (
-        <ChipRow as="section" label="Applied filters" title="22 places">
-          {names.map(chip)}
+        <ChipRow label="Filters" contentKey={names.join()}>
+          <ChipList>{names.map(chip)}</ChipList>
         </ChipRow>
       );
       const { rerender } = render(getRow(['Mitte', 'Pankow']));
@@ -111,6 +116,95 @@ describe('ChipRow', () => {
       rerender(getRow(['Pankow']));
 
       expect(scrollIntoView.mock.contexts).toEqual([pankow]);
+    });
+  });
+
+  describe('when its content changes', () => {
+    const WIDTH = 100;
+    /** Each chip and the title is as wide as another, and the row shows two of them. */
+    const layOut = () => {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const row = this.closest('section');
+        const all = row ? [...row.querySelectorAll('button, .title')] : [];
+        const left = this === row ? 0 : all.indexOf(this) * WIDTH - (row?.scrollLeft ?? 0);
+        return new DOMRect(left, 0, WIDTH);
+      });
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(2 * WIDTH);
+    };
+    const getRow = (names: string[], pressed: string[] = []) => (
+      <ChipRow label="Filters" contentKey={[...names, ...pressed].join()}>
+        {pressed.length > 0 && <ChipTitle>22 places</ChipTitle>}
+        <ChipList>
+          {names.map((name) => (
+            <li key={name}>
+              <button type="button" aria-pressed={pressed.includes(name)}>
+                {name}
+              </button>
+            </li>
+          ))}
+        </ChipList>
+      </ChipRow>
+    );
+    const row = () => screen.getByRole('region', { name: 'Filters' });
+    const CHIPS = ['a', 'b', 'c', 'd'];
+
+    beforeEach(layOut);
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('keeps the pressed chip under the pointer', () => {
+      const { rerender } = render(getRow(CHIPS));
+      row().scrollLeft = 50;
+
+      fireEvent.click(screen.getByRole('button', { name: 'b' }));
+      rerender(getRow(CHIPS, ['b']));
+      expect(row().scrollLeft).toBe(50 + WIDTH);
+
+      fireEvent.click(screen.getByRole('button', { name: 'b' }));
+      rerender(getRow(CHIPS));
+      expect(row().scrollLeft).toBe(50);
+    });
+
+    it('stays when a pressed chip goes', () => {
+      const { rerender } = render(getRow(CHIPS, ['d']));
+      row().scrollLeft = 150;
+
+      fireEvent.click(screen.getByRole('button', { name: 'c' }));
+      rerender(getRow(['a', 'b', 'd'], ['d']));
+
+      expect(row().scrollLeft).toBe(150);
+    });
+
+    it('goes to its start when the last pressed chip is cleared by another that goes', () => {
+      const { rerender } = render(getRow(CHIPS, ['b']));
+      row().scrollLeft = 150;
+
+      fireEvent.click(screen.getByRole('button', { name: 'd' }));
+      rerender(getRow(['a', 'b', 'c']));
+
+      expect(row().scrollLeft).toBe(0);
+    });
+
+    it('opens with a pressed chip in sight, and the first of several', () => {
+      const { unmount } = render(getRow(CHIPS, ['d']));
+      // The end of the title and four chips, less the two in sight.
+      expect(row().scrollLeft).toBe(5 * WIDTH - 2 * WIDTH);
+      unmount();
+
+      render(getRow(CHIPS, ['a', 'd']));
+      expect(row().scrollLeft).toBe(WIDTH);
+    });
+
+    it('shows a chip that something else pressed, but not because of an old press', async () => {
+      const { rerender } = render(getRow(CHIPS));
+      fireEvent.click(screen.getByRole('button', { name: 'a' }));
+      await new Promise((resolve) => setTimeout(resolve, 5));
+
+      rerender(getRow(CHIPS, ['d']));
+
+      expect(row().scrollLeft).toBe(5 * WIDTH - 2 * WIDTH);
     });
   });
 });

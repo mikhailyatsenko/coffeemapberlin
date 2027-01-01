@@ -12,7 +12,6 @@
   height: 42px;
   display: flex;
   align-items: center;
-  gap: 8px;
   padding: 0 4px;
   scroll-padding-inline: var(--fade-width); /* a chip that is scrolled to comes out from under the fade */
   overflow-x: auto;
@@ -29,6 +28,13 @@
     height: 44px;
     padding: 0 10px;
   }
+}
+
+.content {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .fadeStart {
@@ -87,6 +93,12 @@
 
     &:hover {
       background: var(--bg-hover);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: transparent;
+      background: var(--accent-primary-active);
+      color: var(--text-inverse);
     }
 
     &:focus-visible {

@@ -6,4 +6,8 @@
   stroke: var(--text-secondary);
   stroke-width: 3;
   stroke-linecap: round;
+
+  [aria-pressed='true'] > & {
+    stroke: currentcolor;
+  }
 }

@@ -1,3 +1,9 @@
+.popular {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .icon {
   flex-shrink: 0;
   width: 16px;

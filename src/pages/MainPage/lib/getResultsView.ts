@@ -29,13 +29,13 @@ export const getResultsView = ({
 }: ResultsViewOptions) => {
   const isSearching = Boolean(searchQuery.trim());
   const onePlaceName = showFavorites ? undefined : placeName;
-  const hasAppliedRow = appliedValues.length > 0 && !showFavorites;
+  const isFiltered = appliedValues.length > 0 && !showFavorites;
   const placesCount = isLoading ? undefined : shownCount;
   const isEmpty = placesCount === 0;
 
   const getResultAnnouncement = () => {
     if (onePlaceName !== undefined) return `Only ${onePlaceName} is shown`;
-    if (!hasAppliedRow || placesCount === undefined) return '';
+    if (!isFiltered || placesCount === undefined) return '';
     // Search announces its number itself.
     if (isSearching) return isEmpty ? 'Nothing found with your filters on' : '';
     return isEmpty
@@ -50,11 +50,13 @@ export const getResultsView = ({
   return {
     /** For the row that says so. */
     onePlaceName,
-    hasAppliedRow,
-    hasPopularRow:
-      appliedValues.length === 0 && onePlaceName === undefined && !isPlacePending && !isSearching && !showFavorites,
+    isFiltered,
+    /** The chips of the Filters. */
+    hasFilterRow: onePlaceName === undefined && !isPlacePending && !showFavorites && suggestionsCount === 0,
+    /** At the end of that row. */
+    hasPopular: appliedValues.length === 0 && !isSearching,
     placesCount,
-    isEmptyByFilters: hasAppliedRow && isEmpty && !isSearching,
+    isEmptyByFilters: isFiltered && isEmpty && !isSearching,
     isEmptyBySearch: isEmpty && isSearching,
     announcement: [getResultAnnouncement(), getSuggestionsAnnouncement()].filter(Boolean).join('. '),
   };

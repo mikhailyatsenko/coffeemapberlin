@@ -1,0 +1,52 @@
+import { type MouseEvent, type RefObject, useCallback, useLayoutEffect, useRef } from 'react';
+import { getFadeWidth } from '../lib/getFadeWidth';
+
+const getLeft = (element: Element) => element.getBoundingClientRect().left;
+
+/** Scrolls the row just enough to bring the chip out of its edge and the fade there. */
+const showChip = (row: HTMLElement, chip: Element) => {
+  const fadeWidth = getFadeWidth(row);
+  const left = getLeft(chip) - getLeft(row);
+  const pastEnd = left + chip.getBoundingClientRect().width - (row.clientWidth - fadeWidth);
+  if (left < fadeWidth) row.scrollLeft += left - fadeWidth;
+  else if (pastEnd > 0) row.scrollLeft += Math.min(pastEnd, left - fadeWidth);
+};
+
+/**
+ * Keeps the row's chips where the person expects them when its content changes. After a press the chip stays under the
+ * pointer, as far as the row can scroll, whatever came or went before it. After any other change, as when an address
+ * opens, the pressed chips are in sight, the first above all; with none pressed the row is at its start.
+ */
+export const useSteadyChips = (rowRef: RefObject<HTMLElement | null>, contentKey: string) => {
+  const heldRef = useRef<{ chip: Element; left: number } | null>(null);
+
+  // Before the browser paints, so that nothing is seen to jump.
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const held = heldRef.current;
+    heldRef.current = null;
+    if (held?.chip.isConnected) {
+      row.scrollLeft += getLeft(held.chip) - held.left;
+      return;
+    }
+    const pressed = [...row.querySelectorAll('[aria-pressed="true"]')];
+    if (!pressed.length) row.scrollLeft = 0;
+    else if (!held) {
+      pressed.reverse().forEach((chip) => {
+        showChip(row, chip);
+      });
+    }
+  }, [rowRef, contentKey]);
+
+  return useCallback(({ target }: MouseEvent) => {
+    const chip = target instanceof Element ? target.closest('a, button') : null;
+    if (!chip) return;
+    const held = { chip, left: getLeft(chip) };
+    heldRef.current = held;
+    // What a press changes is rendered by then; a later change has another cause.
+    setTimeout(() => {
+      if (heldRef.current === held) heldRef.current = null;
+    });
+  }, []);
+};

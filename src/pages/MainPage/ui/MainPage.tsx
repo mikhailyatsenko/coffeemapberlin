@@ -11,10 +11,9 @@ import { Loader } from 'shared/ui/Loader';
 import { PageHead } from 'shared/ui/PageHead';
 import { useAllPlaces } from '../api/useAllPlaces';
 import { useFilteredPlaces } from '../api/useFilteredPlaces';
-import { AppliedFilters } from '../components/AppliedFilters';
 import { ErrorLoadingPlaces } from '../components/ErrorLoadingPlaces';
+import { FilterRow } from '../components/FilterRow';
 import { OnePlace } from '../components/OnePlace';
-import { PopularRow } from '../components/PopularRow';
 import { SearchSuggestions } from '../components/SearchSuggestions';
 import { getMapTarget } from '../lib/getMapTarget';
 import { getResultsView } from '../lib/getResultsView';
@@ -138,12 +137,13 @@ export const MainPage = () => {
             />
           )}
         </div>
-        {view.hasPopularRow && <PopularRow />}
         {view.onePlaceName !== undefined && <OnePlace name={view.onePlaceName} onClose={clearFilters} />}
-        {view.hasAppliedRow && !hasSuggestions && (
-          <AppliedFilters
+        {view.hasFilterRow && (
+          <FilterRow
+            filters={filters}
             appliedValues={appliedValues}
             placesCount={view.placesCount}
+            hasPopular={view.hasPopular}
             onApply={applyFilters}
             onLeave={applyAndLeave}
           />
@@ -167,7 +167,7 @@ export const MainPage = () => {
             onClear={() => {
               changeSearch('');
             }}
-            onSearchAll={view.hasAppliedRow ? clearFilters : undefined}
+            onSearchAll={view.isFiltered ? clearFilters : undefined}
           />
         )}
         {/* Also without Places: the list has to know that another set was shown in between. */}
