@@ -74,7 +74,11 @@ export const useListPosition = (
     const { anchor } = kept;
     const lastPlaces = settledRef.current?.shown === shown ? settledRef.current.places : null;
     const foundIndex = anchor ? findAnchorIndex(places, anchor) : -1;
-    if (lastPlaces && (!anchor || foundIndex === anchor.index)) {
+    // The same number isn't the same position: another Place above may have come for one that went, with another height.
+    const isInPlace =
+      !anchor ||
+      (foundIndex === anchor.index && toScrollOffset(places, anchor, getItemSize) === scrollOffsetRef.current);
+    if (lastPlaces && isInPlace) {
       settledRef.current = { shown, places };
       return;
     }

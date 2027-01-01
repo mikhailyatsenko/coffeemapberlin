@@ -25,12 +25,18 @@ export const hasServerFilters = ({ minRating, neighborhood, selectedFeatureIds }
 
 export const hasFilters = (filters: Filters) => filters.openNow || hasServerFilters(filters);
 
+/** The keys of applied values, for whoever looks for one of them. */
+export const OPEN_NOW_KEY = 'open';
+export const getFeatureKey = (id: string) => `feature ${id}`;
+
 /** The values of the Filters one by one; a Feature missing from `featureLabels` gets a general name, not its id. */
 export const getAppliedValues = (filters: Filters, featureLabels: ReadonlyMap<string, string>): AppliedValue[] => {
   const { openNow, minRating, neighborhood, selectedFeatureIds } = filters;
   const ratingLabel = getMinRatingLabel(minRating);
   return [
-    ...(openNow ? [{ key: 'open', label: 'Open now', name: 'open now', without: { ...filters, openNow: false } }] : []),
+    ...(openNow
+      ? [{ key: OPEN_NOW_KEY, label: 'Open now', name: 'open now', without: { ...filters, openNow: false } }]
+      : []),
     ...neighborhood.map((name) => ({
       key: `neighborhood ${name}`,
       label: name,
@@ -41,7 +47,7 @@ export const getAppliedValues = (filters: Filters, featureLabels: ReadonlyMap<st
       ? [{ key: 'rating', label: ratingLabel, name: `rating ${ratingLabel}`, without: { ...filters, minRating: 0 } }]
       : []),
     ...selectedFeatureIds.map((id) => ({
-      key: `feature ${id}`,
+      key: getFeatureKey(id),
       label: featureLabels.get(id) ?? 'Feature',
       name: featureLabels.get(id) ?? 'a feature',
       without: { ...filters, selectedFeatureIds: selectedFeatureIds.filter((other) => other !== id) },

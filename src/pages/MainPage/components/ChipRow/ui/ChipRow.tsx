@@ -11,16 +11,18 @@ interface ChipRowProps {
   label: string;
   /** Changes when chips come, go or are pressed. */
   contentKey: string;
+  /** Changes when chips that stay get other names. */
+  labelsKey?: string;
   /** `ChipTitle` and `ChipList`, as many as needed. */
   children: ReactNode;
 }
 
 /** One line of chips over the map that scrolls sideways, also with the wheel, and fades where more is hidden. */
-export const ChipRow = ({ label, contentKey, children }: ChipRowProps) => {
+export const ChipRow = ({ label, contentKey, labelsKey, children }: ChipRowProps) => {
   const rowRef = useRef<HTMLElement>(null);
   const { start, end } = useHiddenSides(rowRef);
   useWheelScroll(rowRef);
-  const holdChip = useSteadyChips(rowRef, contentKey);
+  const holdChip = useSteadyChips(rowRef, contentKey, labelsKey);
   const showFocusedChip = useFocusedChip(rowRef, contentKey);
 
   return (

@@ -197,6 +197,19 @@ describe('ChipRow', () => {
       expect(row().scrollLeft).toBe(WIDTH);
     });
 
+    it.each([
+      ['shows the pressed chip again when a name loads', undefined, 3 * WIDTH],
+      ['stays where the person scrolled it when a name loads', 50, 50],
+    ])('%s', (_, scrolledTo, expected) => {
+      const getNamed = (labelsKey: string) => <ChipRow {...getRow(CHIPS, ['d']).props} labelsKey={labelsKey} />;
+      const { rerender } = render(getNamed('Feature'));
+      if (scrolledTo !== undefined) row().scrollLeft = scrolledTo;
+
+      rerender(getNamed('Kid-friendly'));
+
+      expect(row().scrollLeft).toBe(expected);
+    });
+
     it('shows a chip that something else pressed, but not because of an old press', async () => {
       const { rerender } = render(getRow(CHIPS));
       fireEvent.click(screen.getByRole('button', { name: 'a' }));

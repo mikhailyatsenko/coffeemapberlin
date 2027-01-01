@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Open status)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -33,10 +33,26 @@ Work in two steps, each with its tests and its own commit: first the Open now Fi
 
 ## Acceptance criteria
 
-- [ ] One press on a chip filters the list and the map, a second returns everything; Back, a reload and a shared link keep it
-- [ ] Open now works alone, with other Filters, with Search and with an empty result; the counts in the row, the panel and the message agree with the list
-- [ ] The minute's change of the list moves neither the map nor the scroll
-- [ ] The row at 390, 768 and 1440: nothing applied, one quick chip, several, a quick chip with a Neighborhood; no layout shift
-- [ ] Keyboard and screen reader: state, number of Places, focus
-- [ ] `CONTEXT.md`: Filters include being open now
-- [ ] Tests cover the address, the narrowing, the counts and the row
+- [x] One press on a chip filters the list and the map, a second returns everything; Back, a reload and a shared link keep it
+- [x] Open now works alone, with other Filters, with Search and with an empty result; the counts in the row, the panel and the message agree with the list
+- [x] The minute's change of the list moves neither the map nor the scroll
+- [x] The row at 390, 768 and 1440: nothing applied, one quick chip, several, a quick chip with a Neighborhood; no layout shift
+- [x] Keyboard and screen reader: state, number of Places, focus
+- [x] `CONTEXT.md`: Filters include being open now
+- [x] Tests cover the address, the narrowing, the counts and the row
+
+## Comments
+
+- Open now alone shows the open ones of the first batch at once; the number, the message and the map wait for every Place, as with Search.
+- `shared/hooks/useOpenPlaces` gives the open ones of any Places. Its snapshot is their ids, worked out once a minute, so a minute without a change renders nothing at all.
+- When the minute closes the Place at the top of the scrolled list, the list keeps the next one that stays where it was on the screen (`toOffsetWithoutAnchor`). Before, a closed Place gave its number to another one and the list jumped by as many cards as closed above. The same now holds for a Favorite taken away.
+- Favorites aren't narrowed by Open now, as by no Filter.
+- Our names of the three Features are used in the row, in the message for an empty result and in what the screen reader hears, so that they agree. The list of Features isn't asked for when only these are applied.
+- "A removed value without a neighbour" means without another value that has a cross of its own: a quick chip isn't a neighbour.
+- The row is the region "Filters". With Search typed the Collections stay hidden, as they were.
+- The row goes to its start when the last value is cleared; a chip with the keyboard's focus stays in sight even if a pressed one is then out of it.
+- Where the row doesn't scroll (1440 with little applied) a pressed chip moves by the width of the number: there is nothing to make up with.
+- The pressed chip is `--accent-primary-active`: white on `--accent-primary` has too little contrast.
+- The panel's hint under "No places match these filters" names Open now while it is on.
+- Checked in the browser at 390, 768 and 1440 with the clock at 11:00, 12:00, 17:00, 18:00 and 4:00 and with the real time at night. No layout shift beyond the map's buttons, which were there before. The start code is 2.5 KB larger gzipped.
+- After the review: the list also keeps its place when one Place above closes and another of a different height opens in the same minute, and a name that loads late doesn't scroll the row back once the person has scrolled it. Left as it is: both counts of the panel choose between the server's number and the open ones in the same way, but one asks through hooks and the other through the client.

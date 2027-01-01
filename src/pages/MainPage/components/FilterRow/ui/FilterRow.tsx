@@ -42,7 +42,11 @@ export const FilterRow = ({ filters, appliedValues, placesCount, hasPopular, onA
   };
 
   return (
-    <ChipRow label="Filters" contentKey={appliedValues.map(({ key, label }) => `${key} ${label}`).join('\n')}>
+    <ChipRow
+      label="Filters"
+      contentKey={appliedValues.map(({ key }) => key).join('\n')}
+      labelsKey={appliedValues.map(({ label }) => label).join('\n')}
+    >
       {isApplied && (
         <ChipTitle>
           <p className={cls.count}>{placesCount === undefined ? 'Loading…' : getPlacesCount(placesCount)}</p>

@@ -17,13 +17,12 @@ const showChip = (row: HTMLElement, chip: Element) => {
  * pointer, as far as the row can scroll, whatever came or went before it. After any other change, as when an address
  * opens, the pressed chips are in sight, the first above all; with none pressed the row is at its start.
  */
-export const useSteadyChips = (rowRef: RefObject<HTMLElement | null>, contentKey: string) => {
+export const useSteadyChips = (rowRef: RefObject<HTMLElement | null>, contentKey: string, labelsKey?: string) => {
+  /** How the row was left here: anything else since then is the person's own scrolling. */
+  const lastRef = useRef<{ contentKey: string; scrollLeft: number } | null>(null);
   const heldRef = useRef<{ chip: Element; left: number } | null>(null);
 
-  // Before the browser paints, so that nothing is seen to jump.
-  useLayoutEffect(() => {
-    const row = rowRef.current;
-    if (!row) return;
+  const placeChips = useCallback((row: HTMLElement) => {
     const held = heldRef.current;
     heldRef.current = null;
     if (held?.chip.isConnected) {
@@ -37,7 +36,18 @@ export const useSteadyChips = (rowRef: RefObject<HTMLElement | null>, contentKey
         showChip(row, chip);
       });
     }
-  }, [rowRef, contentKey]);
+  }, []);
+
+  // Before the browser paints, so that nothing is seen to jump.
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const last = lastRef.current;
+    // Names that load late mustn't take the row from under the person.
+    if (last?.contentKey === contentKey && last.scrollLeft !== row.scrollLeft) return;
+    placeChips(row);
+    lastRef.current = { contentKey, scrollLeft: row.scrollLeft };
+  }, [rowRef, contentKey, labelsKey, placeChips]);
 
   return useCallback(({ target }: MouseEvent) => {
     const chip = target instanceof Element ? target.closest('a, button') : null;

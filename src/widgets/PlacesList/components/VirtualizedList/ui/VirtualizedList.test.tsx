@@ -216,6 +216,23 @@ describe('VirtualizedList position', () => {
       expect(closeAll([3, 30, 31])).toBe(29 * CARD - (2 * CARD - 100));
     });
 
+    it('stays on its Place when one above closes and another of a different height opens', () => {
+      vi.stubGlobal('innerWidth', 1280);
+      vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(100_000);
+      useListPositionStore.setState({ heights: new Map() });
+      const column = (items: Place[]) => <VirtualizedList places={items} placesKey="/" containerSize={desktopSize} />;
+      const { container, rerender } = render(column(many.slice(0, 30)));
+      const list = getScrollContainer(container);
+      list.scrollTop = 2000;
+      fireEvent.scroll(list);
+      const before = list.scrollTop;
+
+      rerender(column([...many.slice(0, 3), many[35], ...many.slice(4, 30)]));
+
+      // jsdom measures a card that was shown as nothing but its gap of 8; one not shown yet counts as 149.
+      expect(list.scrollTop).toBe(before + 149 - 8);
+    });
+
     it('goes to the top when every Place closes', () => {
       expect(closeAll(many.map((_, i) => i))).toBe(0);
     });
