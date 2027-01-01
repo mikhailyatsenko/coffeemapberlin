@@ -20,6 +20,7 @@
 - The form opened from a Review without text (a Review with only Photos or with a Rating and Photos) can save removals and additions without a text: the text is sent only if there is one, and a required mark isn't shown then. It also has "Cancel": today that appears only with an initial text. Emptying an existing text is still not a way to delete it: the button stays off.
 - "Update review" is off while nothing has changed.
 - A waiting deletion of ticket 01 for the same Place is settled first, as decided there.
+- `AddTextReviewForm` is wrapped in a `memo` that compares only `placeId` and `existingPhotoCount`; a form already open for a Review without text then never learns that it is being edited, nor that one Photo took another's place. That comparison goes, or takes in every prop. Whether a Review is being edited is passed explicitly, not guessed from `initialValue`, and so is the Review's id, which today is known only from the answer of `addTextReview`.
 - Users and Guests alike; the Guest identity goes in the headers.
 
 ## Acceptance criteria

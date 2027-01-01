@@ -31,7 +31,9 @@
 
 **Blocks below**: Opening hours keeps today's hours and the button for all days but doesn't repeat the status. Place info keeps the address, phone and links.
 
-**Speed.** The photo is the page's LCP: it must not load later, larger or with a lower priority than now. The skeleton gets the new shape, so that nothing moves when the content comes: CLS stays 0 at 390 and 1440. No new dependency, no script that measures the layout.
+The order on a phone needs the Sidebar in two parts: Place info with Opening hours, and the rest. On a wide screen they stand in one column without a hole between them. The order in the document is the phone's order.
+
+**Speed.** The rate block waits for the Reviews, which are asked for after the Place (`useShowsRateBlock`). On a phone it is now within the first screen, so a placeholder of its height stands there, in the skeleton and after the Place has come, until it shows. The photo is the page's LCP: it must not load later, larger or with a lower priority than now. The skeleton gets the new shape, so that nothing moves when the content comes: CLS stays 0 at 390 and 1440, also with a slow answer of `placeReviews`: measure it with that one delayed. No new dependency, no script that measures the layout.
 
 The HTML the server renders (`api/_lib/content.ts`) and `buildPlaceTags` don't change.
 
