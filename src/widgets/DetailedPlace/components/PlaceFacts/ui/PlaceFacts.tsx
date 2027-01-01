@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { type Characteristic, type CharacteristicCounts } from 'shared/generated/graphql';
@@ -8,6 +9,7 @@ import { getNeighborhoodPath } from 'shared/lib/paths';
 import { CharacteristicCountsIcon, characteristicsMap } from 'shared/ui/CharacteristicCountsIcon';
 import { OpenStatus } from 'shared/ui/OpenStatus';
 import { RatingSummary } from 'shared/ui/RatingSummary';
+import pageCls from '../../../ui/DetailedPlace.module.scss';
 import cls from './PlaceFacts.module.scss';
 
 const CHARACTERISTICS = Array.from(characteristicsMap.keys()) as Characteristic[];
@@ -44,7 +46,7 @@ export const PlaceFacts = ({
   const todayHours = useEachMinute((now) => getTodayHours(openingHours, now));
 
   return (
-    <div className={cls.facts}>
+    <div className={clsx(pageCls.facts, cls.facts)}>
       <h1 className={cls.title}>
         {name}
         {closedMark && (

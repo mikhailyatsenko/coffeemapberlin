@@ -15,8 +15,8 @@ const Lines = ({ widths }: { widths: string[] }) => (
 export const NewDetailedPlaceCardSkeleton = () => (
   <div className={pageCls.page}>
     <header className={pageCls.top}>
-      <div className={clsx(pageCls.photo, cls.shimmer)} />
-      <div className={clsx(cls.lines, cls.facts)}>
+      <div className={clsx(pageCls.placePhoto, cls.shimmer)} />
+      <div className={clsx(pageCls.facts, cls.lines)}>
         <div className={clsx(cls.shimmer, cls.title)} />
         {['60%', '45%', '70%'].map((width) => (
           <div key={width} className={clsx(cls.shimmer, cls.line)} style={{ width }} />

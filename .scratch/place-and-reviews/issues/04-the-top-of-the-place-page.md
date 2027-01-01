@@ -4,7 +4,7 @@
 
 **Blocked by:** none (it meets 01-03 in the same widget: keep what they did)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -39,14 +39,46 @@ The HTML the server renders (`api/_lib/content.ts`) and `buildPlaceTags` don't c
 
 ## Acceptance criteria
 
-- [ ] 390×844: name, Rating, Open status and address are seen without scrolling, for a name of one line and of two
-- [ ] 1440: no holes beside the photo, with little and with much known; 768 and 1024 look right
-- [ ] The bar: all three actions, Guest and User, saved and rated states, keyboard, screen reader; it covers nothing that matters
-- [ ] No "Rate place" above the rate block
-- [ ] A closed Place, a Place without hours, without Ratings, without a description
-- [ ] The Open status isn't shown twice
-- [ ] LCP element and CLS before and after are written in Comments
-- [ ] `rate_block_view`, `rate_place_click` still come once each
-- [ ] Tests cover the order of the facts, the bar and the missing parts
+- [x] 390×844: name, Rating, Open status and address are seen without scrolling, for a name of one line and of two
+- [x] 1440: no holes beside the photo, with little and with much known; 768 and 1024 look right
+- [x] The bar: all three actions, Guest and User, saved and rated states, keyboard, screen reader; it covers nothing that matters
+- [x] No "Rate place" above the rate block
+- [x] A closed Place, a Place without hours, without Ratings, without a description
+- [x] The Open status isn't shown twice
+- [x] LCP element and CLS before and after are written in Comments
+- [x] `rate_block_view`, `rate_place_click` still come once each
+- [x] Tests cover the order of the facts, the bar and the missing parts
 
 ## Comments
+
+Implemented. The facts are `components/PlaceFacts`, the buttons `components/PlaceActions`, the way there `components/Directions` of `widgets/DetailedPlace`.
+
+**LCP and CLS**, the built site with its functions, one computer, no cache, a Guest. The LCP element is the Place photo (`main.jpg`), before and after, with the same address and priority.
+
+| | before | after |
+|---|---|---|
+| 390×844 | LCP 548-1144 ms, 128,164 px² | LCP 516-612 ms (the last 6 loads), 96,123 px² |
+| 1440×900 | LCP 544-768 ms, 322,624 px² | LCP 544-600 ms (the last 6 loads), 322,624 px² |
+| CLS at 390 | 0 | 0 |
+| CLS at 1440 | 0.12-0.14 | 0 |
+
+The spread is the local machine's, so the times say "no worse", not "faster". CLS is the same with `placeReviews` late by 2-3 s, and at 768 and 1024. As a User with a Rating the page itself adds 0 as well, also when `placeReviews` and the answer about the User are both late; the Navbar's avatar adds 0.0003, as before.
+
+Small decisions:
+
+- **One set of buttons**, a row among the facts on a wide screen; CSS makes it the bar on a phone, and only there "Rate" shows. In the document it follows the address.
+- **The bar hides** for a text field by CSS alone (`:has()`), and comes back a quarter of a second later, so that a press that takes the focus away still lands. The toasts' place is a CSS variable that the bar sets.
+- **The blocks under the rate block wait for it** when the person can have a Rating (a User, a Guest identity, or not known yet): with a Rating the block is higher than its placeholder and would push them down. They keep their place, unseen, until `placeReviews` answers or fails. Nobody else waits.
+- **"Rate" before the block is there** takes to the beans as soon as it shows.
+- **The Footer** came into sight while the page's code loaded: that was most of the CLS at 1440. The page keeps the screen's height meanwhile.
+- **On a wide screen the rate block stretches** to the bottom of the photo.
+- **Directions with a Google id** has the name and address as the destination in words, which Google falls back on.
+- **Save** reads "Saved" once it is.
+
+Known limits:
+
+- `env(safe-area-inset-bottom)` is 0 as long as the page's `viewport` has no `viewport-fit=cover`. The bar is ready for it, but turning it on concerns every page (a phone on its side), so it isn't done here. To look at on an iPhone.
+- Twice in some twenty loads at 1440 there was a shift of 0.06-0.08 before React started: the HTML from the server was painted before its styles. That HTML isn't touched here.
+- `useHasProvenIdentity` keeps its first answer while a component stays, as React Compiler remembers the read of the Guest identity. It was so before; it may mean that a Guest's first Rating has no "remove" until a reload.
+
+Checked in the browser with the local backend: 390, 768, 1024 and 1440, 320 for overflow; names of one line, two lines and 120 letters; Guest and User, saved and rated; toasts, the sign-in and report windows, the lightbox, the phone's menu, a text field, the end of the page, the Tab order; one rate block that survives a change of width. With a changed answer, as there is no such Place locally: closed for good, two Place photos. The events only in tests, as they aren't sent outside production. Screen readers: names, roles and order were checked, not a real screen reader.

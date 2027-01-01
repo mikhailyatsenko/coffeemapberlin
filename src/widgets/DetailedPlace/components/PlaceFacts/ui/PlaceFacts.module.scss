@@ -4,11 +4,6 @@
   gap: 8px;
   align-items: flex-start;
   min-width: 0;
-
-  /* Off the Navbar, which the photo beside it touches. */
-  @media (width > 768px) {
-    padding-top: 12px;
-  }
 }
 
 .title {

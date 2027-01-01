@@ -238,7 +238,7 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
         })}
       />
       <header className={cls.top}>
-        <div className={cls.photo}>
+        <div className={cls.placePhoto}>
           <ImageSlider key={placeId} placeId={placeId} images={images || []} placeName={name} />
         </div>
 
@@ -255,10 +255,7 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
           actions={
             <PlaceActions
               placeId={placeId}
-              name={name}
-              address={address}
-              coordinates={coordinates}
-              googleId={googleId}
+              destination={{ name, address, coordinates, googleId }}
               isFavorite={isFavorite}
               rating={ownReview?.userRating}
               onRate={focusBeans}

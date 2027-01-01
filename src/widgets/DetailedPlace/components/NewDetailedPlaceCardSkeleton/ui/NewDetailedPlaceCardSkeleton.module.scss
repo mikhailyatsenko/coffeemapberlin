@@ -4,13 +4,6 @@
   gap: 12px;
 }
 
-/* As PlaceFacts. */
-.facts {
-  @media (width > 768px) {
-    padding-top: 12px;
-  }
-}
-
 .shimmer {
   position: relative;
   overflow: hidden;

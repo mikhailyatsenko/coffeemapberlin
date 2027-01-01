@@ -1,12 +1,17 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { clearGuestIdentity, writeGuestIdentity } from 'shared/lib/guest';
-import { setUser } from 'shared/stores/auth';
+import { setUser, useAuthStore } from 'shared/stores/auth';
 import { useHoldsBlocksBelow } from './useHoldsBlocksBelow';
 
 const WAITING = { placeId: 'a', hasPlace: true, showsRateBlock: false };
 
 describe('useHoldsBlocksBelow', () => {
+  // Known not to be signed in.
+  beforeEach(() => {
+    setUser(null);
+  });
+
   afterEach(() => {
     clearGuestIdentity();
     act(() => {
@@ -27,6 +32,13 @@ describe('useHoldsBlocksBelow', () => {
 
     rerender({ ...WAITING, showsRateBlock: true });
     expect(result.current).toBe(false);
+  });
+
+  it('holds them also while it is not known whether the person is signed in', () => {
+    useAuthStore.setState({ isAuthLoading: true });
+    const { result } = renderHook(useHoldsBlocksBelow, { initialProps: WAITING });
+
+    expect(result.current).toBe(true);
   });
 
   it('never takes back blocks that are seen, but decides anew for another Place', () => {

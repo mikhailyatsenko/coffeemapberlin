@@ -29,7 +29,7 @@
   margin: 0 auto;
   padding: 0 16px;
 
-  /* The last row takes what the photo leaves beside itself, and the rate block fills it. */
+  /* The last row takes what the Place photo leaves beside itself, and the rate block fills it. */
   @media (width > 768px) {
     grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -37,7 +37,8 @@
   }
 }
 
-.photo {
+.placePhoto {
+  position: relative; /* for the arrows over it */
   aspect-ratio: 4 / 3;
 
   @media (width > 768px) {
@@ -45,6 +46,13 @@
     grid-column: 2;
     align-self: start;
     aspect-ratio: 1;
+  }
+}
+
+/* The start of the facts is off the Navbar, which the Place photo beside them touches. */
+.facts {
+  @media (width > 768px) {
+    padding-top: 12px;
   }
 }
 
