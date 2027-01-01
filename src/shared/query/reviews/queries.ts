@@ -24,12 +24,16 @@ export const PLACE_REVIEWS = gql`
 export const USER_REVIEW_ACTIVITY = gql`
   query UserReviewActivity {
     userReviewActivity {
-      rating
-      reviewText
+      id
+      userRating: rating
+      text: reviewText
+      photoNumbers
+      characteristics
+      createdAt
       placeId
       placeName
-      averageRating
-      createdAt
+      placeAddress
+      placeImage
     }
   }
 `;

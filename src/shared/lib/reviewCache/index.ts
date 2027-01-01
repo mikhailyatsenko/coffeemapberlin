@@ -2,6 +2,7 @@ export { askPlaceAgain, dropPlace, getPlaceRequest } from './askPlaceAgain';
 export {
   hidePendingMarks,
   hidePendingReviewParts,
+  removeOwnReviewParts,
   removeReviewParts,
   removesRating,
   writeRating,

@@ -1,93 +1,161 @@
-.ReviewActivityCard {
-  display: flex;
-  justify-content: center;
-  flex-direction: column;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  margin: 20px auto;
-  width: 100%;
-  max-width: 640px;
-  background-color: #f8f8f8;
-  border-radius: 8px;
-  padding: 16px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.card {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px 16px;
+  padding: 12px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+  @media (max-width: 767px) {
+    grid-template-columns: 88px minmax(0, 1fr);
+    column-gap: 12px;
+  }
 }
-.createdAt {
-  font-size: 12px;
-  color: #a3a3a3;
-  font-style: italic;
-  width: 100%;
-  text-align: center;
-  flex-shrink: 0;
+
+.photo {
+  position: relative; /* ImgWithLoader centers its spinner in the nearest positioned box */
+  display: block;
+  grid-row: span 2; /* so that a lower text beside it leaves no gap */
+  height: 112px;
+  overflow: hidden;
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+
+  @media (max-width: 767px) {
+    grid-row: auto;
+    height: 104px;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.info {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
 }
 
 .name {
-  width: 100%;
-  color: #ff4b34;
-  text-align: center;
-  flex-shrink: 0;
-}
+  font-size: 18px;
+  line-height: 1.3;
+  color: #111111;
+  overflow-wrap: anywhere;
 
-.ratingContainer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 110px;
-  height: 100px;
-  padding: 10px;
-  background-color: rgba(255, 241, 237, 0.7);
-  border-radius: 10px;
-  box-shadow:
-    0px 1px 2px rgba(0, 0, 0, 0.1),
-    0px 2px 4px rgba(0, 0, 0, 0.1);
-  .ratingNumber {
-    font-size: 30px;
-    text-align: center;
-    span {
-      font-size: 18px;
-    }
-  }
-  h4 {
-    text-align: center;
-    font-size: 12px;
-  }
-  .noRatingText {
-    font-size: 12px;
-    text-align: center;
+  a:hover {
+    text-decoration: underline;
   }
 }
 
-.ratingInfo {
+.address {
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  color: #8c4c17;
+  overflow-wrap: anywhere;
+}
+
+.rating {
   display: flex;
   align-items: center;
   gap: 6px;
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
 }
-.userRate {
+
+.ratingValue {
   display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 8px;
+  font-size: 16px;
+  background-color: var(--accent-primary-soft);
+  border-radius: 4px;
+}
+
+.date {
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+}
+
+/* Under the name next to the photo; on a phone the full width is worth more. */
+.details,
+.actions {
+  grid-column: 2;
+
+  @media (max-width: 767px) {
+    grid-column: 1 / -1;
+  }
+}
+
+.details {
+  display: grid;
+  gap: 10px;
+}
+
+.text {
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.photos,
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+.thumbnail {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  background: var(--bg-tertiary);
+  border-radius: 6px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.action {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 8px 4px;
-  background-color: #fff1ed;
-  border-radius: 4px;
-  width: fit-content;
-}
-
-.userRateNumber {
-  font-size: 18px;
-  margin-left: 1px;
-}
-
-.review {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.reviewText {
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 16px;
   font-size: 14px;
-  word-wrap: break-word;
-  font-style: italic;
-  padding: 6px 0;
+  font-weight: var(--font-weight-medium);
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.nameSkeleton {
+  width: 60%;
+  height: 23px;
+}
+
+.lineSkeleton {
+  width: 40%;
+  height: 17px;
+}
+
+.actionSkeleton {
+  width: 88px;
+  height: 44px;
+  border-radius: 8px;
 }

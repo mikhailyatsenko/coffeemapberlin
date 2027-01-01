@@ -6,12 +6,17 @@ import {
   type PlaceQuery,
   type PlaceReviewsQuery,
   PlaceReviewsDocument,
+  UserReviewActivityDocument,
+  type UserReviewActivityQuery,
 } from 'shared/generated/graphql';
 
 export type DeleteOptions = 'deleteReviewText' | 'deleteRating' | 'deleteAll';
 
 /** A Review as the Place page gets it. */
 export type PlaceReview = PlaceReviewsQuery['placeReviews']['reviews'][number];
+
+/** What can be deleted of a Review, alike on the Place page and among the person's own Reviews. */
+type ReviewParts = Pick<PlaceReview, 'id' | 'text' | 'userRating' | 'photoNumbers'>;
 
 /** Whether the Rating goes too. */
 export const removesRating = (deleteOptions: DeleteOptions) => deleteOptions !== 'deleteReviewText';
@@ -36,7 +41,7 @@ const withoutOwnMarks = (counts: CharacteristicCounts) =>
   ) as unknown as CharacteristicCounts;
 
 /** What the server leaves of a Review: Photos go together with the Review text. */
-const withoutParts = (review: PlaceReview, deleteOptions: DeleteOptions): PlaceReview | null => {
+const withoutParts = <Review extends ReviewParts>(review: Review, deleteOptions: DeleteOptions): Review | null => {
   if (deleteOptions === 'deleteAll') return null;
   const rest =
     deleteOptions === 'deleteRating' ? { ...review, userRating: null } : { ...review, text: '', photoNumbers: [] };
@@ -44,7 +49,10 @@ const withoutParts = (review: PlaceReview, deleteOptions: DeleteOptions): PlaceR
 };
 
 /** The Reviews as they will be after the deletions. A Review that loses nothing stays the same object. */
-export const hidePendingReviewParts = (reviews: PlaceReview[], deletions: ReviewDeletion[]): PlaceReview[] =>
+export const hidePendingReviewParts = <Review extends ReviewParts>(
+  reviews: Review[],
+  deletions: ReviewDeletion[],
+): Review[] =>
   deletions.reduce(
     (shown, { reviewId, deleteOptions }) =>
       shown.flatMap((review) => {
@@ -105,6 +113,14 @@ export const writeReview = (
   );
 };
 
+/** Takes the removed parts of a Review out of "My reviews", if that has been loaded. */
+export const removeOwnReviewParts = (cache: ApolloCache<unknown>, deletion: ReviewDeletion) => {
+  cache.updateQuery<UserReviewActivityQuery>(
+    { query: UserReviewActivityDocument },
+    (data) => data && { userReviewActivity: hidePendingReviewParts(data.userReviewActivity, [deletion]) },
+  );
+};
+
 /** Takes the removed parts of a Review out of the cache, and puts the Place's new numbers there. */
 export const removeReviewParts = (
   cache: ApolloCache<unknown>,
@@ -126,4 +142,5 @@ export const removeReviewParts = (
   updateReviews(cache, placeId, (reviews) =>
     reviews.flatMap((review) => (review.id === reviewId ? withoutParts(review, deleteOptions) ?? [] : review)),
   );
+  removeOwnReviewParts(cache, { reviewId, deleteOptions });
 };

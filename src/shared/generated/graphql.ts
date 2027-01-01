@@ -1323,7 +1323,7 @@ export interface PlaceReviewsQuery { __typename?: 'Query', placeReviews: { __typ
 export type UserReviewActivityQueryVariables = Exact<Record<string, never>>;
 
 
-export interface UserReviewActivityQuery { __typename?: 'Query', userReviewActivity: Array<{ __typename?: 'UserReviewActivity', rating?: number | null, reviewText?: string | null, placeId: string, placeName: string, averageRating?: number | null, createdAt: string }> }
+export interface UserReviewActivityQuery { __typename?: 'Query', userReviewActivity: Array<{ __typename?: 'UserReviewActivity', id: string, photoNumbers: number[], characteristics: Characteristic[], createdAt: string, placeId: string, placeName: string, placeAddress: string, placeImage: string, userRating?: number | null, text?: string | null }> }
 
 export type UpdatePersonalDataMutationVariables = Exact<{
   userId: Scalars['ID']['input'];
@@ -3410,12 +3410,16 @@ export type PlaceReviewsQueryResult = Apollo.QueryResult<PlaceReviewsQuery, Plac
 export const UserReviewActivityDocument = gql`
     query UserReviewActivity {
   userReviewActivity {
-    rating
-    reviewText
+    id
+    userRating: rating
+    text: reviewText
+    photoNumbers
+    characteristics
+    createdAt
     placeId
     placeName
-    averageRating
-    createdAt
+    placeAddress
+    placeImage
   }
 }
     `;

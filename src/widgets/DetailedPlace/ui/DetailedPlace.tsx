@@ -26,6 +26,7 @@ import { Sidebar } from '../components/Sidebar';
 import { REVIEW_TEXT_SELECTOR } from '../constants/reviewText';
 import { getAmenityNames } from '../lib/getAmenityNames';
 import { isMissingPlace } from '../lib/isMissingPlace';
+import { useEditOnArrival } from '../model/useEditOnArrival';
 import { usePlaceCollections } from '../model/usePlaceCollections';
 import { useShowsRateBlock } from '../model/useShowsRateBlock';
 import cls from './DetailedPlace.module.scss';
@@ -80,6 +81,17 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
     setEditInitialText(text || '');
     setIsEditingReview(true);
   }, []);
+
+  const focusBeans = useCallback(() => {
+    rateBlockRef.current?.focusBeans();
+  }, []);
+
+  useEditOnArrival({
+    hasReviews: Boolean(placeReviewsData),
+    ownReview,
+    onEditReview: handleEditReviewInline,
+    onEditRating: focusBeans,
+  });
 
   const openOnMap = useCallback(() => {
     navigate(getMapPath({ placeId }));
@@ -233,13 +245,7 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
         characteristicKeys={characteristicKeys as Characteristic[]}
         headerActions={
           <>
-            <RateButton
-              placeId={placeId}
-              rating={ownReview?.userRating}
-              onClick={() => {
-                rateBlockRef.current?.focusBeans();
-              }}
-            />
+            <RateButton placeId={placeId} rating={ownReview?.userRating} onClick={focusBeans} />
 
             <AddToFavButton
               id="favorite-button"

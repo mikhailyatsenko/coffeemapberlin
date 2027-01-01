@@ -1,41 +1,102 @@
-import { ReviewActivityCard } from 'entities/ReviewActivityCard';
-import { useUserReviewActivityQuery } from 'shared/generated/graphql';
-import { useAuthStore } from 'shared/stores/auth';
+import { Link } from 'react-router-dom';
+import { ReviewActivityCard, ReviewActivityCardSkeleton } from 'entities/ReviewActivityCard';
+import { RoutePaths } from 'shared/constants';
+import { RegularButton } from 'shared/ui/RegularButton';
+import { useListFocus } from '../hooks/useListFocus';
+import { REVIEW_ORDERS, type ReviewOrder } from '../lib/sortReviews';
+import { useOwnReviews } from '../model/useOwnReviews';
 import cls from './UserReviewActivity.module.scss';
 
+/** Enough to fill the first screen. */
+const SKELETON_CARDS = 4;
+
 export const UserReviewActivity = () => {
-  const { data, loading, error } = useUserReviewActivityQuery();
-  const { user } = useAuthStore();
+  const { isSignedIn, reviews, hasFailed, retry, order, changeOrder, deleteReview } = useOwnReviews();
+  const { headingRef, listRef, focusHeading, leaveCard, awaitCard } = useListFocus(reviews?.map(({ id }) => id) ?? []);
 
-  if (!user) return <p>You need to be logged in to perform this action.</p>;
-
-  if (loading) return <p>Loading...</p>;
-  if (error) return <p>Error: {error.message}</p>;
-  if (!data) return <p>No yet reviews</p>;
+  if (!isSignedIn) return <p>You need to be logged in to perform this action.</p>;
 
   return (
-    <div className={cls.UserReviewActivity}>
-      <h2 className={cls.header}>My reviews and ratings:</h2>
+    <main className={`container ${cls.page}`}>
+      <div className={cls.header}>
+        <h1 ref={headingRef} tabIndex={-1} className={cls.title}>
+          My reviews{!!reviews?.length && ` (${reviews.length})`}
+        </h1>
+        {reviews && reviews.length > 1 && (
+          <label className={cls.order}>
+            Sort by
+            <select
+              className={cls.select}
+              value={order}
+              onChange={(event) => {
+                changeOrder(event.target.value as ReviewOrder);
+              }}
+            >
+              {REVIEW_ORDERS.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
 
-      {data.userReviewActivity.length === 0 ? (
-        <p className={cls.infoNoActivity}>
-          All your reviews and ratings will be displayed here. You haven&apos;t submitted any reviews or ratings yet.
-        </p>
-      ) : (
-        <ul>
-          {data.userReviewActivity.map((activityData) => (
-            <ReviewActivityCard
-              key={activityData.placeId}
-              userRating={activityData.rating ?? undefined}
-              reviewText={activityData.reviewText ?? undefined}
-              placeName={activityData.placeName}
-              averageRating={activityData.averageRating ?? undefined}
-              createdAt={activityData.createdAt}
-              placeId={activityData.placeId}
-            />
+      {reviews && reviews.length > 0 && (
+        <ul ref={listRef} className={cls.list}>
+          {reviews.map((review, index) => (
+            <li key={review.id}>
+              <ReviewActivityCard
+                review={review}
+                onDelete={() => {
+                  leaveCard(index);
+                  deleteReview(review.placeId, review.id, () => {
+                    awaitCard(review.id);
+                  });
+                }}
+              />
+            </li>
           ))}
         </ul>
       )}
-    </div>
+
+      {reviews?.length === 0 && (
+        <div className={cls.message}>
+          <p>You haven&apos;t rated or reviewed any places yet. Been somewhere good? Tell others about it.</p>
+          <Link to={RoutePaths.main} className={cls.mapLink}>
+            Find a place on the map
+          </Link>
+        </div>
+      )}
+
+      {hasFailed && (
+        <div className={cls.message}>
+          <p role="alert">We couldn&apos;t load your reviews.</p>
+          <RegularButton
+            size="lg"
+            onClick={() => {
+              // The button goes while the Reviews load.
+              focusHeading();
+              retry();
+            }}
+          >
+            Try again
+          </RegularButton>
+        </div>
+      )}
+
+      {!reviews && !hasFailed && (
+        <>
+          <p role="status" className="sr-only">
+            Loading your reviews…
+          </p>
+          <div className={cls.list} aria-hidden="true">
+            {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+              <ReviewActivityCardSkeleton key={index} />
+            ))}
+          </div>
+        </>
+      )}
+    </main>
   );
 };

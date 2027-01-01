@@ -1,14 +1,78 @@
-.UserReviewActivity {
-  padding: 60px 20px;
+.page {
+  max-width: 900px;
+  padding-top: 24px;
 }
 
 .header {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px; /* of the order, which comes later than the heading */
 }
 
-.infoNoActivity {
-  margin-top: 20px;
-  color: #a3a3a3;
-  font-style: italic;
-  text-align: center;
+.title {
+  font-size: 32px;
+  color: #111111;
+
+  @media (max-width: 900px) {
+    font-size: 24px;
+  }
+
+  /* It takes the focus from buttons that go, and isn't one itself. */
+  &:focus {
+    outline: none;
+  }
+}
+
+.order {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+
+  @media (max-width: 479px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    font-size: 12px;
+  }
+}
+
+.select {
+  height: 44px;
+  padding: 0 8px;
+  font-size: 16px; /* smaller, and iOS zooms in */
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.list {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 40px;
+  list-style: none;
+}
+
+.message {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  margin: 12px 0 40px;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.mapLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: var(--font-weight-medium);
+  color: var(--accent-secondary);
+  text-decoration: underline;
 }

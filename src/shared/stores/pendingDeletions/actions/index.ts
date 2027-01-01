@@ -6,7 +6,7 @@ import {
   type PlaceReviewsQuery,
 } from 'shared/generated/graphql';
 import { refreshPlaceLists } from 'shared/lib/placeLists';
-import { askPlaceAgain, hidePendingReviewParts, removeReviewParts } from 'shared/lib/reviewCache';
+import { askPlaceAgain, hidePendingReviewParts, removeOwnReviewParts, removeReviewParts } from 'shared/lib/reviewCache';
 import { setPlaceNumbers } from 'shared/stores/places';
 import { usePendingDeletionsStore } from '../hooks';
 import { type PendingDeletion } from '../types';
@@ -73,6 +73,7 @@ const request = async (deletion: PendingDeletion) => {
           : "We couldn't delete your review. Please try again.",
       );
     } else {
+      removeOwnReviewParts(client.cache, deletion);
       refreshPlaceLists(client);
     }
   }
