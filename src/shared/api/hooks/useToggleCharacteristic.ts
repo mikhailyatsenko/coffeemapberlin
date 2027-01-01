@@ -7,6 +7,7 @@ import {
   type PlaceQuery,
 } from 'shared/generated/graphql';
 import { ensureGuestIdentity } from 'shared/lib/guest';
+import { getPlaceRequest } from 'shared/lib/reviewCache';
 import { useAuthStore } from 'shared/stores/auth';
 
 export const useToggleCharacteristic = (placeId: string) => {
@@ -71,6 +72,10 @@ export const useToggleCharacteristic = (placeId: string) => {
         update: (cache) => {
           updatePlaceCache(cache, characteristic, pressed);
         },
+      });
+      // The Place on its way may have been read before this change.
+      void getPlaceRequest(placeId)?.then(() => {
+        updatePlaceCache(client.cache, characteristic, pressed);
       });
     } catch (error) {
       console.error('Error toggling characteristic:', error);

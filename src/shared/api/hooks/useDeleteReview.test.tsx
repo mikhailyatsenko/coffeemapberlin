@@ -237,6 +237,41 @@ describe('useDeleteReview', () => {
     expect(properties().characteristicCounts?.freeWifi).toMatchObject({ pressed: true, count: 3 });
   });
 
+  it('keeps the mark when the Place was read before it but comes after', async () => {
+    const { result, remove, properties } = setUp(review());
+    await remove(reviewId);
+
+    await act(async () => {
+      const saved = result.current.toggleChar(Characteristic.freeWifi);
+      await vi.waitFor(() => {
+        expect(asked).toContain('ToggleCharacteristic');
+      });
+      answers.ToggleCharacteristic({ toggleCharacteristic: { __typename: 'ToggleResult', success: true } });
+      await saved;
+      answers.Place(placeData({ averageRating: 3, ratingCount: 2 }, counts({ pressed: false, count: 2 })));
+      answers.PlaceReviews(reviewsData([]));
+    });
+
+    await waitFor(() => {
+      expect(properties().characteristicCounts?.freeWifi).toMatchObject({ pressed: true, count: 3 });
+    });
+  });
+
+  it('throws away an answer that a later change has overtaken', async () => {
+    const { remove, properties, ownReview } = setUp(review({ text: 'Great coffee' }));
+    await remove(reviewId, 'deleteRating');
+    const answerLate = answers.PlaceReviews;
+    asked = [];
+    await remove(reviewId);
+
+    await act(async () => {
+      answerLate(reviewsData([review({ userRating: null })]));
+    });
+
+    expect(ownReview()).toBeUndefined();
+    expect(properties().ratingCount).toBe(2);
+  });
+
   it('puts the numbers on the map’s cards and drops the lists, without loading any', async () => {
     const { cache, remove } = setUp(review());
     const shownPlace: unknown = { id: placeId, properties: { averageRating: 4.5, ratingCount: 3 } };

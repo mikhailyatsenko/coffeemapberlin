@@ -23,7 +23,8 @@ export const useRefreshedPlaces = () => {
     client
       .query<GetPlacesQuery>({
         query: GetPlacesDocument,
-        fetchPolicy: 'network-only',
+        // Only for the store: in the cache it would undo a heart tapped meanwhile.
+        fetchPolicy: 'no-cache',
         // A request already on its way may bring the order from before this change.
         context: { queryDeduplication: false },
       })

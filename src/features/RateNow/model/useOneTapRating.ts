@@ -1,10 +1,10 @@
 import { useApolloClient } from '@apollo/client';
 import { useRef, useState } from 'react';
-import { PlaceDocument, PlaceReviewsDocument, useAddRatingMutation } from 'shared/generated/graphql';
+import { useAddRatingMutation } from 'shared/generated/graphql';
 import { trackEvent } from 'shared/lib/analytics';
 import { contributionCredentials } from 'shared/lib/guest';
 import { refreshPlaceLists } from 'shared/lib/placeLists';
-import { writeRating } from 'shared/lib/reviewCache';
+import { askPlaceAgain, writeRating } from 'shared/lib/reviewCache';
 import { getSaveErrorMessage, getSaveErrorReason } from 'shared/lib/saveError';
 import { useAuthStore } from 'shared/stores/auth';
 import { setPlaceNumbers } from 'shared/stores/places';
@@ -51,15 +51,10 @@ export const useOneTapRating = ({ placeId, rating, surfaceParams, onRate, onSave
         update: (cache, { data: answer }) => {
           if (isPlacePage && answer) writeRating(cache, placeId, answer.addRating);
         },
-        // In the background: the Rating already shows, and callers may have no Place page open.
-        refetchQueries: isPlacePage
-          ? [
-              { query: PlaceDocument, variables: { placeId } },
-              { query: PlaceReviewsDocument, variables: { placeId } },
-            ]
-          : [],
       });
-      if (!isPlacePage) {
+      if (isPlacePage) {
+        askPlaceAgain(client, placeId);
+      } else {
         // Elsewhere the Place page's data is dropped rather than refetched, so the Place page loads fresh on the
         // next visit while the new Average rating stays out of this page view.
         client.cache.evict({ id: 'ROOT_QUERY', fieldName: 'place', args: { placeId } });

@@ -1,9 +1,9 @@
 import { useApolloClient } from '@apollo/client';
 import { useCallback } from 'react';
-import { PlaceDocument, PlaceReviewsDocument, useDeleteReviewMutation } from 'shared/generated/graphql';
+import { useDeleteReviewMutation } from 'shared/generated/graphql';
 import { useHasProvenIdentity } from 'shared/hooks';
 import { refreshPlaceLists } from 'shared/lib/placeLists';
-import { type DeleteOptions, removeReviewParts } from 'shared/lib/reviewCache';
+import { askPlaceAgain, type DeleteOptions, removeReviewParts } from 'shared/lib/reviewCache';
 import { showLoginRequired } from 'shared/stores/modal';
 import { setPlaceNumbers } from 'shared/stores/places';
 
@@ -25,13 +25,9 @@ export function useDeleteReview(placeId: string) {
           update: (cache, result) => {
             if (result.data) removeReviewParts(cache, placeId, result.data.deleteReview, deleteOptions);
           },
-          // In the background.
-          refetchQueries: [
-            { query: PlaceDocument, variables: { placeId } },
-            { query: PlaceReviewsDocument, variables: { placeId } },
-          ],
         });
         if (!data) return;
+        askPlaceAgain(client, placeId);
         setPlaceNumbers(placeId, data.deleteReview);
         refreshPlaceLists(client);
       } catch (err) {

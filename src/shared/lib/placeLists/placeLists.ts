@@ -1,4 +1,5 @@
 import { type ApolloClient, type ObservableQuery } from '@apollo/client';
+import { getMainDefinition } from '@apollo/client/utilities';
 import { refreshPlaces } from 'shared/stores/places';
 
 /** The other lists of Places that the server puts in order; the map's own is `places`. */
@@ -8,29 +9,45 @@ const PAGE_LISTS = ['filteredPlaces', 'neighborhoodShortlists', 'collection'];
 const holds = new Set<symbol>();
 let isPageListsRefreshDue = false;
 
-/** Drops the lists from the cache. Those on the page are asked for again, and stay on it until the answer. */
+const asksFor = ({ query, options }: ObservableQuery, fieldNames: string[]) =>
+  options.fetchPolicy !== 'no-cache' &&
+  getMainDefinition(query).selectionSet.selections.some(
+    (selection) => selection.kind === 'Field' && fieldNames.includes(selection.name.value),
+  );
+
+const evictLists = ({ cache }: ApolloClient<object>, fieldNames: string[]) => {
+  fieldNames.forEach((fieldName) => cache.evict({ id: 'ROOT_QUERY', fieldName, broadcast: false }));
+};
+
+/** Drops the lists from the cache. Those on the page are asked for again, and stay until the answer. */
 const dropLists = (client: ApolloClient<object>, fieldNames: string[]) => {
-  const shownQueries: ObservableQuery[] = [];
-  client.refetchQueries({
-    updateCache: (cache) => {
-      fieldNames.forEach((fieldName) => cache.evict({ id: 'ROOT_QUERY', fieldName }));
-    },
-    onQueryUpdated: (query) => {
-      if (query.options.fetchPolicy !== 'standby') shownQueries.push(query);
-      // Otherwise Apollo tells the page that its list is gone.
-      return false;
-    },
+  const { cache } = client;
+  const shownLists = [...client.getObservableQueries('active').values()]
+    .filter((observable) => asksFor(observable, fieldNames))
+    .map(({ query, variables }) => ({ query, variables }));
+
+  cache.performTransaction(() => {
+    const kept = shownLists.map((list) => ({ ...list, data: cache.readQuery(list) }));
+    evictLists(client, fieldNames);
+    // The page sees no change, so it neither empties nor says that it loads.
+    kept.forEach(({ data, ...list }) => data && cache.writeQuery({ ...list, data, broadcast: false }));
   });
-  shownQueries.forEach((query) => {
-    query.refetch().catch((error) => {
-      console.error('Error refreshing a list of Places:', error);
-    });
+
+  shownLists.forEach((list) => {
+    client
+      // A request already on its way may bring the order from before this change.
+      .query({ ...list, fetchPolicy: 'network-only', context: { queryDeduplication: false } })
+      .catch((error) => {
+        // The old list stays on the page; the next visit asks again.
+        evictLists(client, fieldNames);
+        console.error('Error refreshing a list of Places:', error);
+      });
   });
 };
 
 /**
- * To be called after any change of a Rating: the order of Places is the server's alone, so every list has to be asked
- * for again. Loads only what the page shows; the rest loads when it is next shown.
+ * The order of Places is the server's alone, so after any change of a Rating every list has to be asked for again.
+ * Loads only what the page shows; the rest loads when it is next shown.
  */
 export const refreshPlaceLists = (client: ApolloClient<object>) => {
   const isHeld = holds.size > 0;

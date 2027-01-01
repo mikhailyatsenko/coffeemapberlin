@@ -4,7 +4,7 @@
 
 **Blocked by:** backend `.scratch/place-and-reviews/issues/01-delete-takes-the-whole-review.md` (on the local backend already). It comes before 01.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -23,12 +23,23 @@
 
 ## Acceptance criteria
 
-- [ ] Delete a Review with text and marks: the Average rating, the number, the marks and their counts are right at once and after a reload, on the page and on the map's cards
-- [ ] A mark set right after the deletion is set, not unset
-- [ ] `deleteRating` of a Review with Photos only keeps the Review
-- [ ] After a new, changed or removed Rating the list on the map comes in the server's new order, with Filters too
-- [ ] A Rating on a Neighborhood card changes neither order nor numbers of that page view; the map has the new order afterwards
-- [ ] A refresh while the map is open: no empty list, nothing of the view changes
-- [ ] Tests cover all of this
+- [x] Delete a Review with text and marks: the Average rating, the number, the marks and their counts are right at once and after a reload, on the page and on the map's cards
+- [x] A mark set right after the deletion is set, not unset
+- [x] `deleteRating` of a Review with Photos only keeps the Review
+- [x] After a new, changed or removed Rating the list on the map comes in the server's new order, with Filters too
+- [x] A Rating on a Neighborhood card changes neither order nor numbers of that page view; the map has the new order afterwards
+- [x] A refresh while the map is open: no empty list, nothing of the view changes
+- [x] Tests cover all of this
 
 ## Comments
+
+Implemented. The one function is `refreshPlaceLists` in `shared/lib/placeLists`; what a Rating or a deletion does to the cached Place and Review is in `shared/lib/reviewCache`.
+
+- **The map's list** loads again as one request for every Place instead of the two batches, so it is swapped in one go. It is marked as out of date (`refreshId` in the places store) and loads only when the map is open or next opens. Coming back to the map shows the old list, with the new numbers of the rated Place, until the new one is there. If the refresh fails, the old list stays and the next visit tries again.
+- **Lists on the page** stay in the cache until their new answer, so no page empties or shows a loader.
+- **Neighborhood page:** it "holds" its lists while it is open. Any refresh then drops only `places`, and the other fields go when the page is left. The same protects it from a deletion that ticket 01 sends late.
+- **Requests already on their way** aren't joined, or the old order could win. An answer about the Place that a later change has overtaken is thrown away.
+- **Marks:** a mark now goes to a fixed state instead of turning over whatever the cache has, and is put back if the Place asked for earlier comes after it.
+- **`deleteReviewText`** also takes the Photos out of the cached Review, as the server does.
+- **Known limits:** a heart tapped in a *filtered* list in the moment it loads again can show its old state until the next load (in the list of every Place it is kept). Signing out during a refresh leaves the old order until the map is opened again.
+- **Checked in the browser** with the local backend: at 390 a Rating, a deletion and a mark right after it on the Place page; the refresh with an open card at 390 and 1440, and with a scrolled list at 390 and 768; a Rating on a Neighborhood row and the map after it at 390 and 768. The card and the map stood still, no loader, no empty list.

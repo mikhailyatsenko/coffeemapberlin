@@ -9,9 +9,9 @@ import { SectionSwitcher, SectionSwitcherSkeleton } from '../components/SectionS
 import { ShortlistBlock, ShortlistBlockSkeleton } from '../components/ShortlistBlock';
 import { TopRatedPlaces, TopRatedPlacesSkeleton } from '../components/TopRatedPlaces';
 import { SWITCHER_MIN_SECTIONS } from '../constants';
-import { useHeldPlaceLists } from '../hooks/useHeldPlaceLists';
 import { useScrollToHash } from '../hooks/useScrollToHash';
 import { switcherSections } from '../lib/switcherSections';
+import { useHeldPlaceLists } from '../model/useHeldPlaceLists';
 import { useNeighborhoodAnalytics } from '../model/useNeighborhoodAnalytics';
 import { useNeighborhoodCollections } from '../model/useNeighborhoodCollections';
 import { useNeighborhoodPlaces } from '../model/useNeighborhoodPlaces';

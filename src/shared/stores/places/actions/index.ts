@@ -72,9 +72,20 @@ export const endPlacesRefresh = () => {
   usePlacesStore.setState({ refreshId: null });
 };
 
-/** Every Place, in the server's new order. */
-export const replacePlaces = (places: Place[]) => {
-  usePlacesStore.setState({ places, hasInitialBatchLoaded: true, hasMoreBatchLoaded: true, refreshId: null });
+/** Every Place, in the server's new order. A heart tapped while they loaded stays as the person left it. */
+export const replacePlaces = (newPlaces: Place[]) => {
+  usePlacesStore.setState(({ places }) => {
+    const favorites = new Map(places.map(({ id, properties }) => [id, properties.isFavorite]));
+    return {
+      places: newPlaces.map((place) => ({
+        ...place,
+        properties: { ...place.properties, isFavorite: favorites.get(place.id) ?? place.properties.isFavorite },
+      })),
+      hasInitialBatchLoaded: true,
+      hasMoreBatchLoaded: true,
+      refreshId: null,
+    };
+  });
 };
 
 /** For another person: starts over with nothing. After a Rating use `refreshPlaceLists`. */

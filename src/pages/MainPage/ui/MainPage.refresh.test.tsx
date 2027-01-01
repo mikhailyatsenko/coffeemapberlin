@@ -2,10 +2,18 @@ import { ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable } f
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Link, MemoryRouter, type NavigateFunction, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useDeleteReview } from 'shared/api';
+import { clearGuestIdentity, writeGuestIdentity } from 'shared/lib/guest';
 import { refreshPlaceLists } from 'shared/lib/placeLists';
 import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
 import { openMap } from 'shared/stores/lastMap';
-import { revalidatePlaces, setShowFavorites, showPlaceOnMap, usePlacesStore } from 'shared/stores/places';
+import {
+  revalidatePlaces,
+  setShowFavorites,
+  showPlaceOnMap,
+  toggleFavorite,
+  usePlacesStore,
+} from 'shared/stores/places';
 import { MainPage } from './MainPage';
 
 /** Stands in for the map: which Places it gets and which set it takes them for. */
@@ -57,6 +65,14 @@ const link = new ApolloLink(
         respond({ collections: [] });
         return;
       }
+      if (operationName === 'DeleteReview') {
+        respond({
+          deleteReview: { __typename: 'DeleteReviewResult', reviewId: 'review-1', averageRating: 1, ratingCount: 1 },
+        });
+        return;
+      }
+      // Never answered: these tests are about the lists.
+      if (operationName.startsWith('Place')) return;
       const { offset = 0, limit = order.length } = variables as { offset?: number; limit?: number };
       const ids = operationName === 'GetPlaces' ? order.slice(offset, offset + limit) : order.slice(0, 3);
       const places = ids.map(place);
@@ -83,6 +99,20 @@ const answerAll = async (isFailed?: boolean) => {
   });
 };
 
+const PlacePage = () => {
+  const { handleDeleteReview } = useDeleteReview('1');
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void handleDeleteReview('review-1');
+      }}
+    >
+      Delete
+    </button>
+  );
+};
+
 let client: ApolloClient<object>;
 let navigate: NavigateFunction;
 const Navigation = () => {
@@ -107,7 +137,7 @@ const openSite = async (path = '/') => {
         <Navigation />
         <Routes>
           <Route path="/" element={<MainPage />} />
-          <Route path="/place/:id" element={<p>Place page</p>} />
+          <Route path="/place/:id" element={<PlacePage />} />
         </Routes>
       </MemoryRouter>
     </ApolloProvider>,
@@ -251,6 +281,43 @@ describe('MainPage when a Rating has changed the order', () => {
       expect(cards()).toEqual(['5', '4', '3', '2', '1'].slice(0, before.length));
     },
   );
+
+  it('doesn’t settle for the list of the Filters that was on its way', async () => {
+    await openSite();
+    await goTo('/?rating=4');
+    await changeOrder(['5', '4', '3', '2', '1']);
+
+    expect(asked.filter((name) => name.startsWith('FilteredPlaces'))).toHaveLength(2);
+    await answerAll();
+    expect(cards()).toEqual(['5', '4', '3']);
+  });
+
+  it('keeps a heart tapped while the new list loads', async () => {
+    await openSite();
+    await changeOrder(['5', '4', '3', '2', '1']);
+    act(() => {
+      toggleFavorite('2');
+    });
+    await answerAll();
+
+    const { places } = usePlacesStore.getState();
+    expect(places.map(({ id }) => id)).toEqual(['5', '4', '3', '2', '1']);
+    expect(places.filter(({ properties }) => properties.isFavorite).map(({ id }) => id)).toEqual(['2']);
+  });
+
+  it('comes in the new order after a Review is deleted on the Place page', async () => {
+    writeGuestIdentity({ guestId: 'guest-1', guestSecret: 'secret-1' });
+    await openSite('/?rating=4');
+    await goTo('/place/1');
+    order = ['2', '3', '4', '5', '1'];
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await answerAll();
+
+    await goTo('/?rating=4');
+    await answerAll();
+    expect(cards()).toEqual(['2', '3', '4']);
+    clearGuestIdentity();
+  });
 
   it('takes the later of two new orders', async () => {
     await openSite();

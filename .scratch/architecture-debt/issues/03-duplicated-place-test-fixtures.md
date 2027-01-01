@@ -28,3 +28,5 @@ Status: needs-triage
 **Update (near-and-open ticket 05):** `MainPage.area.test.tsx` repeats the Place fixture, the answers of the queries, the router's location and the stand-in for the map library once more, as `MainPage.near.test.tsx` does.
 
 **Update (near-and-open ticket 06):** `src/features/LoadMap/ui/LoadMap.test.tsx` holds a `GetPlaces` Place too; adding `shortlistIds` to the query meant editing every copy again.
+
+**Update (place-and-reviews ticket 07):** `MainPage.refresh.test.tsx` repeats the Place fixture once more, and `useDeleteReview.test.tsx` has one for the `place` query.
