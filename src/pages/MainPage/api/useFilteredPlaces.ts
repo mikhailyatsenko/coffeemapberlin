@@ -40,19 +40,22 @@ export const useFilteredPlaces = (addressFilters: Filters, { place, isPending }:
   };
   const current = getCurrent();
   const [lastShown, setLastShown] = useState<ShownFilterResult | null>(null);
-  const isLastShown =
-    current === lastShown?.result &&
+  const isSameChoice =
+    lastShown !== null &&
     getMapPath({ ...filters, placeId }) === getMapPath({ ...lastShown.filters, placeId: lastShown.placeId });
+  const isLastShown = isSameChoice && current === lastShown.result;
   if (current !== null && !isLastShown) setLastShown({ result: current, filters, placeId });
 
-  const failure = isChecking ? undefined : error;
+  // The answer that is shown may be asked for again, after a Rating: it stays, also when that fails.
+  const isAnswered = current !== null || (isSameChoice && !isPending);
+  const failure = isChecking || isAnswered ? undefined : error;
   return {
     filters,
     /** The same Filters value by value, with their names. */
     appliedValues,
     // A Place that may not exist is waited for with nothing: neither other Places nor the ordinary page is the answer.
     shown: isPending ? null : lastShown,
-    isLoading: current === null && !failure,
+    isLoading: !isAnswered && !failure,
     error: failure,
   };
 };

@@ -47,10 +47,42 @@ export const clearPlaceToShow = () => {
   usePlacesStore.setState({ placeToShow: null });
 };
 
+/** Puts a Place's new numbers on its cards on the map before the new list is there. */
+export const setPlaceNumbers = (
+  placeId: string,
+  { averageRating, ratingCount }: Pick<Place['properties'], 'averageRating' | 'ratingCount'>,
+) => {
+  setPlaces((places) =>
+    places.map((place) =>
+      place.id === placeId ? { ...place, properties: { ...place.properties, averageRating, ratingCount } } : place,
+    ),
+  );
+};
+
+let lastRefreshId = 0;
+
+/** Has the map load every Place again when it is open, or next opens. Nothing of what the person sees there goes. */
+export const refreshPlaces = () => {
+  lastRefreshId += 1;
+  usePlacesStore.setState({ refreshId: lastRefreshId });
+};
+
+/** The Places are up to date, or about to load from scratch. */
+export const endPlacesRefresh = () => {
+  usePlacesStore.setState({ refreshId: null });
+};
+
+/** Every Place, in the server's new order. */
+export const replacePlaces = (places: Place[]) => {
+  usePlacesStore.setState({ places, hasInitialBatchLoaded: true, hasMoreBatchLoaded: true, refreshId: null });
+};
+
+/** For another person: starts over with nothing. After a Rating use `refreshPlaceLists`. */
 export const revalidatePlaces = () => {
   setPlaces([]);
   setShowFavorites(false);
   clearPlaceToShow();
   setInitialBatchLoaded(false);
   setMoreBatchLoaded(false);
+  endPlacesRefresh();
 };

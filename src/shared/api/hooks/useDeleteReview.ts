@@ -1,113 +1,16 @@
-import { type ApolloCache } from '@apollo/client';
+import { useApolloClient } from '@apollo/client';
 import { useCallback } from 'react';
-import {
-  useDeleteReviewMutation,
-  type GetPlacesQuery,
-  type PlaceReviewsQuery,
-  GetPlacesDocument,
-  PlaceReviewsDocument,
-} from 'shared/generated/graphql';
+import { PlaceDocument, PlaceReviewsDocument, useDeleteReviewMutation } from 'shared/generated/graphql';
 import { useHasProvenIdentity } from 'shared/hooks';
+import { refreshPlaceLists } from 'shared/lib/placeLists';
+import { type DeleteOptions, removeReviewParts } from 'shared/lib/reviewCache';
 import { showLoginRequired } from 'shared/stores/modal';
-
-type DeleteOptions = 'deleteReviewText' | 'deleteRating' | 'deleteAll';
+import { setPlaceNumbers } from 'shared/stores/places';
 
 export function useDeleteReview(placeId: string) {
+  const client = useApolloClient();
   const hasProvenIdentity = useHasProvenIdentity();
-  const [deleteReview, { loading: deleteReviewLoading, error: deleteReviewError }] = useDeleteReviewMutation({
-    update(cache, result, { variables }) {
-      if (result.data?.deleteReview) {
-        updateAllPlacesCache(cache as ApolloCache<GetPlacesQuery>, result.data.deleteReview);
-        const deleteOptions = variables?.deleteOptions as DeleteOptions;
-        if (deleteOptions) {
-          updatePlaceReviewsCacheAfterDelete(
-            cache as ApolloCache<PlaceReviewsQuery>,
-            result.data.deleteReview.reviewId,
-            deleteOptions,
-          );
-        }
-      }
-    },
-  });
-
-  const updatePlaceReviewsCacheAfterDelete = (
-    cache: ApolloCache<GetPlacesQuery | PlaceReviewsQuery>,
-    reviewId: string,
-    deleteOptions: DeleteOptions,
-  ) => {
-    const existingData = cache.readQuery<PlaceReviewsQuery>({
-      query: PlaceReviewsDocument,
-      variables: { placeId },
-    });
-
-    if (existingData?.placeReviews) {
-      const updatedReviews = [...existingData.placeReviews.reviews];
-      updatedReviews.forEach((review, index) => {
-        if (review.id === reviewId) {
-          switch (deleteOptions) {
-            case 'deleteReviewText':
-              if (updatedReviews[index].userRating) {
-                updatedReviews[index] = { ...review, text: '' };
-              } else {
-                updatedReviews.splice(index, 1);
-              }
-              break;
-            case 'deleteRating':
-              if (updatedReviews[index].text) {
-                updatedReviews[index] = { ...review, userRating: null };
-              } else {
-                updatedReviews.splice(index, 1);
-              }
-              break;
-            case 'deleteAll':
-              updatedReviews.splice(index, 1);
-              break;
-          }
-        }
-      });
-
-      cache.writeQuery({
-        query: PlaceReviewsDocument,
-        variables: { placeId },
-        data: {
-          placeReviews: {
-            id: existingData.placeReviews.id,
-            reviews: updatedReviews,
-          },
-        },
-      });
-    }
-  };
-
-  const updateAllPlacesCache = (
-    cache: ApolloCache<unknown>,
-    newData: { averageRating: number; ratingCount: number },
-  ) => {
-    const existingData = cache.readQuery<GetPlacesQuery>({
-      query: GetPlacesDocument,
-    });
-
-    if (existingData?.places) {
-      const updatedPlaces = existingData.places.places.map((place) => {
-        if (place.properties.id === placeId) {
-          return {
-            ...place,
-            properties: {
-              ...place.properties,
-              averageRating: newData.averageRating,
-              ratingCount: newData.ratingCount,
-            },
-          };
-        }
-        return place;
-      });
-
-      cache.writeQuery({
-        query: GetPlacesDocument,
-        data: { places: updatedPlaces },
-      });
-    }
-  };
+  const [deleteReview, { loading, error }] = useDeleteReviewMutation();
 
   const handleDeleteReview = useCallback(
     async (reviewId: string, deleteOptions: DeleteOptions = 'deleteAll'): Promise<void> => {
@@ -116,18 +19,28 @@ export function useDeleteReview(placeId: string) {
         return;
       }
       try {
-        await deleteReview({ variables: { reviewId, deleteOptions } });
+        const { data } = await deleteReview({
+          variables: { reviewId, deleteOptions },
+          // At once: until then the old Review would show, and a new mark, being a toggle, would turn the wrong way.
+          update: (cache, result) => {
+            if (result.data) removeReviewParts(cache, placeId, result.data.deleteReview, deleteOptions);
+          },
+          // In the background.
+          refetchQueries: [
+            { query: PlaceDocument, variables: { placeId } },
+            { query: PlaceReviewsDocument, variables: { placeId } },
+          ],
+        });
+        if (!data) return;
+        setPlaceNumbers(placeId, data.deleteReview);
+        refreshPlaceLists(client);
       } catch (err) {
         console.error('Error deleting review:', err);
         throw err;
       }
     },
-    [hasProvenIdentity, deleteReview],
+    [client, hasProvenIdentity, deleteReview, placeId],
   );
 
-  return {
-    handleDeleteReview,
-    loading: deleteReviewLoading,
-    error: deleteReviewError,
-  };
+  return { handleDeleteReview, loading, error };
 }

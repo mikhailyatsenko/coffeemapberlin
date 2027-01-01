@@ -34,7 +34,6 @@ vi.mock('shared/lib/guest', () => {
   };
 });
 vi.mock('shared/lib/analytics', () => ({ trackEvent: vi.fn() }));
-vi.mock('shared/stores/places', () => ({ revalidatePlaces: vi.fn() }));
 // jsdom has no createImageBitmap or canvas, so the downscale is replaced by a stand-in.
 vi.mock('shared/lib/image', () => ({ resizeAndConvert: vi.fn() }));
 

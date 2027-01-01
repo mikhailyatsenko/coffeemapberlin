@@ -1,3 +1,4 @@
+import { InMemoryCache } from '@apollo/client';
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -22,7 +23,6 @@ vi.mock('shared/lib/guest', () => {
   };
 });
 vi.mock('shared/lib/analytics', () => ({ trackEvent: vi.fn() }));
-vi.mock('shared/stores/places', () => ({ revalidatePlaces: vi.fn() }));
 
 const placeId = 'place-1';
 const guest = { guestId: 'guest-1', guestSecret: 'secret-1' };
@@ -287,5 +287,72 @@ describe('OneTapRating with no Place page queries in the cache', () => {
     await waitFor(() => {
       expect(onSaved).toHaveBeenCalledWith(4, 'review-1');
     });
+  });
+});
+
+describe('OneTapRating on the Place page', () => {
+  const properties = {
+    __typename: 'PlaceProperties',
+    id: placeId,
+    averageRating: 4.5,
+    ratingCount: 3,
+    ownRating: null,
+  };
+  const review = {
+    __typename: 'Review',
+    id: 'review-1',
+    text: 'Great coffee',
+    userId: null,
+    userName: 'A Guest',
+    userAvatar: null,
+    createdAt: '2026-09-01T00:00:00.000Z',
+    userRating: 2,
+    characteristics: null,
+    isOwnReview: true,
+    reviewImages: 0,
+    isGoogleReview: false,
+  };
+  const reviewsQuery = { query: PlaceReviewsDocument, variables: { placeId } };
+
+  const rate = async (surfaceParams: OneTapRatingProps['surfaceParams']) => {
+    const cache = new InMemoryCache();
+    cache.restore({ [`PlaceProperties:${placeId}`]: properties });
+    cache.writeQuery({
+      ...reviewsQuery,
+      data: { placeReviews: { __typename: 'PlaceReviews', id: placeId, reviews: [review] } },
+    });
+    const onSaved = vi.fn();
+    vi.mocked(ensureGuestIdentity).mockResolvedValue(guest);
+    render(
+      // The background requests never come.
+      <MockedProvider
+        cache={cache}
+        mocks={[addRatingMock(), ...refetchMocks().map((mock) => ({ ...mock, delay: Number.POSITIVE_INFINITY }))]}
+      >
+        <OneTapRating placeId={placeId} surfaceParams={surfaceParams} onSaved={onSaved} />
+      </MockedProvider>,
+    );
+    await userEvent.click(bean(4));
+    await waitFor(() => {
+      expect(onSaved).toHaveBeenCalled();
+    });
+    return cache;
+  };
+
+  it('puts the new numbers and the Rating into the cache at once', async () => {
+    const cache = await rate({ surface: 'place_page' });
+
+    expect(cache.extract()[`PlaceProperties:${placeId}`]).toMatchObject({
+      averageRating: 4,
+      ratingCount: 1,
+      ownRating: 4,
+    });
+    expect(cache.readQuery(reviewsQuery)).toMatchObject({ placeReviews: { reviews: [{ userRating: 4 }] } });
+  });
+
+  it('leaves the numbers of a Neighborhood’s page alone', async () => {
+    const cache = await rate({ surface: 'neighborhood_card', section: 'all' });
+
+    expect(cache.extract()[`PlaceProperties:${placeId}`]).toMatchObject({ averageRating: 4.5, ratingCount: 3 });
   });
 });

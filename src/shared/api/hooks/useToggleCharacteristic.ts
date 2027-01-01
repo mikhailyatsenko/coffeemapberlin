@@ -1,4 +1,4 @@
-import { type ApolloCache } from '@apollo/client';
+import { type ApolloCache, useApolloClient } from '@apollo/client';
 import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
 import {
   useToggleCharacteristicMutation,
@@ -10,6 +10,7 @@ import { ensureGuestIdentity } from 'shared/lib/guest';
 import { useAuthStore } from 'shared/stores/auth';
 
 export const useToggleCharacteristic = (placeId: string) => {
+  const client = useApolloClient();
   const user = useAuthStore((s) => s.user);
 
   const [toggleCharacteristic, { error }] = useToggleCharacteristicMutation({
@@ -18,24 +19,21 @@ export const useToggleCharacteristic = (placeId: string) => {
         success: true,
       },
     },
-
-    update(cache, _, { variables }) {
-      const characteristic = variables?.characteristic;
-      if (characteristic) {
-        updatePlaceCache(cache, placeId, characteristic);
-      }
-    },
   });
 
-  const updatePlaceCache = (cache: ApolloCache<unknown>, placeId: string, characteristic: Characteristic) => {
-    const existingData = cache.readQuery<PlaceQuery>({ query: PlaceDocument, variables: { placeId } });
-    const place = existingData?.place;
+  const readPlace = (cache: ApolloCache<unknown>, optimistic = false) =>
+    cache.readQuery<PlaceQuery>({ query: PlaceDocument, variables: { placeId } }, optimistic)?.place;
+
+  const updatePlaceCache = (cache: ApolloCache<unknown>, characteristic: Characteristic, pressed: boolean) => {
+    const place = readPlace(cache);
     if (!place) return;
 
     // Same zero baseline the Place page renders from when characteristicCounts came back null,
     // so the toggle still lands in the cache instead of silently doing nothing.
     const characteristicCounts = place.properties.characteristicCounts ?? ZERO_CHARACTERISTIC_COUNTS;
     const currentCharacteristic = characteristicCounts[characteristic];
+    // The Place may have been asked for again meanwhile, and have the change already.
+    if (currentCharacteristic.pressed === pressed) return;
     cache.writeQuery<PlaceQuery>({
       query: PlaceDocument,
       variables: { placeId },
@@ -48,10 +46,8 @@ export const useToggleCharacteristic = (placeId: string) => {
               ...characteristicCounts,
               [characteristic]: {
                 ...currentCharacteristic,
-                pressed: !currentCharacteristic.pressed,
-                count: currentCharacteristic.pressed
-                  ? currentCharacteristic.count - 1
-                  : currentCharacteristic.count + 1,
+                pressed,
+                count: currentCharacteristic.count + (pressed ? 1 : -1),
               },
             },
           },
@@ -68,8 +64,13 @@ export const useToggleCharacteristic = (placeId: string) => {
     try {
       const guestCredentials = user ? {} : await ensureGuestIdentity();
 
+      const pressed = !readPlace(client.cache, true)?.properties.characteristicCounts?.[characteristic].pressed;
+
       await toggleCharacteristic({
         variables: { placeId, characteristic, ...guestCredentials },
+        update: (cache) => {
+          updatePlaceCache(cache, characteristic, pressed);
+        },
       });
     } catch (error) {
       console.error('Error toggling characteristic:', error);

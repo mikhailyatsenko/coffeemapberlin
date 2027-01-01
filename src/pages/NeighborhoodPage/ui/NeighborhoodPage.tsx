@@ -9,6 +9,7 @@ import { SectionSwitcher, SectionSwitcherSkeleton } from '../components/SectionS
 import { ShortlistBlock, ShortlistBlockSkeleton } from '../components/ShortlistBlock';
 import { TopRatedPlaces, TopRatedPlacesSkeleton } from '../components/TopRatedPlaces';
 import { SWITCHER_MIN_SECTIONS } from '../constants';
+import { useHeldPlaceLists } from '../hooks/useHeldPlaceLists';
 import { useScrollToHash } from '../hooks/useScrollToHash';
 import { switcherSections } from '../lib/switcherSections';
 import { useNeighborhoodAnalytics } from '../model/useNeighborhoodAnalytics';
@@ -20,6 +21,8 @@ import cls from './NeighborhoodPage.module.scss';
 export const NeighborhoodPage = ({ notFound }: NeighborhoodPageProps) => {
   const { neighborhood: slug } = useParams<{ neighborhood: string }>();
   const { status, displayNeighborhood, topRated, shortlists, all, total } = useNeighborhoodPlaces(slug);
+  // After the queries of the page: on leaving, they have to go first.
+  useHeldPlaceLists(slug);
   const collections = useNeighborhoodCollections(displayNeighborhood);
   const { trackShortlistView, trackShortlistMapOpen, trackCardOpen, trackNeighborhoodMapOpen, trackNavClick } =
     useNeighborhoodAnalytics({

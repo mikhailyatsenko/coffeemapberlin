@@ -11,4 +11,7 @@ export interface PlacesState {
   // Simplified loading state
   hasInitialBatchLoaded: boolean;
   hasMoreBatchLoaded: boolean;
+
+  /** Names the refresh the Places wait for, while they may be out of date; they stay until the new ones are there. */
+  refreshId: number | null;
 }

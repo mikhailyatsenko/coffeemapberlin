@@ -8,4 +8,5 @@ export const usePlacesStore = create<PlacesState>(() => ({
   placeToShow: null,
   hasInitialBatchLoaded: false,
   hasMoreBatchLoaded: false,
+  refreshId: null,
 }));

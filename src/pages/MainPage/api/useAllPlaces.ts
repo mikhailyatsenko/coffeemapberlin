@@ -9,9 +9,11 @@ import {
   usePlacesStore,
   type Place,
 } from 'shared/stores/places';
+import { useRefreshedPlaces } from './useRefreshedPlaces';
 
 /** Loads every Place into the store: a first batch to show at once and the rest in the background. */
 export const useAllPlaces = () => {
+  useRefreshedPlaces();
   const hasInitialBatchLoaded = usePlacesStore((state) => state.hasInitialBatchLoaded);
   const hasMoreBatchLoaded = usePlacesStore((state) => state.hasMoreBatchLoaded);
 

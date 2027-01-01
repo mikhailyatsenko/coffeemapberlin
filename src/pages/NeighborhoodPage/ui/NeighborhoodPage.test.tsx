@@ -1,3 +1,4 @@
+import { type ApolloClient, ApolloConsumer, type NormalizedCacheObject } from '@apollo/client';
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -15,6 +16,7 @@ import { trackEvent } from 'shared/lib/analytics';
 import type * as guestModule from 'shared/lib/guest';
 import { ensureGuestIdentity } from 'shared/lib/guest';
 import { setUser } from 'shared/stores/auth';
+import { revalidatePlaces, usePlacesStore } from 'shared/stores/places';
 import { NeighborhoodPage } from './NeighborhoodPage';
 
 vi.mock('shared/lib/analytics', () => ({ trackEvent: vi.fn() }));
@@ -169,6 +171,7 @@ const renderPage = ({
   slug = 'mitte',
   path = `/neighborhood/${slug}`,
   mocks = [],
+  onClient = () => {},
 }: {
   topRated: Place[];
   all: Place[];
@@ -178,6 +181,7 @@ const renderPage = ({
   slug?: string;
   path?: string;
   mocks?: MockedResponse[];
+  onClient?: (client: ApolloClient<object>) => void;
 }) =>
   render(
     <MockedProvider
@@ -196,6 +200,12 @@ const renderPage = ({
       ]}
     >
       <MemoryRouter initialEntries={[path]}>
+        <ApolloConsumer>
+          {(client) => {
+            onClient(client);
+            return null;
+          }}
+        </ApolloConsumer>
         <Routes>
           <Route path="/" element={<MapProbe />} />
           <Route path="/neighborhood/:neighborhood" element={<NeighborhoodPage notFound={<p>Not found</p>} />} />
@@ -830,6 +840,53 @@ describe('NeighborhoodPage', () => {
       expect(cardNames(all)).toEqual(['Place b', 'Place a']);
       expect(within(row(all, 'Place b')).getByText('Been here? Rate it')).toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('leaves the page’s lists alone until the page is left, and only then drops them', async () => {
+      const user = userEvent.setup();
+      const onListAsked = vi.fn();
+      const a = place('a', 4.8, 10);
+      let client: ApolloClient<object> | undefined;
+      renderPage({
+        topRated: [],
+        all: [place('b', 4.9, 20), a],
+        mocks: [
+          addRatingMock('a', 4),
+          {
+            request: { query: FilteredPlacesDocument },
+            variableMatcher: () => true,
+            maxUsageCount: Number.POSITIVE_INFINITY,
+            result: () => {
+              onListAsked();
+              return { data: { filteredPlaces: { __typename: 'FilteredPlacesResult', places: [], total: 0 } } };
+            },
+          },
+        ],
+        onClient: (used) => {
+          client = used;
+        },
+      });
+      const fields = () => Object.keys((client!.cache.extract() as NormalizedCacheObject).ROOT_QUERY ?? {});
+      const all = await screen.findByRole('region', { name: /all 2 places in mitte/i });
+      act(() => {
+        revalidatePlaces();
+      });
+
+      await user.click(bean(row(all, 'Place a'), 4));
+      // The map's own list is out of date at once.
+      await waitFor(() => {
+        expect(usePlacesStore.getState().refreshId).not.toBeNull();
+      });
+      expect(onListAsked).not.toHaveBeenCalled();
+      expect(fields().filter((field) => /^(filteredPlaces|neighborhoodShortlists)/.test(field))).toHaveLength(3);
+      expect(cardNames(all)).toEqual(['Place b', 'Place a']);
+
+      await user.click(within(row(all, 'Place b')).getByRole('link', { name: /place b/i }));
+      expect(await screen.findByText('Place page')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(fields().filter((field) => /^(filteredPlaces|neighborhoodShortlists)/.test(field))).toEqual([]);
+      });
+      expect(onListAsked).not.toHaveBeenCalled();
     });
 
     it('puts the beans back with the reason when the save fails', async () => {
