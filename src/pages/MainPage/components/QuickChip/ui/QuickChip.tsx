@@ -19,7 +19,7 @@ export const QuickChip = ({ label, Icon, isPressed, isBusy = false, onClick }: Q
     aria-busy={isBusy}
     // Not `disabled`, which would take the focus away.
     aria-disabled={isBusy}
-    onClick={onClick}
+    onClick={isBusy ? undefined : onClick}
   >
     <Icon className={cls.icon} aria-hidden="true" />
     {label}

@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Quick chips)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -24,11 +24,29 @@
 
 ## Acceptance criteria
 
-- [ ] A press sorts by distance, shows distances and brings the map to the person and the nearest Places, at 390, 768 and 1440
-- [ ] The map's button and the chip agree with each other in both directions
-- [ ] With Filters, Search, Open now and Favorites the nearest of them come first
-- [ ] Refusal, failure, timeout and a location far from Berlin each say what happened and leave the list as it was
-- [ ] Opening a shared `sort=near` never brings up the browser's question; Back from a Place keeps the order, the scroll and the view
-- [ ] No coordinates in the address, storage, requests or analytics
-- [ ] `CONTEXT.md` has the term
-- [ ] Tests cover the distance, the formats, the order and the failures
+- [x] A press sorts by distance, shows distances and brings the map to the person and the nearest Places, at 390, 768 and 1440
+- [x] The map's button and the chip agree with each other in both directions
+- [x] With Filters, Search, Open now and Favorites the nearest of them come first
+- [x] Refusal, failure, timeout and a location far from Berlin each say what happened and leave the list as it was
+- [x] Opening a shared `sort=near` never brings up the browser's question; Back from a Place keeps the order, the scroll and the view
+- [x] No coordinates in the address, storage, requests or analytics
+- [x] `CONTEXT.md` has the term
+- [x] Tests cover the distance, the formats, the order and the failures
+
+## Comments
+
+- The distance stands on the line of the Neighborhood's badge at every width, on the card on the map too (`shared/ui/NeighborhoodLine`). Every Place has a Neighborhood now; a card without one would grow by that line.
+- The dot is on the map only while Near me is on. After turning it off it would soon be wrong.
+- "No Place within 30 km" means any Place, not only the shown ones; the check waits for the Places to load if it has to.
+- With one Place shown (`?place=`) the map's button ends that view, as Search does.
+- In Favorites the row of chips is hidden (ticket 03), so there Near me can only be turned on or renewed, by the map's button. Turning it off takes leaving Favorites or Back, which now keeps Favorites when it changes only Near me.
+- "Reset Filters" in the panel and in the messages leaves Near me on: it isn't a Filter. "Clear all" also stops a search for the person that goes on.
+- An address with `sort=near` and the permission given says what went wrong if the person isn't found, since the chip has said "Locating…".
+- Failing while Near me is on keeps the last position and order.
+- Leaving the page while the person is being found forgets the search. A Filter applied meanwhile stays, and Near me joins it.
+- The 10 seconds are the browser's own timeout: they don't count while its question is on the screen, and the chip says "Locating…" until it is answered.
+- The chip stays under the finger also when the position comes later than the press: `ChipRow` holds a chip that is `aria-busy`, unless the person scrolled the row.
+- A screen reader hears "Locating…" and "Nearest places first".
+- The maps of Collections keep the library's button: the ticket is about the main page.
+- Checked in the built site at 390, 768 and 1440, with the clock at 11:00 on a Wednesday and with the real time at night. The browser's own question can't be answered by a script, so the location, the permission and every failure were played by a fake in the page. No layout shift beyond the map's buttons, which were there before.
+- After the review: Back after turning it on in Favorites dropped them and moved the map; "Clear all" didn't stop the search for the person. Both are fixed, with tests.

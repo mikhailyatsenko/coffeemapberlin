@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { getPosition, type LocationFailure } from '../lib/getPosition';
-import { isFarFromPlaces } from './isFarFromPlaces';
+import { checkIfFar } from './checkIfFar';
 import { setLocated, useLocatedStore } from './locatedStore';
 
 const MESSAGES: Record<LocationFailure, string> = {
@@ -25,7 +25,7 @@ export const useNearMe = ({ isAsked, setAsked }: NearMeOptions) => {
   const located = useLocatedStore((state) => state.located);
   const near = isAsked ? located : null;
   const [isLocating, setIsLocating] = useState(false);
-  /** The search for the person that goes on; leaving the page ends it. */
+  /** The search for the person that goes on; leaving the page or `cancel` ends it. */
   const attemptRef = useRef<object | null>(null);
 
   // The address may have changed by the time the person is found.
@@ -40,7 +40,7 @@ export const useNearMe = ({ isAsked, setAsked }: NearMeOptions) => {
     attemptRef.current = attempt;
     setIsLocating(true);
     const found = await getPosition();
-    const result = Array.isArray(found) && (await isFarFromPlaces(found)) ? 'far' : found;
+    const result = Array.isArray(found) && (await checkIfFar(found)) ? 'far' : found;
     if (attemptRef.current !== attempt) return false;
     attemptRef.current = null;
     setIsLocating(false);
@@ -53,13 +53,11 @@ export const useNearMe = ({ isAsked, setAsked }: NearMeOptions) => {
     return false;
   }, []);
 
-  useEffect(
-    () => () => {
-      attemptRef.current = null;
-      setIsLocating(false);
-    },
-    [],
-  );
+  const cancel = useCallback(() => {
+    attemptRef.current = null;
+    setIsLocating(false);
+  }, []);
+  useEffect(() => cancel, [cancel]);
 
   const isWaiting = isAsked && !located;
   useEffect(() => {
@@ -86,8 +84,9 @@ export const useNearMe = ({ isAsked, setAsked }: NearMeOptions) => {
     near,
     isLocating,
     locate,
+    /** Forgets the search for the person that goes on. */
+    cancel,
     toggle: () => {
-      if (isLocating) return;
       if (near) setAsked(false);
       else locate();
     },

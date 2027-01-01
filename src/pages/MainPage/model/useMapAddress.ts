@@ -17,6 +17,10 @@ const SEARCH_DEBOUNCE_MS = 300;
 /** Marks the entries the main page writes itself, to tell them from links that open it. */
 const OWN_ENTRY = { isMapWrite: true };
 
+/** Whether these are the same Places, in whatever order. */
+const isSameChoice = (a: MapSelection, b: MapSelection) =>
+  getMapPath({ ...a, nearMe: false }) === getMapPath({ ...b, nearMe: false });
+
 interface PendingWrite {
   timeout: ReturnType<typeof setTimeout>;
   write: () => void;
@@ -62,9 +66,12 @@ export const useMapAddress = () => {
     cancelPending();
     setSearchQuery(applied.searchQuery);
     // An address shows exactly its Places; only Back or "Back to map" from another page returns to the map as it
-    // was left. One Place is never shown as Favorites.
-    if (!isReturn || applied.placeId) setShowFavorites(false);
-  }, [key, isOwnEntry, isPop, isReturnLink, applied.searchQuery, applied.placeId, cancelPending]);
+    // was left, and Back that only turns Near me on or off leaves the choice as it is. One Place is never shown as
+    // Favorites.
+    const last = writtenRef.current;
+    const isOnlyOrder = isPop && applied.nearMe !== last.nearMe && isSameChoice(applied, last);
+    if (!(isReturn || isOnlyOrder) || applied.placeId) setShowFavorites(false);
+  }, [key, isOwnEntry, isPop, isReturnLink, applied, cancelPending]);
 
   useLayoutEffect(() => {
     writtenRef.current = applied;

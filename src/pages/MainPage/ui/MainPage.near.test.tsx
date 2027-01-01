@@ -499,6 +499,34 @@ describe('MainPage: Near me', () => {
     expect(fitBounds.mock.calls[0][0]).toEqual([HERE, [13.35, 52.5]]);
   });
 
+  it('leaves Favorites and the map alone when Back only turns it off', async () => {
+    useGuestFavoritesStore.setState({ ids: ['6', '3'] });
+    await openSite();
+    act(() => {
+      setShowFavorites(true);
+    });
+    await turnOn(mapButton());
+    expect(shown()).toEqual([3, 6]);
+    forgetMoves();
+
+    goTo(-1);
+    await settle();
+    expect(address()).toBe('/');
+    expect(shown()).toEqual([6, 3]);
+    expectNoMove();
+  });
+
+  it('is not turned on after “Clear all” pressed while it was finding the person', async () => {
+    await openSite('/?rating=4');
+    fireEvent.click(chip());
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(chip()).toHaveTextContent('Near me');
+    answerWith(HERE);
+    await settle();
+    expect(address()).toBe('/');
+    expect(shown()).toEqual(BY_RATING);
+  });
+
   it('joins what was applied while it was finding the person', async () => {
     await openSite();
     fireEvent.click(chip());

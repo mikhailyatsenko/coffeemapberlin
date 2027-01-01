@@ -1,10 +1,9 @@
+import { type Coordinates } from 'shared/lib/distance';
 import { getMapCover } from 'shared/lib/mapCover';
 import { DATA_NOTE_HEIGHT, FIT_MARGIN } from '../constants';
 
-type Point = [number, number];
-
 /** South-west and north-east. */
-export const getBounds = (points: number[][]): [Point, Point] => {
+export const getBounds = (points: number[][]): [Coordinates, Coordinates] => {
   const longitudes = points.map(([longitude]) => longitude);
   const latitudes = points.map(([, latitude]) => latitude);
   return [

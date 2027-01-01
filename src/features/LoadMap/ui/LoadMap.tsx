@@ -42,7 +42,7 @@ export const LoadMap = ({ initialView, isLocating, onLocate, ...target }: LoadMa
   const { nameSides, updateNameSides } = useNameSides(map, placesGeo.features);
   useRoomImage(map);
   const isWide = useWidth() >= 768;
-  const buttonPosition = isWide ? 'bottom-right' : 'top-left';
+  const buttonCorner = isWide ? 'bottom-right' : 'top-left';
 
   return (
     <MapGL
@@ -100,8 +100,8 @@ export const LoadMap = ({ initialView, isLocating, onLocate, ...target }: LoadMa
       {position && <PersonDot position={position} />}
       {isWide && <NavigationControl position="bottom-right" />}
       <LocateButton
-        key={buttonPosition}
-        position={buttonPosition}
+        key={buttonCorner}
+        corner={buttonCorner}
         isActive={position !== null}
         isLocating={isLocating}
         onLocate={onLocate}

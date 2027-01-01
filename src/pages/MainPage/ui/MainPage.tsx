@@ -41,7 +41,10 @@ export const MainPage = () => {
     setNearMe,
     clearAll,
   } = useMapAddress();
-  const { near, isLocating, locate, toggle } = useNearMe({ isAsked: addressFilters.nearMe, setAsked: setNearMe });
+  const { near, isLocating, locate, cancel, toggle } = useNearMe({
+    isAsked: addressFilters.nearMe,
+    setAsked: setNearMe,
+  });
   const position = near?.position ?? null;
   const allPlaces = useAllPlaces();
   const addressPlace = useAddressPlace({
@@ -111,7 +114,10 @@ export const MainPage = () => {
     filters,
     applyFilters,
     applyInsteadOfSearch,
-    clearAll,
+    clearAll: () => {
+      cancel();
+      clearAll();
+    },
   });
 
   const filterButton = !showFavorites && (

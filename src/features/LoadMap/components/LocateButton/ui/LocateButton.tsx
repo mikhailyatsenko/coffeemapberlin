@@ -5,7 +5,7 @@ import { createControl } from '../lib/createControl';
 
 interface LocateButtonProps {
   /** Where it is when it first shows; for another place give it another `key`. */
-  position: ControlPosition;
+  corner: ControlPosition;
   /** Whether the map shows where the person is. */
   isActive: boolean;
   isLocating: boolean;
@@ -16,8 +16,8 @@ interface LocateButtonProps {
  * Looks like the library's own button, and is found by its classes as an obstacle for the open card. That one moves the
  * map by itself before it says where the person is, and never works again after a refusal.
  */
-export const LocateButton = ({ position, isActive, isLocating, onLocate }: LocateButtonProps) => {
-  const { element } = useControl(createControl, { position });
+export const LocateButton = ({ corner, isActive, isLocating, onLocate }: LocateButtonProps) => {
+  const { element } = useControl(createControl, { position: corner });
 
   return createPortal(
     <button
