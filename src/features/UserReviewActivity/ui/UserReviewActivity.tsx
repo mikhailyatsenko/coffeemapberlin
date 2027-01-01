@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { ReviewActivityCard, ReviewActivityCardSkeleton } from 'entities/ReviewActivityCard';
 import { RoutePaths } from 'shared/constants';
 import { RegularButton } from 'shared/ui/RegularButton';
+import { REVIEW_ORDERS, type ReviewOrder } from '../constants/reviewOrders';
 import { useListFocus } from '../hooks/useListFocus';
-import { REVIEW_ORDERS, type ReviewOrder } from '../lib/sortReviews';
 import { useOwnReviews } from '../model/useOwnReviews';
 import cls from './UserReviewActivity.module.scss';
 

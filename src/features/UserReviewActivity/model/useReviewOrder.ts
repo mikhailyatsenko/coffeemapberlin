@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { REVIEW_ORDERS, type ReviewOrder } from '../lib/sortReviews';
+import { REVIEW_ORDERS, type ReviewOrder } from '../constants/reviewOrders';
 
 /** The chosen order. Kept with the page's entry in the history, so that Back finds the list as it was left. */
 export const useReviewOrder = () => {

@@ -87,7 +87,7 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
   }, []);
 
   useEditOnArrival({
-    hasReviews: Boolean(placeReviewsData),
+    isSettled: Boolean(placeReviewsData) || Boolean(placeReviewsError),
     ownReview,
     onEditReview: handleEditReviewInline,
     onEditRating: focusBeans,

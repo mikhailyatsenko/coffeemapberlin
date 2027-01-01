@@ -1,10 +1,10 @@
 import { formatDistanceToNow } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { IMAGEKIT_CDN_URL } from 'shared/constants';
-import { type UserReviewActivityQuery } from 'shared/generated/graphql';
 import { shortAddress } from 'shared/lib/address';
 import { EDIT_REVIEW } from 'shared/lib/editReview';
 import { getPlacePath } from 'shared/lib/paths';
+import { type OwnReview } from 'shared/lib/reviewCache';
 import { getReviewPhotos } from 'shared/lib/reviewPhotos';
 import { characteristicsMap } from 'shared/ui/CharacteristicCountsIcon';
 import { CharacteristicIcon } from 'shared/ui/CharacteristicIcon';
@@ -15,7 +15,7 @@ import cls from './ReviewActivityCard.module.scss';
 const DEFAULT_PHOTO = '/places-images/default-place-img.jpg';
 
 interface ReviewActivityCardProps {
-  review: UserReviewActivityQuery['userReviewActivity'][number];
+  review: OwnReview;
   onDelete: () => void;
 }
 

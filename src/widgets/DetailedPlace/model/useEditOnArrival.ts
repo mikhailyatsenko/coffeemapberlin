@@ -5,8 +5,8 @@ import { type PlaceReview } from 'shared/lib/reviewCache';
 import { REVIEW_TEXT_SELECTOR } from '../constants/reviewText';
 
 interface EditOnArrivalOptions {
-  /** Whether the Reviews of the Place have loaded. */
-  hasReviews: boolean;
+  /** Whether the Reviews of the Place have loaded, or failed to: then nothing opens, later neither. */
+  isSettled: boolean;
   ownReview?: Partial<Pick<PlaceReview, 'text' | 'photoNumbers'>>;
   /** Opens the Review form with this text. */
   onEditReview: (text: string) => void;
@@ -18,7 +18,7 @@ interface EditOnArrivalOptions {
  * A person can come here to change their Review, as the link's state says: then the form opens, or the rate block when
  * the Review is a Rating alone. The state is taken out of the history at once, so a reload or Back opens nothing.
  */
-export const useEditOnArrival = ({ hasReviews, ownReview, onEditReview, onEditRating }: EditOnArrivalOptions) => {
+export const useEditOnArrival = ({ isSettled, ownReview, onEditReview, onEditRating }: EditOnArrivalOptions) => {
   const { pathname, search, hash, state } = useLocation();
   const navigate = useNavigate();
   const isAsked = Boolean((state as EditReviewLinkState | null)?.isEditWanted);
@@ -29,7 +29,7 @@ export const useEditOnArrival = ({ hasReviews, ownReview, onEditReview, onEditRa
   }, [isAsked, navigate, pathname, search, hash]);
 
   useEffect(() => {
-    if (!isEditDue || !hasReviews) return;
+    if (!isEditDue || !isSettled) return;
     setIsEditDue(false);
     if (!ownReview) return;
     if (!ownReview.text && !ownReview.photoNumbers?.length) {
@@ -41,5 +41,5 @@ export const useEditOnArrival = ({ hasReviews, ownReview, onEditReview, onEditRa
     requestAnimationFrame(() => {
       document.querySelector(REVIEW_TEXT_SELECTOR)?.scrollIntoView({ block: 'center' });
     });
-  }, [isEditDue, hasReviews, ownReview, onEditReview, onEditRating]);
+  }, [isEditDue, isSettled, ownReview, onEditReview, onEditRating]);
 };

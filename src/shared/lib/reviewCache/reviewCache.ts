@@ -15,6 +15,9 @@ export type DeleteOptions = 'deleteReviewText' | 'deleteRating' | 'deleteAll';
 /** A Review as the Place page gets it. */
 export type PlaceReview = PlaceReviewsQuery['placeReviews']['reviews'][number];
 
+/** A Review as "My reviews" gets it: with the Place it is about. */
+export type OwnReview = UserReviewActivityQuery['userReviewActivity'][number];
+
 /** What can be deleted of a Review, alike on the Place page and among the person's own Reviews. */
 type ReviewParts = Pick<PlaceReview, 'id' | 'text' | 'userRating' | 'photoNumbers'>;
 
@@ -82,6 +85,13 @@ const updateReviews = (
   );
 };
 
+const updateMyReviews = (cache: ApolloCache<unknown>, update: (reviews: OwnReview[]) => OwnReview[]) => {
+  cache.updateQuery<UserReviewActivityQuery>(
+    { query: UserReviewActivityDocument },
+    (data) => data && { userReviewActivity: update(data.userReviewActivity) },
+  );
+};
+
 /** Puts a saved Rating and the Place's new numbers everywhere the Place is shown. */
 export const writeRating = (
   cache: ApolloCache<unknown>,
@@ -99,6 +109,9 @@ export const writeRating = (
   updateReviews(cache, placeId, (reviews) =>
     reviews.map((review) => (review.id === reviewId ? { ...review, userRating } : review)),
   );
+  updateMyReviews(cache, (reviews) =>
+    reviews.map((review) => (review.id === reviewId ? { ...review, userRating } : review)),
+  );
 };
 
 /** Puts what a person has just saved in their Review on the page, if the page knows that Review. */
@@ -111,14 +124,14 @@ export const writeReview = (
   updateReviews(cache, placeId, (reviews) =>
     reviews.map((review) => (review.id === reviewId ? { ...review, ...saved } : review)),
   );
+  updateMyReviews(cache, (reviews) =>
+    reviews.map((review) => (review.id === reviewId ? { ...review, ...saved } : review)),
+  );
 };
 
 /** Takes the removed parts of a Review out of "My reviews", if that has been loaded. */
-export const removeOwnReviewParts = (cache: ApolloCache<unknown>, deletion: ReviewDeletion) => {
-  cache.updateQuery<UserReviewActivityQuery>(
-    { query: UserReviewActivityDocument },
-    (data) => data && { userReviewActivity: hidePendingReviewParts(data.userReviewActivity, [deletion]) },
-  );
+export const removeFromMyReviews = (cache: ApolloCache<unknown>, deletion: ReviewDeletion) => {
+  updateMyReviews(cache, (reviews) => hidePendingReviewParts(reviews, [deletion]));
 };
 
 /** Takes the removed parts of a Review out of the cache, and puts the Place's new numbers there. */
@@ -142,5 +155,5 @@ export const removeReviewParts = (
   updateReviews(cache, placeId, (reviews) =>
     reviews.flatMap((review) => (review.id === reviewId ? withoutParts(review, deleteOptions) ?? [] : review)),
   );
-  removeOwnReviewParts(cache, { reviewId, deleteOptions });
+  removeFromMyReviews(cache, { reviewId, deleteOptions });
 };

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02; backend `.scratch/place-and-reviews/issues/03-my-reviews-in-full.md` (on the local backend already)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -24,12 +24,28 @@
 
 ## Acceptance criteria
 
-- [ ] Cards for a full Review, a Rating alone, Photos alone, a long name, a long text
-- [ ] Edit from here opens the right thing; Back returns here, at the same place in the list
-- [ ] Delete with Undo, and without; the Place page agrees afterwards
-- [ ] The three orders
-- [ ] Empty, loading, error
-- [ ] Keyboard and screen reader; 390, 768 and 1440 without horizontal scroll
-- [ ] Tests cover this
+- [x] Cards for a full Review, a Rating alone, Photos alone, a long name, a long text
+- [x] Edit from here opens the right thing; Back returns here, at the same place in the list
+- [x] Delete with Undo, and without; the Place page agrees afterwards
+- [x] The three orders
+- [x] Empty, loading, error
+- [x] Keyboard and screen reader; 390, 768 and 1440 without horizontal scroll
+- [x] Tests cover this
 
 ## Comments
+
+Implemented. The link's wish to edit is `shared/lib/editReview`; the Place page takes it up in `widgets/DetailedPlace/model/useEditOnArrival.ts`.
+
+Small decisions:
+
+- **What "Edit" opens** is decided by the Place page from the Review it has: the form for text or Photos, otherwise the rate block. The link only says that editing is wanted. The state is cleared on arrival. If the Place's Reviews fail to load, nothing opens later either.
+- **The order** is kept in the history entry, so Back finds the list as it was left. A new visit starts with "Newest", and so does a reload, as the way through the sign-in page drops the state.
+- **Not asked for:** `averageRating`, `ratingCount` and `placeNeighborhood`, as the card doesn't show them.
+- **The Photos** are only shown; they don't open in a lightbox.
+- **Focus:** after "Delete" it goes to the name on the next card, else the one above, else the heading; with Undo to the name on the card that is back. The first Tab after "Delete" goes to "Undo", as in ticket 01.
+- **The cached list** follows a deletion, a new Rating, a text and removed or added Photos at once. After a deletion it is asked for again, so a late answer can't bring the card back. An empty cached list isn't believed until the server confirms it.
+- **The count** in the heading isn't shown for none.
+
+Known limits: if the person deletes here, leaves, comes back and only then presses "Undo", the card returns but the focus doesn't go to it. A Place opened by its name keeps the scroll of the page before, as from every other page of the site.
+
+Checked in the browser with the local backend, as a User: the cards at 390, 768 and 1440 (a very long name put in by hand), no horizontal scroll; Edit for a text, for Photos with a Rating and for a Rating alone, and Back to the same scroll and order (390); Delete with Undo by tap (390) and by keyboard (1440); Delete without Undo, after which the server and the Place page agree; loading, error and empty with a stand-in answer (390). Only in tests: a Review of Photos alone, a failed deletion, late answers. Screen readers: names, roles and focus were checked, not a real screen reader.

@@ -15,15 +15,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DetailedPlace } from 'widgets/DetailedPlace';
 import { UndoDeletion } from 'features/UndoDeletion';
 import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
-import { type UserReviewActivityQuery } from 'shared/generated/graphql';
+import { type OwnReview } from 'shared/lib/reviewCache';
 import { useAuthStore } from 'shared/stores/auth';
 import { usePendingDeletionsStore } from 'shared/stores/pendingDeletions';
 import { type User } from 'shared/types';
 import { MyReviews } from './MyReviews';
 
 vi.mock('shared/lib/analytics', () => ({ trackEvent: vi.fn() }));
-
-type OwnReview = UserReviewActivityQuery['userReviewActivity'][number];
 
 const review = (id: string, parts: Partial<OwnReview> = {}): OwnReview => ({
   __typename: 'UserReviewActivity',
@@ -54,6 +52,8 @@ const TOP = review('top', { userRating: 5, text: 'The best' });
 let own: OwnReview[];
 let sent: string[];
 let failing: string[];
+/** How long the next answer with the list takes; the server reads it at once. */
+let listDelay: number;
 
 const placeAnswer = (placeId: string) => ({
   place: {
@@ -118,8 +118,6 @@ const reviewsAnswer = (placeId: string) => ({
 
 const answer = (name: string, variables: Record<string, unknown>): Record<string, unknown> => {
   switch (name) {
-    case 'UserReviewActivity':
-      return { userReviewActivity: own };
     case 'Place':
       return placeAnswer(variables.placeId as string);
     case 'PlaceReviews':
@@ -143,14 +141,18 @@ const link = new ApolloLink(
   ({ operationName, variables }) =>
     new Observable((observer) => {
       sent.push(operationName);
+      const isList = operationName === 'UserReviewActivity';
+      const list = own;
+      const delay = isList ? listDelay : 20;
+      listDelay = 20;
       setTimeout(() => {
         if (failing.includes(operationName)) {
           observer.error(new Error('Network down'));
           return;
         }
-        observer.next({ data: answer(operationName, variables) });
+        observer.next({ data: isList ? { userReviewActivity: list } : answer(operationName, variables) });
         observer.complete();
-      }, 20);
+      }, delay);
     }),
 );
 
@@ -230,6 +232,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   sent = [];
   failing = [];
+  listDelay = 20;
   const user: User = {
     id: 'user-1',
     displayName: 'A User',
@@ -372,6 +375,12 @@ describe('MyReviews', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     expect(screen.getByText(/haven't rated or reviewed any places yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Find a place on the map' })).toHaveAttribute('href', '/');
+
+    for (let step = 0; step < 75; step += 1) {
+      await pass(100);
+      expect(screen.getByText(/haven't rated or reviewed any places yet/)).toBeInTheDocument();
+    }
+    expect(deletedCount()).toBe(1);
   });
 
   it('says that it loads, and after an error loads again', async () => {
@@ -442,5 +451,56 @@ describe('MyReviews', () => {
     expect(screen.getByRole('combobox')).toHaveDisplayValue('Highest rated');
     await pass(100);
     expect(card('Cafe rating')).toHaveTextContent('Better now');
+  });
+
+  it('keeps a deleted card away when the list was asked for before the deletion and comes after it', async () => {
+    await openLoadedPage([FULL, TOP]);
+    remove('Cafe full');
+    await pass(3000);
+    act(() => {
+      navigate('/place/place-top');
+    });
+    await pass(3900);
+    listDelay = 500;
+    go(-1);
+
+    for (let step = 0; step < 80; step += 1) {
+      await pass(10);
+      expect(names()).toEqual(['Cafe top']);
+    }
+    expect(deletedCount()).toBe(1);
+  });
+
+  it('doesn’t say that there is nothing before it knows, nor when it can’t know', async () => {
+    await openLoadedPage([]);
+    act(() => {
+      navigate('/place/place-full');
+    });
+    await pass(200);
+    own = [FULL];
+    failing = ['UserReviewActivity'];
+
+    go(-1);
+    expect(screen.getByText('Loading your reviews…')).toBeInTheDocument();
+    await pass(100);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText(/haven't rated/)).not.toBeInTheDocument();
+
+    failing = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await pass(100);
+    expect(names()).toEqual(['Cafe full']);
+  });
+
+  it('opens nothing later when the Reviews of the Place failed to load', async () => {
+    await openLoadedPage([FULL]);
+    failing = ['PlaceReviews'];
+    await edit('Cafe full');
+    failing = [];
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Great coffee' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
+    await pass(1000);
+    expect(screen.queryByRole('textbox', { name: /Edit your review/ })).not.toBeInTheDocument();
   });
 });
