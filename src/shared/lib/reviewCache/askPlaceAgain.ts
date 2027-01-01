@@ -31,5 +31,12 @@ export const askPlaceAgain = async (client: ApolloClient<object>, placeId: strin
   await request;
 };
 
+/** Takes the Place out of the cache, so that its page loads it fresh. What is on its way is older and thrown away. */
+export const dropPlace = ({ cache }: ApolloClient<object>, placeId: string) => {
+  requests.delete(placeId);
+  cache.evict({ id: 'ROOT_QUERY', fieldName: 'place', args: { placeId } });
+  cache.evict({ id: 'ROOT_QUERY', fieldName: 'placeReviews', args: { placeId } });
+};
+
 /** Resolves when the Place asked for again has come; undefined when nothing is on its way. */
 export const getPlaceRequest = async (placeId: string) => await requests.get(placeId);

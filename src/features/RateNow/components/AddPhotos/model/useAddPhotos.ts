@@ -18,7 +18,7 @@ import { type AddPhotosProps } from '../types';
  * refetches the Place reviews once a batch saves so the own Review card shows them.
  * A failed Photo keeps its reason and can be sent again on its own.
  */
-export const useAddPhotos = ({ placeId, reviewId, reviewPhotoCount, hasReviewText }: AddPhotosProps) => {
+export const useAddPhotos = ({ placeId, reviewId, reviewPhotoCount, hasReviewText, onBusyChange }: AddPhotosProps) => {
   const client = useApolloClient();
   const user = useAuthStore((s) => s.user);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -47,6 +47,9 @@ export const useAddPhotos = ({ placeId, reviewId, reviewPhotoCount, hasReviewTex
   const savedRef = useRef(0);
 
   const isBusy = isSending || isPreparing || isUploading;
+  useEffect(() => {
+    onBusyChange(isBusy);
+  }, [isBusy, onBusyChange]);
   const savedCount = photos.filter((photo) => photo.status === 'saved').length;
 
   const openPicker = () => {

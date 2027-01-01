@@ -4,7 +4,7 @@
 
 **Blocked by:** 07; backend `.scratch/place-and-reviews/issues/01-delete-takes-the-whole-review.md` (on the local backend already)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -30,16 +30,35 @@
 
 ## Acceptance criteria
 
-- [ ] Rating without text: remove, Undo; remove and wait; the Average rating and the number follow without a reload, on the page and in the list on the map
-- [ ] Review with text, Photos and marks: delete, Undo brings back everything; delete and wait removes everything, marks too, also after a reload
-- [ ] Nothing is sent before the toast leaves; on leaving the site it is sent at once
-- [ ] Moving to another page during the 7 seconds: Undo still works there, or the deletion happens once
-- [ ] A new Rating or text during the 7 seconds ends in the right state
-- [ ] A failed deletion restores and tells
-- [ ] Signing in and out during the 7 seconds: the deletion happens once, as the right person
-- [ ] The map opened during the 7 seconds: the new order comes without an empty list or a jump
-- [ ] No `window.confirm` left in the Review card
-- [ ] Keyboard and screen reader as above; 390, 768 and 1440
-- [ ] Tests cover all of this
+- [x] Rating without text: remove, Undo; remove and wait; the Average rating and the number follow without a reload, on the page and in the list on the map
+- [x] Review with text, Photos and marks: delete, Undo brings back everything; delete and wait removes everything, marks too, also after a reload
+- [x] Nothing is sent before the toast leaves; on leaving the site it is sent at once
+- [x] Moving to another page during the 7 seconds: Undo still works there, or the deletion happens once
+- [x] A new Rating or text during the 7 seconds ends in the right state
+- [x] A failed deletion restores and tells
+- [x] Signing in and out during the 7 seconds: the deletion happens once, as the right person
+- [x] The map opened during the 7 seconds: the new order comes without an empty list or a jump
+- [x] No `window.confirm` left in the Review card
+- [x] Keyboard and screen reader as above; 390, 768 and 1440
+- [x] Tests cover all of this
 
 ## Comments
+
+Implemented. The waiting deletion is in `shared/stores/pendingDeletions`, the toast in `features/UndoDeletion`. Until the server answers, the pages show the cached Review without what is being deleted; the cache itself isn't touched, so Undo has nothing to restore.
+
+Small decisions:
+
+- **Every deletion is sent with `keepalive`**, not only on `pagehide`: one already on its way when the person leaves is then safe too.
+- **After an error the Place is asked for again first.** The message appears only if the Review is really still there: with a page that was left, the answer may be lost and not the deletion.
+- **A new Rating instead of a removed one:** the old Rating stays hidden until the new one is saved. If that fails, the old one is back, with the error.
+- **A mark tapped while a whole Review waits** is always set, never unset, also when the deletion fails and the old marks return.
+- **"remove" is hidden while Photos are uploading:** the block has no Photos without a Rating, so they would be lost.
+- **Undo by keyboard:** the toast is the last thing in the document, too far for 7 seconds. The first Tab after the removal goes to "Undo", where the time stands still, and the next one goes back. After a move to another page the first Tab does the same.
+- **Beans that only get the focus no longer look filled**; the arrows still preview. Otherwise the removed Rating seemed to be there still.
+- **The pencil and the bin** on the Review card are real buttons now. Focus after deleting a Review goes to the heading "Reviews", as the text field would open the phone's keyboard.
+- **The Neighborhood cards** hide a Rating that waits for its removal as well. Deleting the account sends the waiting deletion first.
+- **Boy-scout:** the sign-in handler moved from `ui/` to `model/useSignInWithEmail.ts`.
+
+Known limit: "My reviews" still lists a deleted Review until a reload, as before; ticket 03 rebuilds that page and its query.
+
+Checked in the browser with the local backend, as a User: remove and Undo at 390, 768 and 1440; the map opened during the wait (390); leaving the site (the server had deleted it); a new text during the wait; signing out during the wait; the keyboard at 1440. Only in tests: everything as a Guest (no reCAPTCHA key locally), signing in, a page brought back from bfcache (the dev server's socket prevents it), a failed deletion. Screen readers: roles, announcements and focus were checked, not a real screen reader.

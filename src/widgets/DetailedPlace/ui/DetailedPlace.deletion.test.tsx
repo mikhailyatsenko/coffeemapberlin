@@ -214,7 +214,8 @@ describe('DetailedPlace when the person removes their Rating or Review', () => {
 
     expect(beansHeading()).toBeInTheDocument();
     expect(toastSays('Rating removed')).toBe(true);
-    expect(document.activeElement).toHaveAttribute('role', 'radio');
+    expect(bean(1)).toHaveFocus();
+    expect(document.querySelectorAll('.RateBlock .filledStar')).toHaveLength(0);
     expect(button('Rate place')).toBeInTheDocument();
     // The numbers are never guessed.
     expect(numbersShown()?.replace('Rate place', '')).toBe(before?.replace('Your rating: 2', ''));
@@ -398,6 +399,7 @@ describe('DetailedPlace when the person removes their Rating or Review', () => {
     await pass(7300);
 
     expect(button('change').closest('p')).toHaveTextContent('Your rating: 2');
+    expect(button('change')).toHaveFocus();
     expect(screen.getByText("We couldn't remove your rating. Please try again.")).toBeInTheDocument();
   });
 
@@ -415,6 +417,15 @@ describe('DetailedPlace when the person removes their Rating or Review', () => {
     expect(start).toHaveFocus();
     await pass(7300);
     expect(changes).toEqual(['DeleteReview']);
+  });
+
+  it('has Undo one Tab away on another page too', async () => {
+    const { leavePlace } = await openPlace({ rating: 2 });
+    fireEvent.click(button('remove'));
+    leavePlace();
+
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    expect(button('Undo')).toHaveFocus();
   });
 
   it('waits while the pointer is on the toast', async () => {
@@ -436,6 +447,21 @@ describe('DetailedPlace when the person removes their Rating or Review', () => {
     await pass(5);
     expect(queryButton('remove')).not.toBeInTheDocument();
     await pass(200);
+    expect(button('remove')).toBeInTheDocument();
+  });
+
+  it('offers no "remove" while Photos are on their way', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    URL.createObjectURL = vi.fn(() => 'blob:photo');
+    URL.revokeObjectURL = vi.fn();
+    await openPlace({ rating: 4 });
+    expect(button('remove')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Choose photos'), {
+      target: { files: [new File(['original'], 'a.jpg', { type: 'image/jpeg' })] },
+    });
+    expect(queryButton('remove')).not.toBeInTheDocument();
+    await pass(1000);
     expect(button('remove')).toBeInTheDocument();
   });
 

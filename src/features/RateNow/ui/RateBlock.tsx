@@ -25,6 +25,7 @@ export const RateBlock = (props: RateBlockProps) => {
     handleSaveFailed,
     startChange,
     canRemove,
+    setIsAddingPhotos,
     removeRating,
     dismissed,
     dismiss,
@@ -78,6 +79,7 @@ export const RateBlock = (props: RateBlockProps) => {
           reviewId={reviewId}
           reviewPhotoCount={ownReviewPhotoCount}
           hasReviewText={hasReviewText}
+          onBusyChange={setIsAddingPhotos}
         />
       )}
       {/* Hidden rather than unmounted while there is no Rating, so Skips and saving Yeses outlive a failed Rating. */}

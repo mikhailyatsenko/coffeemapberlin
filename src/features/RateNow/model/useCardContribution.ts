@@ -1,5 +1,6 @@
 import { useApolloClient } from '@apollo/client';
 import { useState } from 'react';
+import { removesRating } from 'shared/lib/reviewCache';
 import { usePendingDeletions } from 'shared/stores/pendingDeletions';
 
 import { type CardContributionProps } from '../types';
@@ -15,9 +16,7 @@ export const useCardContribution = ({
   ownRating: cachedRating,
 }: Pick<CardContributionProps, 'placeId' | 'ownRating'>) => {
   // A Rating removed on the Place page a moment ago is gone here too.
-  const isRatingDeleted = usePendingDeletions(placeId).some(
-    ({ deleteOptions }) => deleteOptions !== 'deleteReviewText',
-  );
+  const isRatingDeleted = usePendingDeletions(placeId).some(({ deleteOptions }) => removesRating(deleteOptions));
   const ownRating = isRatingDeleted ? null : cachedRating;
   const { cache } = useApolloClient();
   // The Rating tapped on this card, shown before the cache catches up.

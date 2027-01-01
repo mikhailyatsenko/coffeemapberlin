@@ -12,8 +12,13 @@ export type DeleteOptions = 'deleteReviewText' | 'deleteRating' | 'deleteAll';
 
 type Review = PlaceReviewsQuery['placeReviews']['reviews'][number];
 
-/** A deletion that the server hasn't confirmed yet. */
-interface ReviewDeletion {
+/** Whether the Rating goes too. */
+export const removesRating = (deleteOptions: DeleteOptions) => deleteOptions !== 'deleteReviewText';
+
+/** Whether the person's marks go too: only with the whole Review. */
+const removesMarks = (deleteOptions: DeleteOptions) => deleteOptions === 'deleteAll';
+
+export interface ReviewDeletion {
   reviewId: string;
   deleteOptions: DeleteOptions;
 }
@@ -55,7 +60,7 @@ export const hidePendingMarks = (
   counts: CharacteristicCounts,
   deletions: Array<Pick<ReviewDeletion, 'deleteOptions'>>,
 ): CharacteristicCounts =>
-  deletions.some(({ deleteOptions }) => deleteOptions === 'deleteAll') ? withoutOwnMarks(counts) : counts;
+  deletions.some(({ deleteOptions }) => removesMarks(deleteOptions)) ? withoutOwnMarks(counts) : counts;
 
 const updateReviews = (cache: ApolloCache<unknown>, placeId: string, update: (reviews: Review[]) => Review[]) => {
   cache.updateQuery<PlaceReviewsQuery>(
@@ -95,10 +100,10 @@ export const removeReviewParts = (
     fields: {
       averageRating: () => averageRating,
       ratingCount: () => ratingCount,
-      ownRating: (rating: number | null) => (deleteOptions === 'deleteReviewText' ? rating : null),
+      ownRating: (rating: number | null) => (removesRating(deleteOptions) ? null : rating),
       characteristicCounts: (counts) =>
         // They have no id, so the cache never keeps them as a reference.
-        deleteOptions === 'deleteAll' && counts && !isReference(counts) ? withoutOwnMarks(counts) : counts,
+        removesMarks(deleteOptions) && counts && !isReference(counts) ? withoutOwnMarks(counts) : counts,
     },
   });
   updateReviews(cache, placeId, (reviews) =>

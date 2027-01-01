@@ -20,8 +20,12 @@ const RatingWidget: React.FC<RatingWidgetProps> = ({ rating, handleRating, isCli
   const [focusedRating, setFocusedRating] = useState<number>(0);
   // The one bean in the tab order (roving tabindex): the last focused, else the current value, else the first.
   const [tabStopRating, setTabStopRating] = useState<number>(checkedRating || 1);
-  // A click also focuses the bean; only keyboard focus should preview, so the fill still clears on mouse leave.
-  const isPointerFocus = useRef(false);
+  // A Rating that is gone leaves nothing to come back to.
+  const [lastCheckedRating, setLastCheckedRating] = useState(checkedRating);
+  if (checkedRating !== lastCheckedRating) {
+    setLastCheckedRating(checkedRating);
+    if (!checkedRating) setTabStopRating(1);
+  }
   const beanRefs = useRef<Array<HTMLSpanElement | null>>([]);
 
   const handleMouseEnter = (value: number) => {
@@ -39,15 +43,11 @@ const RatingWidget: React.FC<RatingWidgetProps> = ({ rating, handleRating, isCli
     }
   };
 
-  const handleFocus = (value: number) => {
-    setTabStopRating(value);
-    if (!disabled && !isPointerFocus.current) setFocusedRating(value);
-    isPointerFocus.current = false;
-  };
-
   const moveFocus = (value: number) => {
     const wrapped = ((value - 1 + MAX_RATING) % MAX_RATING) + 1;
     beanRefs.current[wrapped - 1]?.focus();
+    // Only the arrows preview: beans that merely got the focus would look rated.
+    if (!disabled) setFocusedRating(wrapped);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLSpanElement>, value: number) => {
@@ -106,14 +106,11 @@ const RatingWidget: React.FC<RatingWidgetProps> = ({ rating, handleRating, isCli
                 handleMouseEnter(value);
               },
               onMouseLeave: handleMouseLeave,
-              onPointerDown: () => {
-                isPointerFocus.current = true;
-              },
               onClick: () => {
                 handleClick(value);
               },
               onFocus: () => {
-                handleFocus(value);
+                setTabStopRating(value);
               },
               onBlur: () => {
                 setFocusedRating(0);

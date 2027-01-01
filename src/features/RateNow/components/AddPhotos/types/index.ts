@@ -6,4 +6,6 @@ export interface AddPhotosProps {
   reviewPhotoCount: number;
   /** Whether the Review has Review text, as sent with `photos_uploaded`. */
   hasReviewText: boolean;
+  /** Tells whether Photos are on their way. */
+  onBusyChange: (isBusy: boolean) => void;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { useDeleteReview } from 'shared/api';
 import { type Characteristic } from 'shared/generated/graphql';
 import { useHasProvenIdentity } from 'shared/hooks';
@@ -37,6 +37,7 @@ export const useRateBlock = ({
   // Known as soon as a Rating saves, before the caller's Reviews refetch.
   const [savedReviewId, setSavedReviewId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isAddingPhotos, setIsAddingPhotos] = useState(false);
   const { handleDeleteReview } = useDeleteReview(placeId);
   const hasProvenIdentity = useHasProvenIdentity();
   const [isChanging, setIsChanging] = useState(false);
@@ -55,8 +56,9 @@ export const useRateBlock = ({
   const currentRating = tappedRating ?? rating ?? null;
   const showsBeans = isChanging || currentRating === null;
   const reviewId = savedReviewId ?? ownReviewId;
-  // Only a Rating that the server has: one still being saved can't be removed.
-  const canRemove = Boolean(rating) && !isSaving && Boolean(reviewId) && hasProvenIdentity;
+  // Only a Rating that the server has: one still being saved can't be removed. Without a Rating the block has no
+  // Photos either, so those on their way would be lost.
+  const canRemove = Boolean(rating) && !isSaving && !isAddingPhotos && Boolean(reviewId) && hasProvenIdentity;
   const offersReviewText =
     currentRating !== null && !hasReviewText && getRemainingQuestions(characteristicCounts, dismissed).length === 0;
 
@@ -79,6 +81,11 @@ export const useRateBlock = ({
     },
     [showsBeans],
   );
+
+  // A removal that failed brings the Rating back on its own. Before the browser lets go of the hidden beans.
+  useLayoutEffect(() => {
+    if (!showsBeans && beansRef.current?.contains(document.activeElement)) pendingFocusRef.current ??= {};
+  }, [showsBeans]);
 
   // The focused element was just hidden, so focus moves to what replaced it.
   useEffect(() => {
@@ -133,13 +140,13 @@ export const useRateBlock = ({
 
   const removeRating = () => {
     if (!reviewId) return;
-    const moveFocus = () => {
+    const markFocusMove = () => {
       pendingFocusRef.current = {};
     };
-    moveFocus();
+    markFocusMove();
     setTappedRating(null);
     setIsThanked(false);
-    handleDeleteReview(reviewId, 'deleteRating', moveFocus);
+    handleDeleteReview(reviewId, 'deleteRating', markFocusMove);
   };
 
   const dismiss = (characteristic: Characteristic) => {
@@ -173,6 +180,7 @@ export const useRateBlock = ({
     handleSaveFailed,
     startChange,
     canRemove,
+    setIsAddingPhotos,
     removeRating,
     dismissed,
     dismiss,

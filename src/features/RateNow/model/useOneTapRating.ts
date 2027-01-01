@@ -4,7 +4,7 @@ import { useAddRatingMutation } from 'shared/generated/graphql';
 import { trackEvent } from 'shared/lib/analytics';
 import { contributionCredentials } from 'shared/lib/guest';
 import { refreshPlaceLists } from 'shared/lib/placeLists';
-import { askPlaceAgain, writeRating } from 'shared/lib/reviewCache';
+import { askPlaceAgain, dropPlace, writeRating } from 'shared/lib/reviewCache';
 import { getSaveErrorMessage, getSaveErrorReason } from 'shared/lib/saveError';
 import { useAuthStore } from 'shared/stores/auth';
 import { replaceRatingDeletion, settleDeletions } from 'shared/stores/pendingDeletions';
@@ -61,8 +61,7 @@ export const useOneTapRating = ({ placeId, rating, surfaceParams, onRate, onSave
       } else {
         // Elsewhere the Place page's data is dropped rather than refetched, so the Place page loads fresh on the
         // next visit while the new Average rating stays out of this page view.
-        client.cache.evict({ id: 'ROOT_QUERY', fieldName: 'place', args: { placeId } });
-        client.cache.evict({ id: 'ROOT_QUERY', fieldName: 'placeReviews', args: { placeId } });
+        dropPlace(client, placeId);
       }
       if (data) {
         setPlaceNumbers(placeId, data.addRating);

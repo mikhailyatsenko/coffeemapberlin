@@ -107,7 +107,6 @@ const PlacePage = () => {
       type="button"
       onClick={() => {
         handleDeleteReview('review-1');
-        void sendDeletions();
       }}
     >
       Delete
@@ -313,11 +312,33 @@ describe('MainPage when a Rating has changed the order', () => {
     await goTo('/place/1');
     order = ['2', '3', '4', '5', '1'];
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await act(sendDeletions);
     await answerAll();
 
     await goTo('/?rating=4');
     await answerAll();
     expect(cards()).toEqual(['2', '3', '4']);
+    clearGuestIdentity();
+  });
+
+  it('keeps its list when a deletion is sent while it is open', async () => {
+    writeGuestIdentity({ guestId: 'guest-1', guestSecret: 'secret-1' });
+    await openSite();
+    await goTo('/place/1');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await goTo('/');
+    await answerAll();
+    expect(cards()).toEqual(['1', '2', '3', '4', '5']);
+    const mapBefore = map();
+
+    order = ['2', '3', '4', '5', '1'];
+    await act(sendDeletions);
+    expect(cards()).toEqual(['1', '2', '3', '4', '5']);
+    expect(loader()).toBeNull();
+    await answerAll();
+
+    expect(cards()).toEqual(['2', '3', '4', '5', '1']);
+    expect(map()).toBe(mapBefore);
     clearGuestIdentity();
   });
 

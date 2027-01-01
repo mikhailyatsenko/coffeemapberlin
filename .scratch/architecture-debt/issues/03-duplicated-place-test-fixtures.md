@@ -30,3 +30,5 @@ Status: needs-triage
 **Update (near-and-open ticket 06):** `src/features/LoadMap/ui/LoadMap.test.tsx` holds a `GetPlaces` Place too; adding `shortlistIds` to the query meant editing every copy again.
 
 **Update (place-and-reviews ticket 07):** `MainPage.refresh.test.tsx` repeats the Place fixture once more, and `useDeleteReview.test.tsx` has one for the `place` query.
+
+**Update (place-and-reviews ticket 01):** `DetailedPlace.deletion.test.tsx` has the `place` and `placeReviews` answers again, from a small server that keeps its state.

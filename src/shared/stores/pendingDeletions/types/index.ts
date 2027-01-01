@@ -1,13 +1,11 @@
 import { type ApolloClient } from '@apollo/client';
-import { type DeleteOptions } from 'shared/lib/reviewCache';
+import { type ReviewDeletion } from 'shared/lib/reviewCache';
 
-export interface PendingDeletion {
+export interface PendingDeletion extends ReviewDeletion {
   id: number;
   /** The one that will send it: outlives the page where it was asked for. */
   client: ApolloClient<object>;
   placeId: string;
-  reviewId: string;
-  deleteOptions: DeleteOptions;
   /**
    * `waiting`: can be undone, nothing is sent yet; at most one. `sending`: on its way to the server. `replaced`: never
    * sent, as a new Rating is being saved instead. In all three the page shows the Review, or its Rating, as gone.

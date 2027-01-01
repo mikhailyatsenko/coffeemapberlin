@@ -36,12 +36,13 @@ const forget = (id: number) => {
   }));
 };
 
-const isStillThere = ({ client, placeId, reviewId, deleteOptions }: PendingDeletion) => {
+const isStillThere = (deletion: PendingDeletion) => {
+  const { client, placeId, reviewId } = deletion;
   const reviews = client.cache.readQuery<PlaceReviewsQuery>({ query: PlaceReviewsDocument, variables: { placeId } })
     ?.placeReviews.reviews;
   const review = reviews?.find(({ id }) => id === reviewId);
   if (!reviews) return true;
-  return !!review && hidePendingReviewParts([review], [{ reviewId, deleteOptions }])[0] !== review;
+  return !!review && hidePendingReviewParts([review], [deletion])[0] !== review;
 };
 
 const request = async (deletion: PendingDeletion) => {

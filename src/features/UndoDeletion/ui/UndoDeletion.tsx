@@ -18,10 +18,10 @@ export const UndoDeletion = () => {
 
   useEffect(() => {
     if (id === undefined) return;
-    const at = { pointer: false, focus: false };
-    const setAt = (change: Partial<typeof at>) => {
-      Object.assign(at, change);
-      if (at.pointer || at.focus) holdDeletion();
+    const presence = { pointer: false, focus: false };
+    const holdWhilePresent = (change: Partial<typeof presence>) => {
+      Object.assign(presence, change);
+      if (presence.pointer || presence.focus) holdDeletion();
       else releaseDeletion();
     };
     const toastId = toast.custom(
@@ -30,16 +30,16 @@ export const UndoDeletion = () => {
           className={clsx(cls.toast, !visible && cls.leaving)}
           // Pointer events: after a tap the mouse would seem to stay there.
           onPointerEnter={() => {
-            setAt({ pointer: true });
+            holdWhilePresent({ pointer: true });
           }}
           onPointerLeave={() => {
-            setAt({ pointer: false });
+            holdWhilePresent({ pointer: false });
           }}
           onFocus={() => {
-            setAt({ focus: true });
+            holdWhilePresent({ focus: true });
           }}
           onBlur={() => {
-            setAt({ focus: false });
+            holdWhilePresent({ focus: false });
           }}
         >
           {message}
