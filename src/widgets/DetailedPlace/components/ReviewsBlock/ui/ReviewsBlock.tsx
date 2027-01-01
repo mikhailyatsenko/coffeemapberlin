@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { AddTextReviewForm } from 'features/AddTextReview';
 import { ReviewList } from 'features/ReviewList';
 import { type Review } from 'shared/generated/graphql';
@@ -29,15 +29,22 @@ export const ReviewsBlock: React.FC<ReviewsBlockProps> = ({
   onCancel,
   onEditReview,
 }) => {
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const isFormShown = isEditingReview || !ownReviewHasText;
 
   const focusReviewText = () => {
     document.querySelector<HTMLTextAreaElement>(REVIEW_TEXT_SELECTOR)?.focus();
   };
 
+  const focusHeading = () => {
+    headingRef.current?.focus();
+  };
+
   return (
     <div className={cls.block}>
-      <h2 className={cls.blockTitle}>Reviews</h2>
+      <h2 ref={headingRef} tabIndex={-1} className={cls.blockTitle}>
+        Reviews
+      </h2>
 
       {isFormShown && (
         <AddTextReviewForm
@@ -56,6 +63,7 @@ export const ReviewsBlock: React.FC<ReviewsBlockProps> = ({
         isCompactView={false}
         setCompactView={() => {}}
         onEditReview={onEditReview}
+        onDeleteToggle={focusHeading}
         onWriteReview={isFormShown ? focusReviewText : undefined}
       />
     </div>

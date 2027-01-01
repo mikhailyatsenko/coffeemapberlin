@@ -4,8 +4,10 @@ import toast from 'react-hot-toast';
 import { useAddTextReviewMutation, PlaceReviewsDocument } from 'shared/generated/graphql';
 import { contributionCredentials } from 'shared/lib/guest';
 import { type UploadResult, type UploadTarget } from 'shared/lib/photoUpload';
+import { getPlaceRequest } from 'shared/lib/reviewCache';
 import { useAuthStore } from 'shared/stores/auth';
 import { showGuestReviewSubmitted } from 'shared/stores/modal';
+import { settleDeletions } from 'shared/stores/pendingDeletions';
 import { useAddTextReviewDraftStore } from './draftStore';
 
 interface UseSubmitReviewParams {
@@ -40,6 +42,9 @@ export const useSubmitReview = ({ placeId, uploadPhotos, onSubmitted }: UseSubmi
       const { signal } = abortControllerRef.current;
 
       try {
+        // It would take the new text along.
+        await settleDeletions(placeId);
+
         // Guests review under an identity issued after a captcha check; the
         // captcha runs here, on the first guest action, not on every submit.
         const guestCredentials = await contributionCredentials(!!user);
@@ -64,6 +69,8 @@ export const useSubmitReview = ({ placeId, uploadPhotos, onSubmitted }: UseSubmi
         clearDraft(placeId);
         onSubmitted?.();
 
+        // Asked for before the text was saved, so its answer must not come last.
+        await getPlaceRequest(placeId);
         await client.refetchQueries({ include: [PlaceReviewsDocument] });
 
         if (!user) {

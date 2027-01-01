@@ -10,9 +10,9 @@ export type { CardContributionProps };
  * with "change".
  */
 export const CardContribution = (props: CardContributionProps) => {
-  const { placeId, ownRating, section } = props;
+  const { placeId, section } = props;
   const surfaceParams: SurfaceParams = { surface: 'neighborhood_card', section };
-  const { currentRating, showsBeans, handleRate, handleSaved, handleSaveFailed, startChange } =
+  const { ownRating, currentRating, showsBeans, handleRate, handleSaved, handleSaveFailed, startChange } =
     useCardContribution(props);
 
   return (

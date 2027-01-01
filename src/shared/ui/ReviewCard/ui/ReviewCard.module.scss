@@ -58,14 +58,20 @@
     display: flex;
     align-items: center;
     gap: 4px;
+    .button {
+      display: flex;
+      padding: 0;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
     .buttonIcon {
       fill: #8a8a8a;
-      cursor: pointer;
       width: 16px;
       height: 16px;
-      &:hover {
-        fill: #000;
-      }
+    }
+    .button:hover .buttonIcon {
+      fill: #000;
     }
   }
 }

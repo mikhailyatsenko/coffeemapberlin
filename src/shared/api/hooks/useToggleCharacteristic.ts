@@ -7,12 +7,14 @@ import {
   type PlaceQuery,
 } from 'shared/generated/graphql';
 import { ensureGuestIdentity } from 'shared/lib/guest';
-import { getPlaceRequest } from 'shared/lib/reviewCache';
+import { getPlaceRequest, hidePendingMarks } from 'shared/lib/reviewCache';
 import { useAuthStore } from 'shared/stores/auth';
+import { settleDeletions, usePendingDeletions } from 'shared/stores/pendingDeletions';
 
 export const useToggleCharacteristic = (placeId: string) => {
   const client = useApolloClient();
   const user = useAuthStore((s) => s.user);
+  const deletions = usePendingDeletions(placeId);
 
   const [toggleCharacteristic, { error }] = useToggleCharacteristicMutation({
     optimisticResponse: {
@@ -63,9 +65,16 @@ export const useToggleCharacteristic = (placeId: string) => {
    */
   const toggleChar = async (characteristic: Characteristic) => {
     try {
-      const guestCredentials = user ? {} : await ensureGuestIdentity();
+      // What the person saw when they tapped: a Review waiting for its deletion has no marks any more.
+      const readCounts = () =>
+        readPlace(client.cache, true)?.properties.characteristicCounts ?? ZERO_CHARACTERISTIC_COUNTS;
+      const pressed = !hidePendingMarks(readCounts(), deletions)[characteristic].pressed;
 
-      const pressed = !readPlace(client.cache, true)?.properties.characteristicCounts?.[characteristic].pressed;
+      await settleDeletions(placeId);
+      // The deletion failed and the mark is back: a toggle would take it away.
+      if (deletions.length > 0 && readCounts()[characteristic].pressed === pressed) return;
+
+      const guestCredentials = user ? {} : await ensureGuestIdentity();
 
       await toggleCharacteristic({
         variables: { placeId, characteristic, ...guestCredentials },

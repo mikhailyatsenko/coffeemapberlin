@@ -115,24 +115,28 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
           <p className={cls.createdAt}>{formatDistanceToNow(new Date(createdAt), { addSuffix: true })}</p>
           {isOwnReview && (
             <div className={cls.buttons}>
-              <EditIcon
+              <button
+                type="button"
                 onClick={() => {
                   onEditReview?.(reviewText || '');
                 }}
-                className={cls.buttonIcon}
+                className={cls.button}
                 title="Edit my feedback"
-              />
+              >
+                <EditIcon className={cls.buttonIcon} aria-hidden />
+              </button>
 
               {canDelete && handleDeleteReview && (
-                <DeleteIcon
+                <button
+                  type="button"
                   onClick={() => {
-                    const isConfirmed = window.confirm('Deleting review. Continue?');
-                    if (!isConfirmed) return;
                     handleDeleteReview(reviewId);
                   }}
-                  className={cls.buttonIcon}
+                  className={cls.button}
                   title="Delete my review"
-                />
+                >
+                  <DeleteIcon className={cls.buttonIcon} aria-hidden />
+                </button>
               )}
             </div>
           )}

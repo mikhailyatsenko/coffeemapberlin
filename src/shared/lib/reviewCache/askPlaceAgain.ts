@@ -6,9 +6,10 @@ const requests = new Map<string, Promise<void>>();
 
 /**
  * Asks for the Place and its Reviews in the background, after the cache has the change. An answer that a later change
- * has overtaken is thrown away: it would bring the old numbers, or a deleted Review, back.
+ * has overtaken is thrown away: it would bring the old numbers, or a deleted Review, back. Resolves when both are
+ * answered, also when they failed.
  */
-export const askPlaceAgain = (client: ApolloClient<object>, placeId: string) => {
+export const askPlaceAgain = async (client: ApolloClient<object>, placeId: string) => {
   const ask = async (query: DocumentNode) => {
     const variables = { placeId };
     try {
@@ -27,6 +28,7 @@ export const askPlaceAgain = (client: ApolloClient<object>, placeId: string) => 
     if (requests.get(placeId) === request) requests.delete(placeId);
   });
   requests.set(placeId, request);
+  await request;
 };
 
 /** Resolves when the Place asked for again has come; undefined when nothing is on its way. */

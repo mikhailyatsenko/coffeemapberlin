@@ -24,6 +24,8 @@ export const RateBlock = (props: RateBlockProps) => {
     handleSaved,
     handleSaveFailed,
     startChange,
+    canRemove,
+    removeRating,
     dismissed,
     dismiss,
     saving,
@@ -57,6 +59,14 @@ export const RateBlock = (props: RateBlockProps) => {
               <button ref={changeButtonRef} type="button" className={cls.change} onClick={startChange}>
                 change
               </button>
+              {canRemove && (
+                <>
+                  {' · '}
+                  <button type="button" className={cls.change} onClick={removeRating}>
+                    remove
+                  </button>
+                </>
+              )}
             </p>
           </>
         )}

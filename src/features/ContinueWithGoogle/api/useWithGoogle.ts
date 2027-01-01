@@ -4,6 +4,7 @@ import { client } from 'shared/config/apolloClient';
 import { useLoginWithGoogleMutation } from 'shared/generated/graphql';
 import { setUser } from 'shared/stores/auth';
 import { hideModal, showSuccessfulSignUp } from 'shared/stores/modal';
+import { sendDeletions } from 'shared/stores/pendingDeletions';
 import { revalidatePlaces } from 'shared/stores/places';
 import { mapLoginWithGoogleData } from '../mappers';
 import { type UseWithGoogleProps } from '../types';
@@ -18,6 +19,8 @@ export const useWithGoogle = ({ setError }: UseWithGoogleProps) => {
       setIsLoading(true);
       try {
         setError(null);
+        // Still as the Guest: once signed in, the Review isn't the Guest's to delete.
+        await sendDeletions();
         const { data } = await loginWithGoogle({ variables: { code: tokenResponse.code } });
         if (data?.loginWithGoogle) {
           const user = mapLoginWithGoogleData(data);

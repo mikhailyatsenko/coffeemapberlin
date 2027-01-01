@@ -7,6 +7,7 @@ import { clearGuestIdentity, writeGuestIdentity } from 'shared/lib/guest';
 import { refreshPlaceLists } from 'shared/lib/placeLists';
 import { useGuestFavoritesStore } from 'shared/stores/guestFavorites';
 import { openMap } from 'shared/stores/lastMap';
+import { sendDeletions } from 'shared/stores/pendingDeletions';
 import {
   revalidatePlaces,
   setShowFavorites,
@@ -105,7 +106,8 @@ const PlacePage = () => {
     <button
       type="button"
       onClick={() => {
-        void handleDeleteReview('review-1');
+        handleDeleteReview('review-1');
+        void sendDeletions();
       }}
     >
       Delete

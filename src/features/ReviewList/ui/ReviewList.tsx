@@ -12,10 +12,16 @@ const ReviewListComponent = ({
   isCompactView,
   setCompactView,
   onEditReview,
+  onDeleteToggle,
   onWriteReview,
 }: ReviewListProps) => {
   const { handleDeleteReview } = useDeleteReview(placeId);
   const canDelete = useHasProvenIdentity();
+
+  const deleteReview = (reviewId: string) => {
+    handleDeleteReview(reviewId, 'deleteAll', onDeleteToggle);
+    onDeleteToggle?.();
+  };
 
   if (reviews.length === 0)
     return (
@@ -60,7 +66,7 @@ const ReviewListComponent = ({
             isOwnReview={review.isOwnReview}
             canDelete={canDelete}
             userAvatar={review.userAvatar ?? undefined}
-            handleDeleteReview={handleDeleteReview}
+            handleDeleteReview={deleteReview}
             createdAt={review.createdAt}
             reviewImages={review.reviewImages}
             onEditReview={onEditReview}

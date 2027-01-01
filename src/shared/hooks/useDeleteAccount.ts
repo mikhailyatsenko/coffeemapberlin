@@ -1,5 +1,6 @@
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
+import { sendDeletions } from 'shared/stores/pendingDeletions';
 import { revalidatePlaces } from 'shared/stores/places';
 import { useDeleteAccountMutation } from '../generated/graphql';
 import { clearAuth } from '../stores/auth';
@@ -26,6 +27,8 @@ export const useDeleteAccount = () => {
 
   const deleteAccount = async () => {
     try {
+      // Without the account there is nobody left to delete the Review.
+      await sendDeletions();
       await deleteAccountMutation();
     } catch (error) {
       console.error('Delete account error:', error);

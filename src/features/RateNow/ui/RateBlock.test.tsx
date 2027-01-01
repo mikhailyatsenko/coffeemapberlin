@@ -30,6 +30,7 @@ vi.mock('shared/lib/guest', () => {
   const ensureGuestIdentity = vi.fn();
   return {
     ensureGuestIdentity,
+    readGuestIdentity: () => null,
     contributionCredentials: (isSignedIn: boolean) => (isSignedIn ? Promise.resolve({}) : ensureGuestIdentity()),
   };
 });

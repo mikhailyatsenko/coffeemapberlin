@@ -1,2 +1,8 @@
 export { askPlaceAgain, getPlaceRequest } from './askPlaceAgain';
-export { removeReviewParts, writeRating, type DeleteOptions } from './reviewCache';
+export {
+  hidePendingMarks,
+  hidePendingReviewParts,
+  removeReviewParts,
+  writeRating,
+  type DeleteOptions,
+} from './reviewCache';

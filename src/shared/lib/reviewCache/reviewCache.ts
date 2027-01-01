@@ -12,6 +12,12 @@ export type DeleteOptions = 'deleteReviewText' | 'deleteRating' | 'deleteAll';
 
 type Review = PlaceReviewsQuery['placeReviews']['reviews'][number];
 
+/** A deletion that the server hasn't confirmed yet. */
+interface ReviewDeletion {
+  reviewId: string;
+  deleteOptions: DeleteOptions;
+}
+
 /** The counts as the cache keeps them: with `__typename` next to the Characteristics. */
 const withoutOwnMarks = (counts: CharacteristicCounts) =>
   Object.fromEntries(
@@ -30,6 +36,26 @@ const withoutParts = (review: Review, deleteOptions: DeleteOptions): Review | nu
     deleteOptions === 'deleteRating' ? { ...review, userRating: null } : { ...review, text: '', reviewImages: 0 };
   return rest.userRating || rest.text || rest.reviewImages > 0 ? rest : null;
 };
+
+/** The Reviews as they will be after the deletions. A Review that loses nothing stays the same object. */
+export const hidePendingReviewParts = (reviews: Review[], deletions: ReviewDeletion[]): Review[] =>
+  deletions.reduce(
+    (shown, { reviewId, deleteOptions }) =>
+      shown.flatMap((review) => {
+        const isUntouched =
+          (deleteOptions === 'deleteRating' && !review.userRating) ||
+          (deleteOptions === 'deleteReviewText' && !review.text && !review.reviewImages);
+        return review.id !== reviewId || isUntouched ? review : withoutParts(review, deleteOptions) ?? [];
+      }),
+    reviews,
+  );
+
+/** The counts as they will be after the deletions: a whole Review takes the person's marks along. */
+export const hidePendingMarks = (
+  counts: CharacteristicCounts,
+  deletions: Array<Pick<ReviewDeletion, 'deleteOptions'>>,
+): CharacteristicCounts =>
+  deletions.some(({ deleteOptions }) => deleteOptions === 'deleteAll') ? withoutOwnMarks(counts) : counts;
 
 const updateReviews = (cache: ApolloCache<unknown>, placeId: string, update: (reviews: Review[]) => Review[]) => {
   cache.updateQuery<PlaceReviewsQuery>(

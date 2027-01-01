@@ -7,6 +7,7 @@ import { refreshPlaceLists } from 'shared/lib/placeLists';
 import { askPlaceAgain, writeRating } from 'shared/lib/reviewCache';
 import { getSaveErrorMessage, getSaveErrorReason } from 'shared/lib/saveError';
 import { useAuthStore } from 'shared/stores/auth';
+import { replaceRatingDeletion, settleDeletions } from 'shared/stores/pendingDeletions';
 import { setPlaceNumbers } from 'shared/stores/places';
 
 import { getActor } from '../lib/getActor';
@@ -41,7 +42,10 @@ export const useOneTapRating = ({ placeId, rating, surfaceParams, onRate, onSave
     setPendingRating(newRating);
     onRate?.(newRating);
     const actor = getActor(user);
+    const endReplacing = replaceRatingDeletion(placeId);
     try {
+      // A deletion on its way, or of the whole Review, would take the new Rating along.
+      await settleDeletions(placeId);
       // Guests rate too; the captcha runs once, when the identity is issued.
       const guestCredentials = await contributionCredentials(!!user);
 
@@ -53,7 +57,7 @@ export const useOneTapRating = ({ placeId, rating, surfaceParams, onRate, onSave
         },
       });
       if (isPlacePage) {
-        askPlaceAgain(client, placeId);
+        void askPlaceAgain(client, placeId);
       } else {
         // Elsewhere the Place page's data is dropped rather than refetched, so the Place page loads fresh on the
         // next visit while the new Average rating stays out of this page view.
@@ -83,6 +87,7 @@ export const useOneTapRating = ({ placeId, rating, surfaceParams, onRate, onSave
     } finally {
       setPendingRating(null);
       isSavingRef.current = false;
+      endReplacing?.();
     }
   };
 

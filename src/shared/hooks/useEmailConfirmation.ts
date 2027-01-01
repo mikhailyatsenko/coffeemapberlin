@@ -6,6 +6,7 @@ import { client } from 'shared/config/apolloClient';
 import { type ConfirmEmailMutation, useConfirmEmailMutation } from 'shared/generated/graphql';
 import { checkAuth, useAuthStore } from 'shared/stores/auth';
 import { showResendConfirmationEmail, showSuccessfulSignUp } from 'shared/stores/modal';
+import { sendDeletions } from 'shared/stores/pendingDeletions';
 import { revalidatePlaces } from 'shared/stores/places';
 
 export const useEmailConfirmation = (
@@ -13,7 +14,7 @@ export const useEmailConfirmation = (
   token?: string | null,
   onConfirmationComplete?: () => void,
 ) => {
-  const { isAuthLoading } = useAuthStore();
+  const isAuthLoading = useAuthStore((s) => s.isAuthLoading);
   const hasProcessedRef = useRef(false);
 
   const onCompleted = useCallback(
@@ -69,7 +70,8 @@ export const useEmailConfirmation = (
       // if (user) {
       //   toast.error('Please log out before verifying email', { position: 'top-center' });
       // } else {
-      void confirmEmailMutation({ variables: { token, email } });
+      // Confirming signs in, and then a Guest's Review isn't the Guest's to delete.
+      void sendDeletions().then(async () => await confirmEmailMutation({ variables: { token, email } }));
       // }
     }
   }, [token, email, isAuthLoading, confirmEmailMutation]);

@@ -1,42 +1,25 @@
 import { useApolloClient } from '@apollo/client';
 import { useCallback } from 'react';
-import { useDeleteReviewMutation } from 'shared/generated/graphql';
 import { useHasProvenIdentity } from 'shared/hooks';
-import { refreshPlaceLists } from 'shared/lib/placeLists';
-import { askPlaceAgain, type DeleteOptions, removeReviewParts } from 'shared/lib/reviewCache';
+import { type DeleteOptions } from 'shared/lib/reviewCache';
 import { showLoginRequired } from 'shared/stores/modal';
-import { setPlaceNumbers } from 'shared/stores/places';
+import { deleteLater } from 'shared/stores/pendingDeletions';
 
+/** Deletes the person's Review of a Place, or a part of it, once the time to undo it is over. */
 export function useDeleteReview(placeId: string) {
   const client = useApolloClient();
   const hasProvenIdentity = useHasProvenIdentity();
-  const [deleteReview, { loading, error }] = useDeleteReviewMutation();
 
   const handleDeleteReview = useCallback(
-    async (reviewId: string, deleteOptions: DeleteOptions = 'deleteAll'): Promise<void> => {
+    (reviewId: string, deleteOptions: DeleteOptions = 'deleteAll', onUndo?: () => void) => {
       if (!hasProvenIdentity) {
         showLoginRequired();
         return;
       }
-      try {
-        const { data } = await deleteReview({
-          variables: { reviewId, deleteOptions },
-          // At once: until then the old Review would show, and a new mark, being a toggle, would turn the wrong way.
-          update: (cache, result) => {
-            if (result.data) removeReviewParts(cache, placeId, result.data.deleteReview, deleteOptions);
-          },
-        });
-        if (!data) return;
-        askPlaceAgain(client, placeId);
-        setPlaceNumbers(placeId, data.deleteReview);
-        refreshPlaceLists(client);
-      } catch (err) {
-        console.error('Error deleting review:', err);
-        throw err;
-      }
+      deleteLater({ client, placeId, reviewId, deleteOptions, onUndo });
     },
-    [client, hasProvenIdentity, deleteReview, placeId],
+    [client, hasProvenIdentity, placeId],
   );
 
-  return { handleDeleteReview, loading, error };
+  return { handleDeleteReview };
 }

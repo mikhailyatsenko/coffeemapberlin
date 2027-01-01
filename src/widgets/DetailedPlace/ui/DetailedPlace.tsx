@@ -9,6 +9,8 @@ import { usePlaceQuery } from 'shared/generated/graphql';
 import { type Characteristic } from 'shared/generated/graphql';
 import { getMapPath } from 'shared/lib/mapAddress';
 import { buildPlaceTags, getCurrentHours, isPermanentlyClosed } from 'shared/lib/pageTags';
+import { hidePendingMarks } from 'shared/lib/reviewCache';
+import { usePendingDeletions } from 'shared/stores/pendingDeletions';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 import { characteristicsMap } from 'shared/ui/CharacteristicCountsIcon';
 import { Modal } from 'shared/ui/Modal';
@@ -60,6 +62,7 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
   const { data: placeReviewsData, error: placeReviewsError } = usePlaceReviews(
     placeData?.place?.properties ? placeId : null,
   );
+  const pendingDeletions = usePendingDeletions(placeId);
   const ownReview = placeReviewsData?.placeReviews.ownReview;
   const ownReviewHasText = Boolean(ownReview?.text);
   const ownReviewPhotoCount = ownReview?.reviewImages ?? 0;
@@ -206,7 +209,10 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
     businessStatus,
   } = placeData.place.properties;
   // Filled by `place` only; falls back to all-zero counts elsewhere (see PlaceProperties.characteristicCounts).
-  const characteristicCounts = rawCharacteristicCounts ?? ZERO_CHARACTERISTIC_COUNTS;
+  const characteristicCounts = hidePendingMarks(
+    rawCharacteristicCounts ?? ZERO_CHARACTERISTIC_COUNTS,
+    pendingDeletions,
+  );
   return (
     <div className={cls.page}>
       <PageHead

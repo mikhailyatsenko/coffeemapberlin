@@ -4,6 +4,7 @@ import { Toaster } from 'react-hot-toast';
 import { useLocation, matchPath } from 'react-router-dom';
 import { Footer } from 'widgets/Footer';
 import { Navbar } from 'widgets/Navbar';
+import { UndoDeletion } from 'features/UndoDeletion';
 import { RoutePaths } from 'shared/constants';
 import { checkAuth } from 'shared/stores/auth';
 
@@ -26,6 +27,7 @@ const App = () => {
       <Navbar />
       <AppRouter />
       {!matchPath(RoutePaths.main, location.pathname) && <Footer />}
+      <UndoDeletion />
       <Toaster position="bottom-center" />
     </GoogleOAuthProvider>
   );

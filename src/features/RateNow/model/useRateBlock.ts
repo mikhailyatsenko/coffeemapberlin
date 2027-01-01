@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useDeleteReview } from 'shared/api';
 import { type Characteristic } from 'shared/generated/graphql';
+import { useHasProvenIdentity } from 'shared/hooks';
 import { trackEvent } from 'shared/lib/analytics';
 import { useAuthStore } from 'shared/stores/auth';
 
@@ -34,6 +36,9 @@ export const useRateBlock = ({
   }
   // Known as soon as a Rating saves, before the caller's Reviews refetch.
   const [savedReviewId, setSavedReviewId] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const { handleDeleteReview } = useDeleteReview(placeId);
+  const hasProvenIdentity = useHasProvenIdentity();
   const [isChanging, setIsChanging] = useState(false);
   const [isThanked, setIsThanked] = useState(false);
   // Not asked again in this page view: skipped, or removed from "Your marks". Kept here so it outlives a failed Rating.
@@ -50,6 +55,8 @@ export const useRateBlock = ({
   const currentRating = tappedRating ?? rating ?? null;
   const showsBeans = isChanging || currentRating === null;
   const reviewId = savedReviewId ?? ownReviewId;
+  // Only a Rating that the server has: one still being saved can't be removed.
+  const canRemove = Boolean(rating) && !isSaving && Boolean(reviewId) && hasProvenIdentity;
   const offersReviewText =
     currentRating !== null && !hasReviewText && getRemainingQuestions(characteristicCounts, dismissed).length === 0;
 
@@ -101,17 +108,20 @@ export const useRateBlock = ({
   const handleRate = (newRating: number) => {
     pendingFocusRef.current = {};
     setTappedRating(newRating);
+    setIsSaving(true);
     setIsThanked(true);
     setIsChanging(false);
   };
 
   const handleSaved = (_rating: number, newReviewId: string) => {
     setSavedReviewId(newReviewId);
+    setIsSaving(false);
   };
 
   const handleSaveFailed = () => {
     pendingFocusRef.current = {};
     setTappedRating(null);
+    setIsSaving(false);
     setIsThanked(false);
     setIsChanging(true);
   };
@@ -119,6 +129,17 @@ export const useRateBlock = ({
   const startChange = () => {
     pendingFocusRef.current = {};
     setIsChanging(true);
+  };
+
+  const removeRating = () => {
+    if (!reviewId) return;
+    const moveFocus = () => {
+      pendingFocusRef.current = {};
+    };
+    moveFocus();
+    setTappedRating(null);
+    setIsThanked(false);
+    handleDeleteReview(reviewId, 'deleteRating', moveFocus);
   };
 
   const dismiss = (characteristic: Characteristic) => {
@@ -151,6 +172,8 @@ export const useRateBlock = ({
     handleSaved,
     handleSaveFailed,
     startChange,
+    canRemove,
+    removeRating,
     dismissed,
     dismiss,
     saving,

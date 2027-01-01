@@ -6,6 +6,7 @@ import { contributionCredentials } from 'shared/lib/guest';
 import { type PhotoFailureReason, usePhotoUpload } from 'shared/lib/photoUpload';
 import { getSaveErrorReason } from 'shared/lib/saveError';
 import { useAuthStore } from 'shared/stores/auth';
+import { settleDeletions } from 'shared/stores/pendingDeletions';
 
 import { PLACE_PAGE_SURFACE } from '../../../constants/surface';
 import { getActor } from '../../../lib/getActor';
@@ -68,6 +69,8 @@ export const useAddPhotos = ({ placeId, reviewId, reviewPhotoCount, hasReviewTex
 
     let guestCredentials;
     try {
+      // It would take the new Photos along.
+      await settleDeletions(placeId);
       // Reuses the Guest identity the Rating created, so there is no captcha again.
       guestCredentials = await contributionCredentials(!!user);
     } catch (error) {
