@@ -62,7 +62,7 @@ Implemented. The facts are `components/PlaceFacts`, the buttons `components/Plac
 | CLS at 390 | 0 | 0 |
 | CLS at 1440 | 0.12-0.14 | 0 |
 
-The spread is the local machine's, so the times say "no worse", not "faster". CLS is the same with `placeReviews` late by 2-3 s, and at 768 and 1024. As a User with a Rating the page itself adds 0 as well, also when `placeReviews` and the answer about the User are both late; the Navbar's avatar adds 0.0003, as before.
+The very first load of each build at 390 was the slowest: 1144 ms before, 1276 ms after (left out of the row above). The spread is the local machine's, so the times say "no worse", not "faster". CLS is the same with `placeReviews` late by 2-3 s, and at 768 and 1024. As a User with a Rating the page itself adds 0 as well, also when `placeReviews` and the answer about the User are both late; the Navbar's avatar adds 0.0003, as before.
 
 Small decisions:
 
