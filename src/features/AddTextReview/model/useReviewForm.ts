@@ -1,9 +1,9 @@
 import { debounce } from 'lodash-es';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isUploadable, MAX_PHOTOS, usePhotoUpload } from 'shared/lib/photoUpload';
-import { getReviewPhotos } from 'shared/lib/reviewPhotos';
 import { type AddTextReviewFormProps } from '../types';
 import { useAddTextReviewDraftStore } from './draftStore';
+import { usePhotoRemoval } from './usePhotoRemoval';
 import { useSubmitReview } from './useSubmitReview';
 
 /** One array for every render, so that nothing seems to have changed. */
@@ -27,16 +27,20 @@ export const useReviewForm = ({
   const [text, setText] = useState(initialValue || draftText);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const [markedNumbers, setMarkedNumbers] = useState(NO_PHOTOS);
+  const { savedPhotos, removedPhotoNumbers, keptPhotoNumbers, toggleRemoval, resetRemoval } = usePhotoRemoval({
+    placeId,
+    isEditing,
+    reviewId,
+    photoNumbers,
+  });
+  const photoUpload = usePhotoUpload(keptPhotoNumbers);
   const [isUndoRefused, setIsUndoRefused] = useState(false);
-  const removedPhotoNumbers = isEditing ? markedNumbers.filter((number) => photoNumbers.includes(number)) : NO_PHOTOS;
-  const photoUpload = usePhotoUpload(photoNumbers.filter((number) => !removedPhotoNumbers.includes(number)));
   const { photos, room, roomNotice, isPreparing, isUploading } = photoUpload;
 
   /** The form can stay on the page after an edit: a Review without Review text is still offered one. */
   const resetPhotos = () => {
     if (!isEditing) return;
-    setMarkedNumbers(NO_PHOTOS);
+    resetRemoval();
     setIsUndoRefused(false);
     photoUpload.removeAll();
   };
@@ -93,17 +97,6 @@ export const useReviewForm = ({
     };
   }, [debouncedSetDraft]);
 
-  const savedPhotos = useMemo(
-    () =>
-      isEditing && reviewId
-        ? getReviewPhotos(placeId, reviewId, photoNumbers).map((photo) => ({
-            ...photo,
-            isMarkedForRemoval: markedNumbers.includes(photo.photoNumber),
-          }))
-        : [],
-    [isEditing, placeId, reviewId, photoNumbers, markedNumbers],
-  );
-
   const uploadProgress = useMemo(() => {
     const uploadable = photos.filter(isUploadable);
     const saved = uploadable.filter((photo) => photo.status === 'saved');
@@ -124,15 +117,11 @@ export const useReviewForm = ({
     if (!initialValue) debouncedSetDraft(next);
   };
 
-  const toggleRemoval = (photoNumber: number) => {
-    const isMarked = markedNumbers.includes(photoNumber);
+  const handleToggleRemoval = (photoNumber: number) => {
     // Its place went to a new Photo meanwhile.
-    const isRefused = isMarked && room === 0;
+    const isRefused = removedPhotoNumbers.includes(photoNumber) && room === 0;
     setIsUndoRefused(isRefused);
-    if (isRefused) return;
-    setMarkedNumbers((numbers) =>
-      isMarked ? numbers.filter((number) => number !== photoNumber) : [...numbers, photoNumber],
-    );
+    if (!isRefused) toggleRemoval(photoNumber);
   };
 
   const addPhotos = async (files: File[]) => {
@@ -170,7 +159,7 @@ export const useReviewForm = ({
       onAdd: addPhotos,
       onRemove: photoUpload.remove,
       onRemoveAll: photoUpload.removeAll,
-      onToggleRemoval: toggleRemoval,
+      onToggleRemoval: handleToggleRemoval,
     },
     uploadProgress,
     isSubmitting,

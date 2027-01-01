@@ -4,7 +4,7 @@
 
 **Blocked by:** 01; backend `.scratch/place-and-reviews/issues/02-remove-one-photo.md` (on the local backend already)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -25,15 +25,31 @@
 
 ## Acceptance criteria
 
-- [ ] A Review with 3 Photos: remove the second, save; 1 and 3 stay in the card, the lightbox and after a reload
-- [ ] Cancel and Undo change nothing
-- [ ] 10 Photos: remove one, add one in the same edit
-- [ ] A Review with Photos and no text can be edited
-- [ ] A failed removal tells, and the Photo is still there
-- [ ] The thumbnails shift nothing while loading; keyboard and names for screen readers ("Remove photo 2")
-- [ ] 390, 768 and 1440
-- [ ] Tests cover this
+- [x] A Review with 3 Photos: remove the second, save; 1 and 3 stay in the card, the lightbox and after a reload
+- [x] Cancel and Undo change nothing
+- [x] 10 Photos: remove one, add one in the same edit
+- [x] A Review with Photos and no text can be edited
+- [x] A failed removal tells, and the Photo is still there
+- [x] The thumbnails shift nothing while loading; keyboard and names for screen readers ("Remove photo 2")
+- [x] 390, 768 and 1440
+- [x] Tests cover this
 
 ## Comments
 
 - Local backend: ImageKit is a stand-in that accepts everything and stores nothing, so a newly uploaded Photo is a broken image there. The Photos of the seeded Reviews are real.
+
+Implemented. The form's logic moved from `ui/` to `model/useReviewForm.ts`, `usePhotoRemoval.ts` and `api/useRemovePhotos.ts`.
+
+Small decisions:
+
+- **The addresses** are built in `shared/lib/reviewPhotos` now, as the form needs them as well as the card; `getReviewImages.ts` is gone.
+- **Undo when the freed place is taken** by a new Photo is refused, with "Remove a new photo first: 10 photos are the most allowed".
+- **"Remove photo 2" counts the place in the row**, not the Photo's number, which may have gaps.
+- **"Remove all" becomes "Remove all new"** next to saved Photos, as it only takes the picked ones.
+- **Cancel** also forgets the picked Photos. In a Review without text the form stays open for a text; what was typed there stays, as the draft it is. The focus goes to the heading "Reviews".
+- **The card comes back only with the new text and Photos**: the cache gets them before the form closes.
+- **"Cancel Upload" during the removals** lets the one on its way end, so that its result is known, and keeps the form open with the rest still marked. A Guest isn't told "review submitted" after cancelling.
+- **The toast about a failed removal** comes after the Reviews were asked for again, and only if the Photo is really still there: it may be gone with a lost answer or from another tab.
+- **The rate block** drops the thumbnail of a Photo added there and then removed in the form. For that an upload now remembers the number its Photo got.
+
+Checked in the browser with the local backend, as a User: a Review without text at 390 and 768 (remove, add, save, reload, lightbox); a Review with text at 1440 (7 Photos filled up to 10, one replaced, Undo refused, the keyboard, a removal that fails on the network); cancelling during the removals at 390. Only in tests: a waiting deletion of ticket 01 settled first, a Photo already gone. As a Guest, only the text and uploads are tested as such with the form; the removal sends no credentials of its own, as they go in the headers of every request.

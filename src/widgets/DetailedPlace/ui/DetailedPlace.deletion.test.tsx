@@ -8,6 +8,8 @@ import { ZERO_CHARACTERISTIC_COUNTS } from 'shared/constants';
 import { type PlaceReviewsQuery } from 'shared/generated/graphql';
 import { clearGuestIdentity, writeGuestIdentity } from 'shared/lib/guest';
 import { setUser } from 'shared/stores/auth';
+import { ModalContentVariant } from 'shared/stores/modal/constants';
+import { useModalStore } from 'shared/stores/modal/hooks';
 import { usePendingDeletionsStore } from 'shared/stores/pendingDeletions';
 import { DetailedPlace } from './DetailedPlace';
 
@@ -207,6 +209,7 @@ beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   changes = [];
   failing = [];
+  useModalStore.setState({ modalContentVariant: ModalContentVariant.Hidden });
   setUser(null);
   writeGuestIdentity({ guestId: 'guest-1', guestSecret: 'secret-1' });
 });
@@ -660,6 +663,36 @@ describe('DetailedPlace when the person edits the Photos of their Review', () =>
     expect(changes).toEqual(['DeleteReviewPhoto 1', 'DeleteReviewPhoto 2', 'UploadReviewImage']);
     expect(screen.getByText('Some photos could not be removed')).toBeInTheDocument();
     expect(cardPhotos()).toEqual(['image_1', 'image_2', 'image_3']);
+  });
+
+  it('keeps the form with the rest to do when the saving is cancelled during the removals', async () => {
+    await openPlace({ photos: [1, 2, 3] });
+    fireEvent.click(button('Edit my feedback'));
+    fireEvent.click(button('Remove photo 1'));
+    fireEvent.click(button('Remove photo 2'));
+    fireEvent.click(button('Update review'));
+    await pass(10);
+    fireEvent.click(button('Cancel submission and photo upload'));
+    await pass(500);
+
+    expect(changes).toEqual(['DeleteReviewPhoto 1']);
+    expect(formPhotos()).toEqual(['Photo 1, will be removed', 'Photo 2']);
+    expect(button('Update review')).toBeEnabled();
+    expect(useModalStore.getState().modalContentVariant).toBe(ModalContentVariant.Hidden);
+  });
+
+  it('reports no failure for a Photo that turns out to be gone', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    failing = ['DeleteReviewPhoto'];
+    await openPlace({ photos: [1, 2] });
+    fireEvent.click(button('Edit my feedback'));
+    fireEvent.click(button('Remove photo 1'));
+    // Removed in another tab, or by a request whose answer was lost.
+    own = { ...own, photos: [2] };
+    await save();
+
+    expect(screen.queryByText('Some photos could not be removed')).not.toBeInTheDocument();
+    expect(cardPhotos()).toEqual(['image_2']);
   });
 
   it('sends a waiting removal of the Rating before the change', async () => {

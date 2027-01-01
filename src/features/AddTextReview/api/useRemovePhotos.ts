@@ -17,7 +17,8 @@ const isGone = (error: unknown) =>
 
 /**
  * Removes Photos of the person's Review one after another: the server takes only one change of its Photos at a time.
- * Resolves with the numbers of those left, if any went, and with how many couldn't be removed.
+ * Resolves with the numbers of those left, if any went, and of those that couldn't be removed. An abort lets the removal
+ * on its way end, so that the result is known, and stops before the next one.
  */
 export const useRemovePhotos = () => {
   const [deleteReviewPhoto] = useDeleteReviewPhotoMutation();
@@ -25,28 +26,28 @@ export const useRemovePhotos = () => {
   return useCallback(
     async ({ reviewId, photoNumbers, removedPhotoNumbers, signal }: RemovePhotosParams) => {
       let left: number[] | undefined;
-      let failedCount = 0;
+      const failedPhotoNumbers: number[] = [];
+      let aborted = false;
 
       for (const photoNumber of removedPhotoNumbers) {
-        if (signal.aborted) break;
+        if (signal.aborted) {
+          aborted = true;
+          break;
+        }
         try {
-          const { data } = await deleteReviewPhoto({
-            variables: { reviewId, photoNumber },
-            context: { fetchOptions: { signal } },
-          });
+          const { data } = await deleteReviewPhoto({ variables: { reviewId, photoNumber } });
           if (data) left = data.deleteReviewPhoto.photoNumbers;
         } catch (error) {
-          if (signal.aborted) break;
           if (isGone(error)) {
             left = (left ?? photoNumbers).filter((number) => number !== photoNumber);
           } else {
-            failedCount += 1;
+            failedPhotoNumbers.push(photoNumber);
             console.error('Error removing a photo:', error);
           }
         }
       }
 
-      return { photoNumbers: left, failedCount };
+      return { photoNumbers: left, failedPhotoNumbers, aborted };
     },
     [deleteReviewPhoto],
   );

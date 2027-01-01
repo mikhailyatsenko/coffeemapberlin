@@ -41,7 +41,7 @@ export const AddTextReviewForm: React.FC<AddTextReviewFormProps> = (formProps) =
   const imagesId = `review-images-${placeId}`;
 
   const getSubmitLabel = () => {
-    if (isUploading) return `Uploading images... ${uploadProgress}%`;
+    if (isUploading) return `Uploading photos... ${uploadProgress}%`;
     if (isSubmitting) return 'Sending review ...';
     return isEditing ? 'Update review' : 'Submit review';
   };
@@ -101,7 +101,7 @@ export const AddTextReviewForm: React.FC<AddTextReviewFormProps> = (formProps) =
               theme="error"
               type="button"
               onClick={cancelSubmit}
-              aria-label="Cancel submission and image upload"
+              aria-label="Cancel submission and photo upload"
             >
               Cancel Upload
             </RegularButton>
@@ -118,7 +118,7 @@ export const AddTextReviewForm: React.FC<AddTextReviewFormProps> = (formProps) =
 
         {isSubmitting && (
           <div id="loading-status" className="sr-only" aria-live="polite">
-            {isUploading ? `Processing images... ${uploadProgress}%` : 'Submitting review...'}
+            {isUploading ? `Processing photos... ${uploadProgress}%` : 'Submitting review...'}
           </div>
         )}
       </fieldset>

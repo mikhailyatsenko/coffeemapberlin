@@ -1,7 +1,7 @@
-import { useApolloClient } from '@apollo/client';
+import { type ApolloCache, useApolloClient } from '@apollo/client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { useAddTextReviewMutation, PlaceReviewsDocument } from 'shared/generated/graphql';
+import { useAddTextReviewMutation, PlaceReviewsDocument, type PlaceReviewsQuery } from 'shared/generated/graphql';
 import { contributionCredentials } from 'shared/lib/guest';
 import { type UploadResult, type UploadTarget } from 'shared/lib/photoUpload';
 import { getPlaceRequest, writeReview } from 'shared/lib/reviewCache';
@@ -28,6 +28,14 @@ interface ReviewChange {
   /** The numbers of the Photos to remove. */
   removedPhotoNumbers: number[];
 }
+
+/** Whether the Review still has any of these Photos, as far as the page knows. */
+const hasAnyPhoto = (cache: ApolloCache<unknown>, placeId: string, reviewId: string, photoNumbers: number[]) => {
+  const reviews = cache.readQuery<PlaceReviewsQuery>({ query: PlaceReviewsDocument, variables: { placeId } })
+    ?.placeReviews.reviews;
+  if (!reviews) return true;
+  return !!reviews.find(({ id }) => id === reviewId)?.photoNumbers.some((number) => photoNumbers.includes(number));
+};
 
 /** Saves the Review text, if any, then removes Photos from that Review and uploads the picked ones to it. */
 export const useSubmitReview = ({
@@ -71,14 +79,21 @@ export const useSubmitReview = ({
           reviewId = result.data?.addTextReview.reviewId;
         }
 
+        const refreshReviews = async () => {
+          // Asked for before the change was saved, so its answer must not come last.
+          await getPlaceRequest(placeId);
+          await client.refetchQueries({ include: [PlaceReviewsDocument] });
+        };
+        let reportFailedRemovals = () => {};
+
         if (reviewId) {
+          const savedReviewId = reviewId;
           // First, as they make room for the new ones.
           const removal = await removePhotos({ reviewId, photoNumbers, removedPhotoNumbers, signal });
-          const upload = await uploadPhotos({ reviewId, guestCredentials, signal });
-          const { failures, aborted } = upload;
+          const upload = removal.aborted ? null : await uploadPhotos({ reviewId, guestCredentials, signal });
 
           // At once, so that the card doesn't come back with the old text and Photos.
-          const newPhotoNumbers = upload.photoNumbers ?? removal.photoNumbers;
+          const newPhotoNumbers = upload?.photoNumbers ?? removal.photoNumbers;
           writeReview(client.cache, placeId, reviewId, {
             ...(text && { text }),
             ...(newPhotoNumbers && { photoNumbers: newPhotoNumbers }),
@@ -86,13 +101,23 @@ export const useSubmitReview = ({
           // Apollo tells the page about it in a timeout of its own; the form closes after that one.
           await new Promise((resolve) => setTimeout(resolve));
 
-          if (removal.failedCount > 0 && !aborted) {
-            toast.error('Some photos could not be removed');
+          // Only after the Reviews have come again: a Photo may be gone although its removal failed here.
+          reportFailedRemovals = () => {
+            const { failedPhotoNumbers } = removal;
+            if (failedPhotoNumbers.length && hasAnyPhoto(client.cache, placeId, savedReviewId, failedPhotoNumbers)) {
+              toast.error('Some photos could not be removed');
+            }
+          };
+
+          // Cancelled before everything was removed: the form stays, with what is still to do.
+          if (!upload) {
+            await refreshReviews().finally(reportFailedRemovals);
+            return;
           }
 
           // The review itself is saved and consistent — it simply has fewer
           // photos than intended, so it is left in place either way.
-          if (failures.length > 0 && !aborted) {
+          if (upload.failures.length > 0 && !upload.aborted) {
             toast.error('Some photos could not be uploaded');
           }
         }
@@ -101,11 +126,9 @@ export const useSubmitReview = ({
         setIsSubmitting(false);
         onSubmitted?.();
 
-        // Asked for before the text was saved, so its answer must not come last.
-        await getPlaceRequest(placeId);
-        await client.refetchQueries({ include: [PlaceReviewsDocument] });
+        await refreshReviews().finally(reportFailedRemovals);
 
-        if (!user) {
+        if (!user && !signal.aborted) {
           showGuestReviewSubmitted();
         }
       } catch (err) {
