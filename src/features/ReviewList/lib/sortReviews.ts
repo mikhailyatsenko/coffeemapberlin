@@ -1,7 +1,6 @@
-// import { type Review } from '../types';
-import { type Review } from 'shared/generated/graphql';
+import { type PlaceReview } from 'shared/lib/reviewCache';
 
-export const sortReviews = (reviews: Review[]) => {
+export const sortReviews = (reviews: PlaceReview[]) => {
   return [...reviews].sort((a, b) => {
     if (a.isOwnReview) return -1;
     if (b.isOwnReview) return 1;

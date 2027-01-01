@@ -9,8 +9,6 @@ const renderBlock = (props: Partial<React.ComponentProps<typeof ReviewsBlock>> =
       <ReviewsBlock
         placeId="place-1"
         isEditingReview={false}
-        ownReviewHasText={false}
-        ownReviewPhotoCount={0}
         editInitialText=""
         displayedReviews={[]}
         onSubmitted={() => {}}
@@ -31,7 +29,7 @@ describe('ReviewsBlock with no Reviews', () => {
   });
 
   it('hides the prompt when there is no form to go to', () => {
-    renderBlock({ ownReviewHasText: true });
+    renderBlock({ ownReview: { id: 'review-1', text: 'Great coffee', photoNumbers: [] } });
 
     expect(screen.getByText('There are no reviews yet.')).toBeInTheDocument();
     expect(screen.queryByText(/Be first to/)).not.toBeInTheDocument();

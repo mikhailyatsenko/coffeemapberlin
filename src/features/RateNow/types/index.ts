@@ -48,8 +48,8 @@ export interface RateBlockProps extends Pick<OneTapRatingProps, 'placeId' | 'rat
   onAddReviewText: () => void;
   /** The person's own Review for the Place, if any. */
   ownReviewId?: string;
-  /** How many Photos the person's own Review has. */
-  ownReviewPhotoCount: number;
+  /** The numbers of the Photos of the person's own Review. */
+  ownReviewPhotoNumbers?: number[];
   ref?: React.Ref<RateBlockHandle>;
 }
 

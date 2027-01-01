@@ -309,7 +309,7 @@ describe('OneTapRating on the Place page', () => {
     userRating: 2,
     characteristics: null,
     isOwnReview: true,
-    reviewImages: 0,
+    photoNumbers: [],
     isGoogleReview: false,
   };
   const reviewsQuery = { query: PlaceReviewsDocument, variables: { placeId } };

@@ -3,11 +3,11 @@ import React, { useState, useMemo, useRef } from 'react';
 import Lightbox, { type ZoomRef } from 'yet-another-react-lightbox';
 import { Zoom } from 'yet-another-react-lightbox/plugins';
 import { type Characteristic } from 'shared/generated/graphql';
+import { getReviewPhotos } from 'shared/lib/reviewPhotos';
 import { CharacteristicIcon } from 'shared/ui/CharacteristicIcon';
 import BeanIcon from 'shared/ui/RatingWidget/ui/BeanIcon';
 import DeleteIcon from '../../../assets/delete-icon.svg?react';
 import EditIcon from '../../../assets/edit-icon.svg?react';
-import { getReviewImages } from '../utils/getReviewImages';
 import cls from './ReviewCard.module.scss';
 import 'yet-another-react-lightbox/styles.css';
 interface ReviewCardProps {
@@ -17,7 +17,8 @@ interface ReviewCardProps {
   userName: string;
   reviewText?: string;
   rating?: number;
-  reviewImages: number;
+  /** The numbers of the Review's Photos. */
+  photoNumbers: number[];
   isOwnReview?: boolean;
   /** Whether the viewer proved ownership (signed-in User or stored Guest identity). */
   canDelete?: boolean;
@@ -36,7 +37,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
   userName,
   reviewText,
   rating,
-  reviewImages,
+  photoNumbers,
   isOwnReview,
   canDelete,
   handleDeleteReview,
@@ -47,12 +48,9 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
   const [openLightbox, setOpenLightbox] = useState(false);
   const [imgLightboxIndex, setImgLightboxIndex] = useState(0);
   const zoomRef = useRef<ZoomRef>(null);
-  const reviewImagesList = useMemo(
-    () => getReviewImages(placeId, reviewId, reviewImages),
-    [placeId, reviewId, reviewImages],
-  );
+  const photos = useMemo(() => getReviewPhotos(placeId, reviewId, photoNumbers), [placeId, reviewId, photoNumbers]);
   return (
-    (reviewText || reviewImages > 0) && (
+    (reviewText || photoNumbers.length > 0) && (
       <div className={`${cls.reviewCard} ${isOwnReview ? cls.ownReview : ''}`}>
         {isGoogleReview && <div className={cls.googleReviewInfo}>This review was imported from Google Maps.</div>}
         <div className={cls.userInfo}>
@@ -73,13 +71,13 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
 
         <p className={cls.reviewText}>{!reviewText && rating ? `Rated: ${rating}` : reviewText}</p>
 
-        {!!reviewImagesList && (
+        {!!photos.length && (
           <>
             <div className={cls.reviewImages}>
-              {reviewImagesList.map((url, idx) => (
+              {photos.map(({ url, thumbnailUrl }, idx) => (
                 <img
                   key={url}
-                  src={`${url}?tr=if-ar_gt_1,w-200,if-else,h-200,if-end`}
+                  src={thumbnailUrl}
                   alt=""
                   className={cls.reviewImage}
                   onClick={() => {
@@ -96,7 +94,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
               close={() => {
                 setOpenLightbox(false);
               }}
-              slides={reviewImagesList.map((url) => ({ src: url }))}
+              slides={photos.map(({ url }) => ({ src: url }))}
               index={imgLightboxIndex}
               on={{
                 view: ({ index }) => {

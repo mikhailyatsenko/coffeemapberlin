@@ -1,18 +1,17 @@
 import React, { useRef } from 'react';
 import { AddTextReviewForm } from 'features/AddTextReview';
 import { ReviewList } from 'features/ReviewList';
-import { type Review } from 'shared/generated/graphql';
+import { type PlaceReview } from 'shared/lib/reviewCache';
 import { REVIEW_TEXT_SELECTOR } from '../../../constants/reviewText';
 import cls from '../../../ui/DetailedPlace.module.scss';
 
 interface ReviewsBlockProps {
   placeId: string;
   isEditingReview: boolean;
-  ownReviewHasText: boolean;
-  /** Photos the person's own Review already has. */
-  ownReviewPhotoCount: number;
+  /** The person's own Review of the Place, if any. */
+  ownReview?: Pick<PlaceReview, 'id' | 'text' | 'photoNumbers'>;
   editInitialText: string;
-  displayedReviews: Review[];
+  displayedReviews: PlaceReview[];
   onSubmitted: () => void;
   onCancel: () => void;
   onEditReview: (text: string) => void;
@@ -21,8 +20,7 @@ interface ReviewsBlockProps {
 export const ReviewsBlock: React.FC<ReviewsBlockProps> = ({
   placeId,
   isEditingReview,
-  ownReviewHasText,
-  ownReviewPhotoCount,
+  ownReview,
   editInitialText,
   displayedReviews,
   onSubmitted,
@@ -30,7 +28,7 @@ export const ReviewsBlock: React.FC<ReviewsBlockProps> = ({
   onEditReview,
 }) => {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const isFormShown = isEditingReview || !ownReviewHasText;
+  const isFormShown = isEditingReview || !ownReview?.text;
 
   const focusReviewText = () => {
     document.querySelector<HTMLTextAreaElement>(REVIEW_TEXT_SELECTOR)?.focus();
@@ -50,10 +48,16 @@ export const ReviewsBlock: React.FC<ReviewsBlockProps> = ({
         <AddTextReviewForm
           id="review-form"
           placeId={placeId}
+          isEditing={isEditingReview}
+          reviewId={ownReview?.id}
           initialValue={isEditingReview ? editInitialText : ''}
-          existingPhotoCount={ownReviewPhotoCount}
+          photoNumbers={ownReview?.photoNumbers}
           onSubmitted={onSubmitted}
-          onCancel={onCancel}
+          onCancel={() => {
+            onCancel();
+            // The button that was pressed goes with the form, or with its "Cancel".
+            focusHeading();
+          }}
         />
       )}
 

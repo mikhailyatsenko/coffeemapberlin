@@ -181,6 +181,13 @@ export interface CoordinatesInput {
   lng: Scalars['Float']['input'];
 }
 
+export interface DeleteReviewPhotoResult {
+  __typename?: 'DeleteReviewPhotoResult';
+  /** The numbers of the Photos still there, ascending. */
+  photoNumbers: Array<Scalars['Int']['output']>;
+  reviewId: Scalars['ID']['output'];
+}
+
 export interface DeleteReviewResult {
   __typename?: 'DeleteReviewResult';
   averageRating: Scalars['Float']['output'];
@@ -294,6 +301,12 @@ export interface Mutation {
    */
   deletePlaceSuggestionPhoto: Scalars['Boolean']['output'];
   deleteReview: DeleteReviewResult;
+  /**
+   * Removes one Photo of the caller's own Review, by its number in
+   * `Review.photoNumbers`. The other Photos keep their numbers. A Photo already
+   * removed still succeeds, so a retry is safe.
+   */
+  deleteReviewPhoto: DeleteReviewPhotoResult;
   loginWithGoogle?: Maybe<AuthPayload>;
   logout?: Maybe<LogoutResponse>;
   /**
@@ -386,6 +399,12 @@ export interface MutationdeletePlaceSuggestionPhotoArgs {
 
 export interface MutationdeleteReviewArgs {
   deleteOptions: Scalars['String']['input'];
+  reviewId: Scalars['ID']['input'];
+}
+
+
+export interface MutationdeleteReviewPhotoArgs {
+  photoNumber: Scalars['Int']['input'];
   reviewId: Scalars['ID']['input'];
 }
 
@@ -574,13 +593,13 @@ export interface PlaceProperties {
   openingHours?: Maybe<OpeningHour[]>;
   /** The Ortsteil the Place's coordinates are in, null outside the seven. Filled by place only, null elsewhere. */
   ortsteil?: Maybe<Ortsteil>;
-  /** The Characteristics the caller marked in their own Review. Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere. */
+  /** The Characteristics the caller marked in their own Review. Filled by filteredPlaces, neighborhoodShortlists, collection and nearbyPlaces only, null elsewhere. */
   ownCharacteristics?: Maybe<Characteristic[]>;
-  /** The caller's own Rating (User or Guest). Filled by filteredPlaces, neighborhoodShortlists and collection only, null elsewhere. */
+  /** The caller's own Rating (User or Guest). Filled by filteredPlaces, neighborhoodShortlists, collection and nearbyPlaces only, null elsewhere. */
   ownRating?: Maybe<Scalars['Int']['output']>;
   phone?: Maybe<Scalars['String']['output']>;
   ratingCount: Scalars['Int']['output'];
-  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by places, filteredPlaces, neighborhoodShortlists and collection only, empty elsewhere. */
+  /** The Shortlists whose Amenities the Place has, in Shortlist order; the Shortlists' Average rating threshold does not apply. Filled by places, filteredPlaces, neighborhoodShortlists, collection and nearbyPlaces only, empty elsewhere. */
   shortlistIds: ShortlistId[];
   website?: Maybe<Scalars['String']['output']>;
 }
@@ -716,6 +735,13 @@ export interface Query {
    * Text Search). A bad token fails like every other admin operation.
    */
   findGoogleIdsForSuggestion: GoogleIdCandidate[];
+  /**
+   * Up to four visible Places within 3 km of this one with an Average rating of at
+   * least 4.0, nearest first. Those that share a Shortlist theme with it are
+   * chosen before the others. Works for a closed Place too; an unknown id is a
+   * NOT_FOUND error.
+   */
+  nearbyPlaces: Place[];
   neighborhoodShortlists: Shortlist[];
   place: Place;
   placeReviews: PlaceReviews;
@@ -758,6 +784,11 @@ export interface QueryfilteredPlacesArgs {
 export interface QueryfindGoogleIdsForSuggestionArgs {
   id: Scalars['ID']['input'];
   token: Scalars['String']['input'];
+}
+
+
+export interface QuerynearbyPlacesArgs {
+  placeId: Scalars['ID']['input'];
 }
 
 
@@ -806,7 +837,16 @@ export interface Review {
   id: Scalars['ID']['output'];
   isGoogleReview: Scalars['Boolean']['output'];
   isOwnReview: Scalars['Boolean']['output'];
+  /**
+   * The numbers of the Photos that are there, ascending. Photo N is the file
+   * `image_N.jpg` in the Review's folder. May have gaps.
+   */
+  photoNumbers: Array<Scalars['Int']['output']>;
   placeId: Scalars['ID']['output'];
+  /**
+   * The highest number in `photoNumbers`, 0 when there are none. Kept for older
+   * clients; use `photoNumbers`: a Photo below this number may have been removed.
+   */
   reviewImages: Scalars['Int']['output'];
   text?: Maybe<Scalars['String']['output']>;
   userAvatar?: Maybe<Scalars['String']['output']>;
@@ -887,7 +927,9 @@ export interface UploadPlaceSuggestionPhotoResponse {
 
 export interface UploadReviewImageResponse {
   __typename?: 'UploadReviewImageResponse';
-  /** Number of images stored for the review after this upload. */
+  /** The numbers of the Photos that are there after this upload, ascending. */
+  photoNumbers: Array<Scalars['Int']['output']>;
+  /** The number of the Photo just stored, the highest of the Review. */
   reviewImages: Scalars['Int']['output'];
 }
 
@@ -902,13 +944,27 @@ export interface User {
   lastActive?: Maybe<Scalars['String']['output']>;
 }
 
+/** One of the caller's own Reviews, with what a list shows of its Place. */
 export interface UserReviewActivity {
   __typename?: 'UserReviewActivity';
+  /** The Place's Average rating, null without Ratings. */
   averageRating?: Maybe<Scalars['Float']['output']>;
+  /** The Characteristics marked in this Review. */
+  characteristics: Characteristic[];
   createdAt: Scalars['String']['output'];
+  /** The Review's id, as `deleteReview` takes it. */
+  id: Scalars['ID']['output'];
+  /** The numbers of the Photos that are there, as in `Review.photoNumbers`. */
+  photoNumbers: Array<Scalars['Int']['output']>;
+  placeAddress: Scalars['String']['output'];
   placeId: Scalars['ID']['output'];
+  /** Empty when the Place has none. */
+  placeImage: Scalars['String']['output'];
   placeName: Scalars['String']['output'];
+  placeNeighborhood?: Maybe<Scalars['String']['output']>;
   rating?: Maybe<Scalars['Int']['output']>;
+  /** How many Ratings the Place has. */
+  ratingCount: Scalars['Int']['output'];
   reviewText?: Maybe<Scalars['String']['output']>;
 }
 
@@ -1239,7 +1295,15 @@ export type UploadReviewImageMutationVariables = Exact<{
 }>;
 
 
-export interface UploadReviewImageMutation { __typename?: 'Mutation', uploadReviewImage: { __typename?: 'UploadReviewImageResponse', reviewImages: number } }
+export interface UploadReviewImageMutation { __typename?: 'Mutation', uploadReviewImage: { __typename?: 'UploadReviewImageResponse', photoNumbers: number[] } }
+
+export type DeleteReviewPhotoMutationVariables = Exact<{
+  reviewId: Scalars['ID']['input'];
+  photoNumber: Scalars['Int']['input'];
+}>;
+
+
+export interface DeleteReviewPhotoMutation { __typename?: 'Mutation', deleteReviewPhoto: { __typename?: 'DeleteReviewPhotoResult', reviewId: string, photoNumbers: number[] } }
 
 export type DeleteReviewMutationVariables = Exact<{
   reviewId: Scalars['ID']['input'];
@@ -1254,7 +1318,7 @@ export type PlaceReviewsQueryVariables = Exact<{
 }>;
 
 
-export interface PlaceReviewsQuery { __typename?: 'Query', placeReviews: { __typename?: 'PlaceReviews', id: string, reviews: Array<{ __typename?: 'Review', id: string, text?: string | null, userId?: string | null, userName: string, userAvatar?: string | null, createdAt: string, userRating?: number | null, characteristics?: Characteristic[] | null, isOwnReview: boolean, reviewImages: number, isGoogleReview: boolean }> } }
+export interface PlaceReviewsQuery { __typename?: 'Query', placeReviews: { __typename?: 'PlaceReviews', id: string, reviews: Array<{ __typename?: 'Review', id: string, text?: string | null, userId?: string | null, userName: string, userAvatar?: string | null, createdAt: string, userRating?: number | null, characteristics?: Characteristic[] | null, isOwnReview: boolean, photoNumbers: number[], isGoogleReview: boolean }> } }
 
 export type UserReviewActivityQueryVariables = Exact<Record<string, never>>;
 
@@ -3186,7 +3250,7 @@ export const UploadReviewImageDocument = gql`
     guestId: $guestId
     guestSecret: $guestSecret
   ) {
-    reviewImages
+    photoNumbers
   }
 }
     `;
@@ -3219,6 +3283,41 @@ export function useUploadReviewImageMutation(baseOptions?: Apollo.MutationHookOp
 export type UploadReviewImageMutationHookResult = ReturnType<typeof useUploadReviewImageMutation>;
 export type UploadReviewImageMutationResult = Apollo.MutationResult<UploadReviewImageMutation>;
 export type UploadReviewImageMutationOptions = Apollo.BaseMutationOptions<UploadReviewImageMutation, UploadReviewImageMutationVariables>;
+export const DeleteReviewPhotoDocument = gql`
+    mutation DeleteReviewPhoto($reviewId: ID!, $photoNumber: Int!) {
+  deleteReviewPhoto(reviewId: $reviewId, photoNumber: $photoNumber) {
+    reviewId
+    photoNumbers
+  }
+}
+    `;
+export type DeleteReviewPhotoMutationFn = Apollo.MutationFunction<DeleteReviewPhotoMutation, DeleteReviewPhotoMutationVariables>;
+
+/**
+ * __useDeleteReviewPhotoMutation__
+ *
+ * To run a mutation, you first call `useDeleteReviewPhotoMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteReviewPhotoMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteReviewPhotoMutation, { data, loading, error }] = useDeleteReviewPhotoMutation({
+ *   variables: {
+ *      reviewId: // value for 'reviewId'
+ *      photoNumber: // value for 'photoNumber'
+ *   },
+ * });
+ */
+export function useDeleteReviewPhotoMutation(baseOptions?: Apollo.MutationHookOptions<DeleteReviewPhotoMutation, DeleteReviewPhotoMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteReviewPhotoMutation, DeleteReviewPhotoMutationVariables>(DeleteReviewPhotoDocument, options);
+      }
+export type DeleteReviewPhotoMutationHookResult = ReturnType<typeof useDeleteReviewPhotoMutation>;
+export type DeleteReviewPhotoMutationResult = Apollo.MutationResult<DeleteReviewPhotoMutation>;
+export type DeleteReviewPhotoMutationOptions = Apollo.BaseMutationOptions<DeleteReviewPhotoMutation, DeleteReviewPhotoMutationVariables>;
 export const DeleteReviewDocument = gql`
     mutation DeleteReview($reviewId: ID!, $deleteOptions: String!) {
   deleteReview(reviewId: $reviewId, deleteOptions: $deleteOptions) {
@@ -3269,7 +3368,7 @@ export const PlaceReviewsDocument = gql`
       userRating
       characteristics
       isOwnReview
-      reviewImages
+      photoNumbers
       isGoogleReview
     }
   }

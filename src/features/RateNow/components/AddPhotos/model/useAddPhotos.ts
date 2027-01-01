@@ -18,16 +18,18 @@ import { type AddPhotosProps } from '../types';
  * refetches the Place reviews once a batch saves so the own Review card shows them.
  * A failed Photo keeps its reason and can be sent again on its own.
  */
-export const useAddPhotos = ({ placeId, reviewId, reviewPhotoCount, hasReviewText, onBusyChange }: AddPhotosProps) => {
+export const useAddPhotos = ({
+  placeId,
+  reviewId,
+  reviewPhotoNumbers,
+  hasReviewText,
+  onBusyChange,
+}: AddPhotosProps) => {
   const client = useApolloClient();
   const user = useAuthStore((s) => s.user);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  // Photos saved here that the caller's count already includes, known once the refetch after their batch lands.
-  // The upload counts every Photo saved here, so the Review's other Photos are the caller's count without these.
-  const [savedAndRefetched, setSavedAndRefetched] = useState(0);
-  const { photos, room, roomNotice, isPreparing, isUploading, add, uploadPhotos, fail } = usePhotoUpload(
-    Math.max(0, reviewPhotoCount - savedAndRefetched),
-  );
+  const { photos, room, roomNotice, isPreparing, isUploading, add, remove, uploadPhotos, fail } =
+    usePhotoUpload(reviewPhotoNumbers);
   // From the pick or Retry to the upload settling, including the Guest identity check the upload starts with.
   const [isSending, setIsSending] = useState(false);
   // The latest failure, until an upload saves again.
@@ -43,8 +45,15 @@ export const useAddPhotos = ({ placeId, reviewId, reviewPhotoCount, hasReviewTex
     };
   }, []);
 
-  // Photos saved here across batches; a ref, as a batch reads it after awaiting the upload.
-  const savedRef = useRef(0);
+  // A Photo saved here and then removed in the Review form goes from here too.
+  const lastNumbersRef = useRef(reviewPhotoNumbers);
+  useEffect(() => {
+    const removed = lastNumbersRef.current.filter((photoNumber) => !reviewPhotoNumbers.includes(photoNumber));
+    lastNumbersRef.current = reviewPhotoNumbers;
+    photos.forEach(({ id, photoNumber }) => {
+      if (photoNumber !== undefined && removed.includes(photoNumber)) remove(id);
+    });
+  }, [reviewPhotoNumbers, photos, remove]);
 
   const isBusy = isSending || isPreparing || isUploading;
   useEffect(() => {
@@ -97,18 +106,10 @@ export const useAddPhotos = ({ placeId, reviewId, reviewPhotoCount, hasReviewTex
       count: saved,
       had_text: hasReviewText,
     });
-    const savedSoFar = savedRef.current + saved;
-    savedRef.current = savedSoFar;
     // In the background: the thumbnails already show the result.
-    client
-      .refetchQueries({ include: [PlaceReviewsDocument] })
-      .then((results) => {
-        // Without a Place reviews query on the page, the caller's count never changed.
-        if (results.length) setSavedAndRefetched((count) => Math.max(count, savedSoFar));
-      })
-      .catch((error: unknown) => {
-        console.error('Error refetching reviews after photos:', error);
-      });
+    client.refetchQueries({ include: [PlaceReviewsDocument] }).catch((error: unknown) => {
+      console.error('Error refetching reviews after photos:', error);
+    });
   };
 
   const whileSending = async (run: () => Promise<void>) => {

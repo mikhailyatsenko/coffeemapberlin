@@ -1,6 +1,7 @@
-import { type Review } from 'shared/generated/graphql';
+import { type PlaceReview } from 'shared/lib/reviewCache';
+
 export interface ReviewListProps {
-  reviews: Review[];
+  reviews: PlaceReview[];
   placeId: string;
   isCompactView: boolean;
   setCompactView: (isCompact: boolean) => void;

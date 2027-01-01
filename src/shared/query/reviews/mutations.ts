@@ -23,7 +23,16 @@ export const ADD_REVIEW = gql`
 export const UPLOAD_REVIEW_IMAGE = gql`
   mutation UploadReviewImage($reviewId: ID!, $fileBuffer: String!, $guestId: String, $guestSecret: String) {
     uploadReviewImage(reviewId: $reviewId, fileBuffer: $fileBuffer, guestId: $guestId, guestSecret: $guestSecret) {
-      reviewImages
+      photoNumbers
+    }
+  }
+`;
+
+export const DELETE_REVIEW_PHOTO = gql`
+  mutation DeleteReviewPhoto($reviewId: ID!, $photoNumber: Int!) {
+    deleteReviewPhoto(reviewId: $reviewId, photoNumber: $photoNumber) {
+      reviewId
+      photoNumbers
     }
   }
 `;

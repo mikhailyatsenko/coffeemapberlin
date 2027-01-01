@@ -12,6 +12,10 @@ import { usePendingDeletionsStore } from 'shared/stores/pendingDeletions';
 import { DetailedPlace } from './DetailedPlace';
 
 vi.mock('shared/lib/analytics', () => ({ trackEvent: vi.fn() }));
+// jsdom has no createImageBitmap or canvas, so the downscale is replaced by a stand-in.
+vi.mock('shared/lib/image', () => ({
+  resizeAndConvert: async (file: File) => await Promise.resolve(new Blob([await file.text()], { type: 'image/webp' })),
+}));
 
 const placeId = 'place-1';
 const reviewId = 'review-1';
@@ -19,7 +23,7 @@ const reviewId = 'review-1';
 interface OwnReview {
   rating: number | null;
   text: string | null;
-  photos: number;
+  photos: number[];
   hasMark: boolean;
 }
 
@@ -28,6 +32,7 @@ let own: OwnReview;
 /** The changes that reached the server, in order. */
 let changes: string[];
 let failing: string[];
+let lastPhotoNumber: number;
 
 const numbers = () => {
   const ratings = [5, 5, ...(own.rating ? [own.rating] : [])];
@@ -80,7 +85,7 @@ const reviewsAnswer = (): PlaceReviewsQuery => ({
     __typename: 'PlaceReviews',
     id: placeId,
     reviews:
-      own.rating || own.text || own.photos
+      own.rating || own.text || own.photos.length
         ? [
             {
               __typename: 'Review',
@@ -93,7 +98,7 @@ const reviewsAnswer = (): PlaceReviewsQuery => ({
               userRating: own.rating,
               characteristics: [],
               isOwnReview: true,
-              reviewImages: own.photos,
+              photoNumbers: own.photos,
               isGoogleReview: false,
             },
           ]
@@ -111,7 +116,7 @@ const answer = (name: string, variables: Record<string, unknown>): Record<string
       own =
         variables.deleteOptions === 'deleteRating'
           ? { ...own, rating: null }
-          : { rating: null, text: null, photos: 0, hasMark: false };
+          : { rating: null, text: null, photos: [], hasMark: false };
       return { deleteReview: { __typename: 'DeleteReviewResult', reviewId, ...numbers() } };
     case 'AddRating':
       own = { ...own, rating: variables.rating as number };
@@ -119,6 +124,14 @@ const answer = (name: string, variables: Record<string, unknown>): Record<string
     case 'AddTextReview':
       own = { ...own, text: variables.text as string };
       return { addTextReview: { __typename: 'AddTextReviewResponse', reviewId, text: own.text } };
+    case 'DeleteReviewPhoto':
+      own = { ...own, photos: own.photos.filter((number) => number !== variables.photoNumber) };
+      return { deleteReviewPhoto: { __typename: 'DeleteReviewPhotoResult', reviewId, photoNumbers: own.photos } };
+    case 'UploadReviewImage':
+      // As the server does: the number after the highest one ever given, never one that was removed.
+      lastPhotoNumber += 1;
+      own = { ...own, photos: [...own.photos, lastPhotoNumber] };
+      return { uploadReviewImage: { __typename: 'UploadReviewImageResponse', photoNumbers: own.photos } };
     default:
       return { collections: [] };
   }
@@ -128,7 +141,8 @@ const link = new ApolloLink(
   ({ operationName, variables }) =>
     new Observable((observer) => {
       setTimeout(() => {
-        if (/^(Delete|Add)/.test(operationName)) changes.push(operationName);
+        if (/^(Delete|Add|Upload)/.test(operationName))
+          changes.push(operationName + (variables.photoNumber ? ` ${String(variables.photoNumber)}` : ''));
         if (failing.includes(operationName)) {
           observer.error(new Error('Network down'));
           return;
@@ -146,7 +160,8 @@ const pass = async (ms: number) => {
 };
 
 const openPlace = async (review: Partial<OwnReview>) => {
-  own = { rating: null, text: null, photos: 0, hasMark: false, ...review };
+  own = { rating: null, text: null, photos: [], hasMark: false, ...review };
+  lastPhotoNumber = Math.max(0, ...own.photos);
   const client = new ApolloClient({ link, cache: new InMemoryCache() });
   const site = (isPlaceOpen: boolean) => (
     <ApolloProvider client={client}>
@@ -178,34 +193,34 @@ const numbersShown = () => document.querySelector('.briefInfo')?.textContent;
 const toastSays = (text: string) =>
   screen.getAllByRole('status').some((status) => status.classList.contains('sr-only') && status.textContent === text);
 
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  // jsdom has none, and the toasts ask it about reduced motion.
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  changes = [];
+  failing = [];
+  setUser(null);
+  writeGuestIdentity({ guestId: 'guest-1', guestSecret: 'secret-1' });
+});
+
+afterEach(() => {
+  toast.remove();
+  usePendingDeletionsStore.setState({ deletions: [] });
+  clearGuestIdentity();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
 describe('DetailedPlace when the person removes their Rating or Review', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-    // jsdom has none, and the toasts ask it about reduced motion.
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    changes = [];
-    failing = [];
-    setUser(null);
-    writeGuestIdentity({ guestId: 'guest-1', guestSecret: 'secret-1' });
-  });
-
-  afterEach(() => {
-    toast.remove();
-    usePendingDeletionsStore.setState({ deletions: [] });
-    clearGuestIdentity();
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
-
   it('removes a Rating without text at once and brings it back with Undo', async () => {
     await openPlace({ rating: 2 });
     const before = numbersShown();
@@ -245,19 +260,19 @@ describe('DetailedPlace when the person removes their Rating or Review', () => {
   });
 
   it('keeps the text, the Photos and the marks when the Rating goes', async () => {
-    await openPlace({ rating: 2, text: 'Too loud', photos: 2, hasMark: true });
+    await openPlace({ rating: 2, text: 'Too loud', photos: [1, 2], hasMark: true });
 
     fireEvent.click(button('remove'));
     await pass(7200);
 
     expect(screen.getByText('Too loud')).toBeInTheDocument();
     expect(marks()).toBeInTheDocument();
-    expect(own).toEqual({ rating: null, text: 'Too loud', photos: 2, hasMark: true });
+    expect(own).toEqual({ rating: null, text: 'Too loud', photos: [1, 2], hasMark: true });
   });
 
   it('deletes a whole Review without a question, and Undo brings everything back', async () => {
     const ask = vi.spyOn(window, 'confirm');
-    await openPlace({ rating: 4, text: 'Great coffee', photos: 2, hasMark: true });
+    await openPlace({ rating: 4, text: 'Great coffee', photos: [1, 2], hasMark: true });
     const before = numbersShown();
     const photos = () => document.querySelectorAll('img[src*="review-images"]').length;
     expect(photos()).toBe(2);
@@ -471,5 +486,190 @@ describe('DetailedPlace when the person removes their Rating or Review', () => {
 
     expect(button('change')).toBeInTheDocument();
     expect(queryButton('remove')).not.toBeInTheDocument();
+  });
+});
+
+describe('DetailedPlace when the person edits the Photos of their Review', () => {
+  const textField = () => screen.getByRole('textbox', { name: /your review/ });
+  const formPhotos = () =>
+    within(screen.getByRole('group', { name: 'Review Photos' }))
+      .queryAllByRole('img')
+      .map((img) => img.getAttribute('alt'));
+  /** The files of the Photos on the Review card. */
+  const cardPhotos = () =>
+    [...document.querySelectorAll('.reviewCard img[src*="review-images"]')].map(
+      (img) => /image_\d+/.exec(img.getAttribute('src') ?? '')?.[0],
+    );
+  const pickPhoto = async (name: string) => {
+    fireEvent.change(screen.getByLabelText('Upload photos for review'), {
+      target: { files: [new File(['original'], name, { type: 'image/jpeg' })] },
+    });
+    // Reading the file takes real time, which the fake timers don't pass.
+    await vi.waitFor(() => {
+      expect(screen.getByRole('img', { name: new RegExp(name) })).toBeInTheDocument();
+    });
+    await pass(0);
+  };
+  const save = async () => {
+    fireEvent.click(button('Update review'));
+    await pass(500);
+    await vi.waitFor(async () => {
+      await pass(50);
+      expect(queryButton('Cancel Upload') ?? queryButton('Update review')).not.toBeInTheDocument();
+    });
+    await pass(500);
+  };
+
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:photo');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  it('removes the second of three Photos when the change is saved', async () => {
+    await openPlace({ rating: 4, text: 'Great coffee', photos: [1, 2, 3] });
+    fireEvent.click(button('Edit my feedback'));
+    expect(formPhotos()).toEqual(['Photo 1', 'Photo 2', 'Photo 3']);
+    expect(button('Update review')).toBeDisabled();
+
+    fireEvent.click(button('Remove photo 2'));
+    expect(formPhotos()).toEqual(['Photo 1', 'Photo 2, will be removed', 'Photo 3']);
+    await pass(1000);
+    expect(changes).toEqual([]);
+    await save();
+
+    expect(changes).toEqual(['AddTextReview', 'DeleteReviewPhoto 2']);
+    expect(cardPhotos()).toEqual(['image_1', 'image_3']);
+  });
+
+  it('never shows the card with the old text or the removed Photo on the way', async () => {
+    await openPlace({ rating: 4, text: 'Great coffee', photos: [1, 2] });
+    fireEvent.click(button('Edit my feedback'));
+    fireEvent.change(textField(), { target: { value: 'Even better' } });
+    fireEvent.click(button('Remove photo 1'));
+    fireEvent.click(button('Update review'));
+
+    for (let step = 0; step < 40; step += 1) {
+      await pass(5);
+      expect(cardPhotos()).not.toContain('image_1');
+      expect(screen.queryByText('Great coffee')).not.toBeInTheDocument();
+    }
+    expect(screen.getByText('Even better')).toBeInTheDocument();
+    expect(cardPhotos()).toEqual(['image_2']);
+  });
+
+  it('changes nothing with Undo or Cancel', async () => {
+    await openPlace({ rating: 4, text: 'Great coffee', photos: [1, 2] });
+    fireEvent.click(button('Edit my feedback'));
+
+    const cross = button('Remove photo 1');
+    cross.focus();
+    fireEvent.click(cross);
+    expect(button('Undo removing photo 1')).toHaveFocus();
+    fireEvent.click(button('Undo removing photo 1'));
+    expect(formPhotos()).toEqual(['Photo 1', 'Photo 2']);
+    expect(button('Update review')).toBeDisabled();
+
+    fireEvent.click(button('Remove photo 1'));
+    fireEvent.click(button('Cancel'));
+    await pass(1000);
+
+    expect(changes).toEqual([]);
+    expect(cardPhotos()).toEqual(['image_1', 'image_2']);
+    expect(screen.getByRole('heading', { name: 'Reviews' })).toHaveFocus();
+    fireEvent.click(button('Edit my feedback'));
+    expect(formPhotos()).toEqual(['Photo 1', 'Photo 2']);
+  });
+
+  it('gives the place of a removed Photo to a new one in the same edit', async () => {
+    await openPlace({ rating: 4, text: 'Great coffee', photos: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
+    fireEvent.click(button('Edit my feedback'));
+    expect(queryButton('Add more')).not.toBeInTheDocument();
+
+    fireEvent.click(button('Remove photo 4'));
+    await pickPhoto('new.jpg');
+    expect(queryButton('Add more')).not.toBeInTheDocument();
+
+    // No room for both.
+    fireEvent.click(button('Undo removing photo 4'));
+    expect(screen.getByText('Remove a new photo first: 10 photos are the most allowed')).toBeInTheDocument();
+    expect(button('Undo removing photo 4')).toBeInTheDocument();
+    await save();
+
+    expect(changes).toEqual(['AddTextReview', 'DeleteReviewPhoto 4', 'UploadReviewImage']);
+    expect(own.photos).toEqual([1, 2, 3, 5, 6, 7, 8, 9, 10, 11]);
+    expect(cardPhotos()).toHaveLength(10);
+    expect(cardPhotos()).toContain('image_11');
+  });
+
+  it('edits the Photos of a Review without text, in the form that is open already', async () => {
+    await openPlace({ photos: [1, 2] });
+    expect(button('Submit review')).toBeDisabled();
+    expect(queryButton('Cancel')).not.toBeInTheDocument();
+    expect(textField()).toBeRequired();
+
+    fireEvent.click(button('Edit my feedback'));
+    await pass(20);
+    expect(textField()).not.toBeRequired();
+    expect(textField()).toHaveFocus();
+    expect(button('Cancel')).toBeEnabled();
+    expect(button('Update review')).toBeDisabled();
+    fireEvent.click(button('Remove photo 2'));
+    await pickPhoto('new.jpg');
+    await save();
+
+    expect(changes).toEqual(['DeleteReviewPhoto 2', 'UploadReviewImage']);
+    expect(cardPhotos()).toEqual(['image_1', 'image_3']);
+    // The form is offered for a text again, with nothing left of the edit.
+    expect(button('Submit review')).toBeDisabled();
+    expect(formPhotos()).toEqual([]);
+  });
+
+  it('forgets picked Photos with Cancel in the form that stays open', async () => {
+    await openPlace({ photos: [1] });
+    fireEvent.click(button('Edit my feedback'));
+    await pickPhoto('new.jpg');
+    expect(button('Update review')).toBeEnabled();
+
+    fireEvent.click(button('Cancel'));
+
+    expect(formPhotos()).toEqual([]);
+    expect(cardPhotos()).toEqual(['image_1']);
+  });
+
+  it('does not take an emptied text for its deletion', async () => {
+    await openPlace({ text: 'Great coffee', photos: [1, 2] });
+    fireEvent.click(button('Edit my feedback'));
+    fireEvent.click(button('Remove photo 1'));
+    expect(button('Update review')).toBeEnabled();
+
+    fireEvent.change(textField(), { target: { value: ' ' } });
+
+    expect(button('Update review')).toBeDisabled();
+  });
+
+  it('says so when a Photo could not be removed, and goes on with the rest', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    failing = ['DeleteReviewPhoto'];
+    await openPlace({ photos: [1, 2] });
+    fireEvent.click(button('Edit my feedback'));
+    fireEvent.click(button('Remove photo 1'));
+    fireEvent.click(button('Remove photo 2'));
+    await pickPhoto('new.jpg');
+    await save();
+
+    expect(changes).toEqual(['DeleteReviewPhoto 1', 'DeleteReviewPhoto 2', 'UploadReviewImage']);
+    expect(screen.getByText('Some photos could not be removed')).toBeInTheDocument();
+    expect(cardPhotos()).toEqual(['image_1', 'image_2', 'image_3']);
+  });
+
+  it('sends a waiting removal of the Rating before the change', async () => {
+    await openPlace({ rating: 2, photos: [1, 2] });
+    fireEvent.click(button('remove'));
+    fireEvent.click(button('Edit my feedback'));
+    fireEvent.click(button('Remove photo 1'));
+    await save();
+
+    expect(changes).toEqual(['DeleteReview', 'DeleteReviewPhoto 1']);
+    expect(own).toEqual({ rating: null, text: null, photos: [2], hasMark: false });
   });
 });

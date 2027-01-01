@@ -1,17 +1,38 @@
 import { useRef } from 'react';
-import { type PhotoUpload } from 'shared/lib/photoUpload';
-import { PhotoThumbnails } from 'shared/ui/PhotoThumbnails';
+import { type Photo } from 'shared/lib/photoUpload';
+import { PhotoThumbnails, type SavedPhoto } from 'shared/ui/PhotoThumbnails';
 import { RegularButton } from 'shared/ui/RegularButton';
 
 interface ReviewPhotoPickerProps {
-  photoUpload: Pick<PhotoUpload, 'photos' | 'room' | 'roomNotice' | 'add' | 'remove' | 'removeAll'>;
+  /** The picked Photos. */
+  photos: Photo[];
+  /** The Photos the Review has, when it is being edited. */
+  savedPhotos: SavedPhoto[];
+  /** How many more Photos fit. */
+  room: number;
+  notice: string | null;
+  onAdd: (files: File[]) => Promise<void>;
+  onRemove: (id: string) => void;
+  onRemoveAll: () => void;
+  onToggleRemoval: (photoNumber: number) => void;
   isProcessing: boolean;
 }
 
-/** Picks Photos for the Review text form and shows them until the form uploads them. */
-export const ReviewPhotoPicker: React.FC<ReviewPhotoPickerProps> = ({ photoUpload, isProcessing }) => {
-  const { photos, room, roomNotice, add, remove, removeAll } = photoUpload;
+/** Picks Photos for the Review form and shows them, after those the Review has, until the form saves the change. */
+export const ReviewPhotoPicker: React.FC<ReviewPhotoPickerProps> = ({
+  photos,
+  savedPhotos,
+  room,
+  notice,
+  onAdd,
+  onRemove,
+  onRemoveAll,
+  onToggleRemoval,
+  isProcessing,
+}) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const hasThumbnails = photos.length > 0 || savedPhotos.length > 0;
+  const removeAllLabel = savedPhotos.length ? 'Remove all new' : 'Remove all';
 
   const handlePick = () => {
     inputRef.current?.click();
@@ -21,7 +42,7 @@ export const ReviewPhotoPicker: React.FC<ReviewPhotoPickerProps> = ({ photoUploa
     const files = Array.from(e.target.files || []);
     // Lets the same file be picked again after it was removed.
     e.target.value = '';
-    if (files.length) void add(files);
+    if (files.length) void onAdd(files);
   };
 
   return (
@@ -36,27 +57,31 @@ export const ReviewPhotoPicker: React.FC<ReviewPhotoPickerProps> = ({ photoUploa
         aria-label="Upload photos for review"
       />
 
-      {!!photos.length && (
+      {hasThumbnails && (
         <PhotoThumbnails
           photos={photos}
-          onRemove={remove}
+          savedPhotos={savedPhotos}
+          onToggleRemoval={onToggleRemoval}
+          onRemove={onRemove}
           onAddMore={room > 0 ? handlePick : undefined}
           disabled={isProcessing}
         >
-          <RegularButton
-            leftIcon={<span aria-hidden="true">❌</span>}
-            onClick={removeAll}
-            variant="ghost"
-            size="sm"
-            aria-label="Remove all photos"
-            disabled={isProcessing}
-          >
-            Remove all
-          </RegularButton>
+          {photos.length > 0 && (
+            <RegularButton
+              leftIcon={<span aria-hidden="true">❌</span>}
+              onClick={onRemoveAll}
+              variant="ghost"
+              size="sm"
+              aria-label={`${removeAllLabel} photos`}
+              disabled={isProcessing}
+            >
+              {removeAllLabel}
+            </RegularButton>
+          )}
         </PhotoThumbnails>
       )}
 
-      {!photos.length && room > 0 && (
+      {!hasThumbnails && room > 0 && (
         <RegularButton
           leftIcon={<span aria-hidden="true">📎</span>}
           size="sm"
@@ -70,7 +95,7 @@ export const ReviewPhotoPicker: React.FC<ReviewPhotoPickerProps> = ({ photoUploa
       )}
 
       <p role="status" style={{ margin: 0 }}>
-        {roomNotice}
+        {notice}
       </p>
     </div>
   );

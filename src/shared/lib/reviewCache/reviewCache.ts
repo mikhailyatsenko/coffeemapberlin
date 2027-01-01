@@ -10,7 +10,8 @@ import {
 
 export type DeleteOptions = 'deleteReviewText' | 'deleteRating' | 'deleteAll';
 
-type Review = PlaceReviewsQuery['placeReviews']['reviews'][number];
+/** A Review as the Place page gets it. */
+export type PlaceReview = PlaceReviewsQuery['placeReviews']['reviews'][number];
 
 /** Whether the Rating goes too. */
 export const removesRating = (deleteOptions: DeleteOptions) => deleteOptions !== 'deleteReviewText';
@@ -35,21 +36,21 @@ const withoutOwnMarks = (counts: CharacteristicCounts) =>
   ) as unknown as CharacteristicCounts;
 
 /** What the server leaves of a Review: Photos go together with the Review text. */
-const withoutParts = (review: Review, deleteOptions: DeleteOptions): Review | null => {
+const withoutParts = (review: PlaceReview, deleteOptions: DeleteOptions): PlaceReview | null => {
   if (deleteOptions === 'deleteAll') return null;
   const rest =
-    deleteOptions === 'deleteRating' ? { ...review, userRating: null } : { ...review, text: '', reviewImages: 0 };
-  return rest.userRating || rest.text || rest.reviewImages > 0 ? rest : null;
+    deleteOptions === 'deleteRating' ? { ...review, userRating: null } : { ...review, text: '', photoNumbers: [] };
+  return rest.userRating || rest.text || rest.photoNumbers.length > 0 ? rest : null;
 };
 
 /** The Reviews as they will be after the deletions. A Review that loses nothing stays the same object. */
-export const hidePendingReviewParts = (reviews: Review[], deletions: ReviewDeletion[]): Review[] =>
+export const hidePendingReviewParts = (reviews: PlaceReview[], deletions: ReviewDeletion[]): PlaceReview[] =>
   deletions.reduce(
     (shown, { reviewId, deleteOptions }) =>
       shown.flatMap((review) => {
         const isUntouched =
           (deleteOptions === 'deleteRating' && !review.userRating) ||
-          (deleteOptions === 'deleteReviewText' && !review.text && !review.reviewImages);
+          (deleteOptions === 'deleteReviewText' && !review.text && !review.photoNumbers.length);
         return review.id !== reviewId || isUntouched ? review : withoutParts(review, deleteOptions) ?? [];
       }),
     reviews,
@@ -62,7 +63,11 @@ export const hidePendingMarks = (
 ): CharacteristicCounts =>
   deletions.some(({ deleteOptions }) => removesMarks(deleteOptions)) ? withoutOwnMarks(counts) : counts;
 
-const updateReviews = (cache: ApolloCache<unknown>, placeId: string, update: (reviews: Review[]) => Review[]) => {
+const updateReviews = (
+  cache: ApolloCache<unknown>,
+  placeId: string,
+  update: (reviews: PlaceReview[]) => PlaceReview[],
+) => {
   cache.updateQuery<PlaceReviewsQuery>(
     { query: PlaceReviewsDocument, variables: { placeId } },
     (data) => data && { placeReviews: { ...data.placeReviews, reviews: update(data.placeReviews.reviews) } },
@@ -85,6 +90,18 @@ export const writeRating = (
   });
   updateReviews(cache, placeId, (reviews) =>
     reviews.map((review) => (review.id === reviewId ? { ...review, userRating } : review)),
+  );
+};
+
+/** Puts what a person has just saved in their Review on the page, if the page knows that Review. */
+export const writeReview = (
+  cache: ApolloCache<unknown>,
+  placeId: string,
+  reviewId: string,
+  saved: Partial<Pick<PlaceReview, 'text' | 'photoNumbers'>>,
+) => {
+  updateReviews(cache, placeId, (reviews) =>
+    reviews.map((review) => (review.id === reviewId ? { ...review, ...saved } : review)),
   );
 };
 

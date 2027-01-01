@@ -14,7 +14,7 @@ export const PLACE_REVIEWS = gql`
         userRating
         characteristics
         isOwnReview
-        reviewImages
+        photoNumbers
         isGoogleReview
       }
     }

@@ -92,6 +92,36 @@
   background-color: rgba(0, 0, 0, 0.8);
 }
 
+.removeButton:disabled,
+.undoButton:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.marked .thumbnail {
+  opacity: 0.3;
+}
+
+.undoButton {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  color: #000;
+  background: none;
+  cursor: pointer;
+  z-index: 2;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
 .progressBar {
   position: absolute;
   bottom: 0;

@@ -64,8 +64,6 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
   );
   const pendingDeletions = usePendingDeletions(placeId);
   const ownReview = placeReviewsData?.placeReviews.ownReview;
-  const ownReviewHasText = Boolean(ownReview?.text);
-  const ownReviewPhotoCount = ownReview?.reviewImages ?? 0;
   const showsRateBlock = useShowsRateBlock({
     placeId,
     hasReviews: Boolean(placeReviewsData),
@@ -263,9 +261,9 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
             placeId={placeId}
             rating={ownReview?.userRating}
             characteristicCounts={characteristicCounts}
-            hasReviewText={ownReviewHasText}
+            hasReviewText={Boolean(ownReview?.text)}
             ownReviewId={ownReview?.id}
-            ownReviewPhotoCount={ownReviewPhotoCount}
+            ownReviewPhotoNumbers={ownReview?.photoNumbers}
             onAddReviewText={() => {
               document.querySelector<HTMLTextAreaElement>(REVIEW_TEXT_SELECTOR)?.focus();
             }}
@@ -278,8 +276,7 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
           <ReviewsBlock
             placeId={placeId}
             isEditingReview={isEditingReview}
-            ownReviewHasText={ownReviewHasText}
-            ownReviewPhotoCount={ownReviewPhotoCount}
+            ownReview={ownReview}
             editInitialText={editInitialText}
             displayedReviews={displayedReviews ?? []}
             onSubmitted={() => {

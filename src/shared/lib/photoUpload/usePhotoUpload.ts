@@ -41,6 +41,8 @@ export interface UploadResult {
   saved: number;
   /** The stored paths of the Photos saved in this run, in order; only an admin upload returns them. */
   paths: string[];
+  /** The numbers of all the Review's Photos after the last one saved; only an upload to a Review returns them. */
+  photoNumbers?: number[];
   /** One reason per Photo that failed in this run. */
   failures: PhotoFailureReason[];
   aborted: boolean;
@@ -48,9 +50,10 @@ export interface UploadResult {
 
 /**
  * The photos a person picked for one Review or Place suggestion, and their upload.
- * @param existingCount Photos it already has; they count against its limit.
+ * @param existing How many Photos it already has, as they count against its limit; for a Review, their numbers, so that
+ *   a Photo uploaded here isn't counted again once it is among them.
  */
-export const usePhotoUpload = (existingCount: number) => {
+export const usePhotoUpload = (existing: number | number[]) => {
   const client = useApolloClient();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [roomNotice, setRoomNotice] = useState<string | null>(null);
@@ -61,7 +64,10 @@ export const usePhotoUpload = (existingCount: number) => {
   const photosRef = useRef(photos);
   photosRef.current = photos;
 
-  const room = Math.max(0, MAX_PHOTOS - existingCount - preparingCount - photos.filter(isUploadable).length);
+  const [existingCount, existingNumbers] = typeof existing === 'number' ? [existing, []] : [existing.length, existing];
+  const isCounted = ({ photoNumber }: Photo) => photoNumber !== undefined && existingNumbers.includes(photoNumber);
+  const newCount = photos.filter((photo) => isUploadable(photo) && !isCounted(photo)).length;
+  const room = Math.max(0, MAX_PHOTOS - existingCount - preparingCount - newCount);
   const isPreparing = preparingCount > 0;
 
   const update = (id: string, patch: Partial<Photo>) => {
@@ -123,6 +129,7 @@ export const usePhotoUpload = (existingCount: number) => {
         }
 
         update(id, { status: 'uploading', reason: undefined });
+        let photoNumber: number | undefined;
 
         try {
           const fileBuffer = await fileToBase64(file);
@@ -137,11 +144,14 @@ export const usePhotoUpload = (existingCount: number) => {
             if (!data) throw new Error('The admin upload returned no path');
             result.paths.push(data.uploadPlaceSuggestionPhotoAsAdmin);
           } else if ('reviewId' in target) {
-            await client.mutate<UploadReviewImageMutation>({
+            const { data } = await client.mutate<UploadReviewImageMutation>({
               mutation: UploadReviewImageDocument,
               variables: { reviewId: target.reviewId, fileBuffer, ...target.guestCredentials },
               context,
             });
+            result.photoNumbers = data?.uploadReviewImage.photoNumbers;
+            // Ascending, and a new Photo always gets the highest number.
+            photoNumber = result.photoNumbers?.[result.photoNumbers.length - 1];
           } else {
             await client.mutate<UploadPlaceSuggestionPhotoMutation>({
               mutation: UploadPlaceSuggestionPhotoDocument,
@@ -149,7 +159,7 @@ export const usePhotoUpload = (existingCount: number) => {
               context,
             });
           }
-          update(id, { status: 'saved' });
+          update(id, { status: 'saved', photoNumber });
           result.saved += 1;
         } catch (error) {
           if (signal?.aborted) {

@@ -20,6 +20,8 @@ export interface Photo {
   /** An object URL for the thumbnail. */
   localUrl: string;
   status: PhotoStatus;
+  /** Its number in the Review, once saved there. */
+  photoNumber?: number;
   reason?: PhotoFailureReason;
 }
 

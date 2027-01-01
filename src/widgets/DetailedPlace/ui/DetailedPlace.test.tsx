@@ -123,7 +123,7 @@ const reviews = (placeId: string, ownRating?: number): PlaceReviewsQuery => ({
             userRating: ownRating,
             characteristics: [],
             isOwnReview: true,
-            reviewImages: 0,
+            photoNumbers: [],
             isGoogleReview: false,
           },
         ]

@@ -5,6 +5,8 @@ export {
   removeReviewParts,
   removesRating,
   writeRating,
+  writeReview,
   type DeleteOptions,
+  type PlaceReview,
   type ReviewDeletion,
 } from './reviewCache';

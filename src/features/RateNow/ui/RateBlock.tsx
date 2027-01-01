@@ -9,9 +9,12 @@ import cls from './RateBlock.module.scss';
 
 export type { RateBlockHandle, RateBlockProps };
 
+/** One array for every render, so that the block sees no change. */
+const NO_PHOTOS: number[] = [];
+
 /** The Place page's "Been here? Rate it" block. */
 export const RateBlock = (props: RateBlockProps) => {
-  const { placeId, rating, characteristicCounts, hasReviewText, ownReviewPhotoCount } = props;
+  const { placeId, rating, characteristicCounts, hasReviewText, ownReviewPhotoNumbers = NO_PHOTOS } = props;
   const {
     blockRef,
     beansRef,
@@ -77,7 +80,7 @@ export const RateBlock = (props: RateBlockProps) => {
         <AddPhotos
           placeId={placeId}
           reviewId={reviewId}
-          reviewPhotoCount={ownReviewPhotoCount}
+          reviewPhotoNumbers={ownReviewPhotoNumbers}
           hasReviewText={hasReviewText}
           onBusyChange={setIsAddingPhotos}
         />

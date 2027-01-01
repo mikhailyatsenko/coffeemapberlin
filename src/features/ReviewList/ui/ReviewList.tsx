@@ -68,7 +68,7 @@ const ReviewListComponent = ({
             userAvatar={review.userAvatar ?? undefined}
             handleDeleteReview={deleteReview}
             createdAt={review.createdAt}
-            reviewImages={review.reviewImages}
+            photoNumbers={review.photoNumbers}
             onEditReview={onEditReview}
             characteristics={review.characteristics ?? undefined}
           />

@@ -1,17 +1,16 @@
 import { MockedProvider } from '@apollo/client/testing';
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { type Review } from 'shared/generated/graphql';
 import { clearGuestIdentity, writeGuestIdentity } from 'shared/lib/guest';
+import { type PlaceReview } from 'shared/lib/reviewCache';
 import { setUser } from 'shared/stores/auth';
 import { ReviewList } from './ReviewList';
 
 const guest = { guestId: 'guest-1', guestSecret: 'secret-1' };
 
-const review = (overrides: Partial<Review>): Review => ({
+const review = (overrides: Partial<PlaceReview>): PlaceReview => ({
   __typename: 'Review',
   id: 'review-1',
-  placeId: 'place-1',
   text: 'Great coffee',
   userAvatar: null,
   userId: null,
@@ -20,12 +19,12 @@ const review = (overrides: Partial<Review>): Review => ({
   userRating: 4,
   characteristics: null,
   isOwnReview: false,
-  reviewImages: 0,
+  photoNumbers: [],
   isGoogleReview: false,
   ...overrides,
 });
 
-const renderReviewList = (reviews: Review[]) =>
+const renderReviewList = (reviews: PlaceReview[]) =>
   render(
     <MockedProvider>
       <ReviewList reviews={reviews} placeId="place-1" isCompactView={false} setCompactView={() => {}} />

@@ -131,17 +131,23 @@ const refetchMocks = (): MockedResponse[] => [
 
 const DOWNSCALED_BASE64 = btoa('downscaled');
 
-/** One answered `uploadReviewImage` for the Review; `onCall` counts what reached the network. */
+/** The numbers from 1 to `last`. */
+const photosTo = (last: number) => Array.from({ length: last }, (_, index) => index + 1);
+
+/** One answered `uploadReviewImage` for the Review, saved as `photoNumber`; `onCall` counts what reached the network. */
 const uploadMock = ({
   reviewId = 'review-1',
+  photoNumber = 1,
   onCall = () => {},
   delay = 0,
-}: { reviewId?: string; onCall?: () => void; delay?: number } = {}): MockedResponse => ({
+}: { reviewId?: string; photoNumber?: number; onCall?: () => void; delay?: number } = {}): MockedResponse => ({
   request: { query: UploadReviewImageDocument, variables: { reviewId, fileBuffer: DOWNSCALED_BASE64, ...guest } },
   delay,
   result: () => {
     onCall();
-    return { data: { uploadReviewImage: { __typename: 'UploadReviewImageResponse', reviewImages: 1 } } };
+    return {
+      data: { uploadReviewImage: { __typename: 'UploadReviewImageResponse', photoNumbers: photosTo(photoNumber) } },
+    };
   },
 });
 
@@ -156,11 +162,11 @@ const failedUploadMock = ({
     : { error: new Error('Network down') }),
 });
 
-/** The Place reviews with the person's own Review holding `ownPhotos` Photos. */
+/** The Place reviews with the person's own Review holding the Photos with the numbers `ownPhotos`. */
 const placeReviewsMock = ({
-  ownPhotos = 0,
+  ownPhotos = [],
   onCall = () => {},
-}: { ownPhotos?: number; onCall?: () => void } = {}): MockedResponse => ({
+}: { ownPhotos?: number[]; onCall?: () => void } = {}): MockedResponse => ({
   request: { query: PlaceReviewsDocument, variables: { placeId } },
   result: () => {
     onCall();
@@ -181,7 +187,7 @@ const placeReviewsMock = ({
               userRating: 3,
               characteristics: [],
               isOwnReview: true,
-              reviewImages: ownPhotos,
+              photoNumbers: ownPhotos,
               isGoogleReview: false,
             },
           ],
@@ -241,7 +247,7 @@ const Harness = ({
   onAddReviewText,
   withRateButton,
   ownReviewId,
-  ownReviewPhotoCount,
+  ownReviewPhotoNumbers,
   watchesReviews,
 }: {
   rating?: number | null;
@@ -249,12 +255,12 @@ const Harness = ({
   onAddReviewText: () => void;
   withRateButton: boolean;
   ownReviewId?: string;
-  ownReviewPhotoCount: number;
+  ownReviewPhotoNumbers?: number[];
   watchesReviews: boolean;
 }) => {
   const rateBlockRef = useRef<RateBlockHandle>(null);
   const { data } = usePlaceQuery({ variables: { placeId }, fetchPolicy: 'cache-only' });
-  // The Place page's Reviews: a refetch after Photos reaches the network and updates the own Review's count.
+  // The Place page's Reviews: a refetch after Photos reaches the network and updates the own Review's Photos.
   const { data: reviewsData, refetch: refetchReviews } = usePlaceReviewsQuery({
     variables: { placeId },
     skip: !watchesReviews,
@@ -282,7 +288,7 @@ const Harness = ({
         hasReviewText={hasReviewText}
         onAddReviewText={onAddReviewText}
         ownReviewId={ownReviewId}
-        ownReviewPhotoCount={ownReview?.reviewImages ?? ownReviewPhotoCount}
+        ownReviewPhotoNumbers={ownReview?.photoNumbers ?? ownReviewPhotoNumbers}
       />
       {watchesReviews && (
         // Stands in for another part of the page, such as the Review text form, refetching the Reviews.
@@ -309,7 +315,7 @@ const renderRateBlock = (
     onAddReviewText = () => {},
     withRateButton = false,
     ownReviewId,
-    ownReviewPhotoCount = 0,
+    ownReviewPhotoNumbers,
     watchesReviews = false,
   }: {
     markedCharacteristics?: Characteristic[] | null;
@@ -317,7 +323,7 @@ const renderRateBlock = (
     onAddReviewText?: () => void;
     withRateButton?: boolean;
     ownReviewId?: string;
-    ownReviewPhotoCount?: number;
+    ownReviewPhotoNumbers?: number[];
     watchesReviews?: boolean;
   } = {},
 ) => {
@@ -331,7 +337,7 @@ const renderRateBlock = (
         onAddReviewText={onAddReviewText}
         withRateButton={withRateButton}
         ownReviewId={ownReviewId}
-        ownReviewPhotoCount={ownReviewPhotoCount}
+        ownReviewPhotoNumbers={ownReviewPhotoNumbers}
         watchesReviews={watchesReviews}
       />
     </MockedProvider>,
@@ -952,7 +958,9 @@ describe('RateBlock', () => {
     it('uploads to the own Review for a returning person', async () => {
       const user = userEvent.setup();
       const uploaded = vi.fn();
-      renderRateBlock([uploadMock({ reviewId: 'own-review', onCall: uploaded })], 3, { ownReviewId: 'own-review' });
+      renderRateBlock([uploadMock({ reviewId: 'own-review', photoNumber: 10, onCall: uploaded })], 3, {
+        ownReviewId: 'own-review',
+      });
 
       await pickPhotos(user, [photo('a.jpg')]);
 
@@ -961,7 +969,7 @@ describe('RateBlock', () => {
     });
 
     it('is not offered when the Review already has 10 Photos', () => {
-      renderRateBlock([], 3, { ownReviewId: 'own-review', ownReviewPhotoCount: 10 });
+      renderRateBlock([], 3, { ownReviewId: 'own-review', ownReviewPhotoNumbers: photosTo(10) });
 
       expect(addPhotoButton()).not.toBeInTheDocument();
     });
@@ -979,9 +987,9 @@ describe('RateBlock', () => {
     it('drops the files the Review has no room for', async () => {
       const user = userEvent.setup();
       const uploaded = vi.fn();
-      renderRateBlock([uploadMock({ reviewId: 'own-review', onCall: uploaded })], 3, {
+      renderRateBlock([uploadMock({ reviewId: 'own-review', photoNumber: 10, onCall: uploaded })], 3, {
         ownReviewId: 'own-review',
-        ownReviewPhotoCount: 9,
+        ownReviewPhotoNumbers: photosTo(9),
       });
 
       await pickPhotos(user, [photo('a.jpg'), photo('b.jpg'), photo('c.jpg')]);
@@ -998,15 +1006,15 @@ describe('RateBlock', () => {
       const refetched = vi.fn();
       renderRateBlock(
         [
-          placeReviewsMock({ ownPhotos: 7 }),
-          uploadMock({ reviewId: 'own-review', delay: IN_FLIGHT_MS }),
-          uploadMock({ reviewId: 'own-review' }),
-          placeReviewsMock({ ownPhotos: 9, onCall: refetched }),
-          uploadMock({ reviewId: 'own-review' }),
-          placeReviewsMock({ ownPhotos: 10 }),
+          placeReviewsMock({ ownPhotos: photosTo(7) }),
+          uploadMock({ reviewId: 'own-review', photoNumber: 8, delay: IN_FLIGHT_MS }),
+          uploadMock({ reviewId: 'own-review', photoNumber: 9 }),
+          placeReviewsMock({ ownPhotos: photosTo(9), onCall: refetched }),
+          uploadMock({ reviewId: 'own-review', photoNumber: 10 }),
+          placeReviewsMock({ ownPhotos: photosTo(10) }),
         ],
         3,
-        { ownReviewId: 'own-review', ownReviewPhotoCount: 7, watchesReviews: true },
+        { ownReviewId: 'own-review', ownReviewPhotoNumbers: photosTo(7), watchesReviews: true },
       );
 
       await pickPhotos(user, [photo('a.jpg'), photo('b.jpg')]);
@@ -1026,15 +1034,45 @@ describe('RateBlock', () => {
       expect(await screen.findByText('3 photos added')).toBeInTheDocument();
     });
 
+    it('drops a Photo saved here once it is removed in the Review form, and has room for another', async () => {
+      const user = userEvent.setup();
+      renderRateBlock(
+        [
+          placeReviewsMock({ ownPhotos: photosTo(8) }),
+          uploadMock({ reviewId: 'own-review', photoNumber: 9 }),
+          uploadMock({ reviewId: 'own-review', photoNumber: 10 }),
+          placeReviewsMock({ ownPhotos: photosTo(10) }),
+          placeReviewsMock({ ownPhotos: [1, 2, 3, 4, 5, 6, 7, 8, 10] }),
+        ],
+        3,
+        { ownReviewId: 'own-review', watchesReviews: true },
+      );
+      // The Reviews come first, so that the 8 Photos count.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      await pickPhotos(user, [photo('a.jpg'), photo('b.jpg')]);
+      expect(await screen.findByText('2 photos added')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Add more' })).not.toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      await user.click(screen.getByRole('button', { name: 'Refetch reviews' }));
+
+      expect(await screen.findByText('1 photo added')).toBeInTheDocument();
+      expect(screen.getAllByRole('img', { name: /\.jpg$/ }).map((img) => img.getAttribute('alt'))).toEqual([
+        'Photo 1: b.jpg',
+      ]);
+      expect(screen.getByRole('button', { name: 'Add more' })).toBeEnabled();
+    });
+
     it('counts Photos the Review gains elsewhere in the page view', async () => {
       const user = userEvent.setup();
       renderRateBlock(
         [
-          placeReviewsMock({ ownPhotos: 7 }),
-          uploadMock({ reviewId: 'own-review' }),
-          placeReviewsMock({ ownPhotos: 8 }),
+          placeReviewsMock({ ownPhotos: photosTo(7) }),
+          uploadMock({ reviewId: 'own-review', photoNumber: 8 }),
+          placeReviewsMock({ ownPhotos: photosTo(8) }),
           // The Review text form added 2 more.
-          placeReviewsMock({ ownPhotos: 10 }),
+          placeReviewsMock({ ownPhotos: photosTo(10) }),
         ],
         3,
         { ownReviewId: 'own-review', watchesReviews: true },
@@ -1126,7 +1164,9 @@ describe('RateBlock', () => {
       vi.mocked(resizeAndConvert).mockRejectedValueOnce(new Error('Cannot decode'));
       const user = userEvent.setup();
       const uploaded = vi.fn();
-      renderRateBlock([uploadMock({ reviewId: 'own-review', onCall: uploaded })], 3, { ownReviewId: 'own-review' });
+      renderRateBlock([uploadMock({ reviewId: 'own-review', photoNumber: 10, onCall: uploaded })], 3, {
+        ownReviewId: 'own-review',
+      });
 
       await pickPhotos(user, [photo('a.heic'), photo('b.jpg')]);
 
@@ -1199,7 +1239,9 @@ describe('RateBlock', () => {
         .mockResolvedValue(guest);
       const user = userEvent.setup();
       const uploaded = vi.fn();
-      renderRateBlock([uploadMock({ reviewId: 'own-review', onCall: uploaded })], 3, { ownReviewId: 'own-review' });
+      renderRateBlock([uploadMock({ reviewId: 'own-review', photoNumber: 10, onCall: uploaded })], 3, {
+        ownReviewId: 'own-review',
+      });
 
       await pickPhotos(user, [photo('a.jpg')]);
       await user.click(await screen.findByRole('button', { name: 'Retry a.jpg' }));
@@ -1240,7 +1282,7 @@ describe('RateBlock', () => {
         [
           placeReviewsMock(),
           uploadMock({ reviewId: 'own-review' }),
-          placeReviewsMock({ ownPhotos: 1, onCall: refetched }),
+          placeReviewsMock({ ownPhotos: photosTo(1), onCall: refetched }),
         ],
         3,
         {

@@ -14,6 +14,7 @@ import {
   type PlaceReviewsQuery,
 } from 'shared/generated/graphql';
 import { clearGuestIdentity, writeGuestIdentity } from 'shared/lib/guest';
+import { type DeleteOptions } from 'shared/lib/reviewCache';
 import { setUser } from 'shared/stores/auth';
 import { ModalContentVariant } from 'shared/stores/modal/constants';
 import { useModalStore } from 'shared/stores/modal/hooks';
@@ -44,7 +45,7 @@ const review = (parts: Partial<Review> = {}): Review => ({
   userRating: 4,
   characteristics: null,
   isOwnReview: true,
-  reviewImages: 0,
+  photoNumbers: [],
   isGoogleReview: false,
   ...parts,
 });
@@ -179,7 +180,7 @@ describe('useDeleteReview', () => {
   });
 
   it('takes the whole Review away at once: the numbers, the marks and their counts follow', async () => {
-    const { remove, properties, ownReview } = setUp(review({ reviewImages: 2 }));
+    const { remove, properties, ownReview } = setUp(review({ photoNumbers: [1, 3] }));
 
     await remove(reviewId);
 
@@ -196,13 +197,13 @@ describe('useDeleteReview', () => {
     expect(useModalStore.getState().modalContentVariant).toBe(ModalContentVariant.Hidden);
   });
 
-  it.each([
+  it.each<[DeleteOptions, Partial<Review>, Partial<Review> | undefined]>([
     ['deleteRating', { text: 'Great coffee' }, { text: 'Great coffee', userRating: null }],
-    ['deleteRating', { text: null, reviewImages: 2 }, { reviewImages: 2, userRating: null }],
+    ['deleteRating', { text: null, photoNumbers: [1, 3] }, { photoNumbers: [1, 3], userRating: null }],
     ['deleteRating', { text: null }, undefined],
-    ['deleteReviewText', { reviewImages: 2 }, { text: '', reviewImages: 0, userRating: 4 }],
-    ['deleteReviewText', { userRating: null, reviewImages: 2 }, undefined],
-  ] as const)('after %s of %o leaves %o', async (deleteOptions, parts, rest) => {
+    ['deleteReviewText', { photoNumbers: [1, 3] }, { text: '', photoNumbers: [], userRating: 4 }],
+    ['deleteReviewText', { userRating: null, photoNumbers: [1, 3] }, undefined],
+  ])('after %s of %o leaves %o', async (deleteOptions, parts, rest) => {
     const { remove, properties, ownReview } = setUp(review(parts));
 
     await remove(reviewId, deleteOptions);
