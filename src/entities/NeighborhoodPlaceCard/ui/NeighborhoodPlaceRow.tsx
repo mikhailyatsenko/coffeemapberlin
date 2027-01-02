@@ -10,7 +10,7 @@ import { PlaceWhere } from '../components/PlaceWhere';
 import { type NeighborhoodPlaceRowProps } from '../types';
 import cls from './NeighborhoodPlaceRow.module.scss';
 
-/** A dense Place row for a Neighborhood's full list: small photo, name, Average rating, Amenity icons, street, Favorite and a contribution slot. */
+/** A dense Place row for a list: small photo, name, Average rating, Amenity icons, distance, street, Favorite and a contribution slot. */
 export const NeighborhoodPlaceRow = ({ place, distance, onOpen, contribution }: NeighborhoodPlaceRowProps) => {
   const { properties } = place;
   const placePath = getPlacePath(properties.id);
@@ -46,6 +46,8 @@ export const NeighborhoodPlaceRow = ({ place, distance, onOpen, contribution }: 
         <AddToFavButton
           theme="circle"
           placeName={properties.name}
+          // Its own name is the same on every card.
+          aria-describedby={`place-row-${properties.id}`}
           placeId={properties.id}
           isFavorite={properties.isFavorite}
         />

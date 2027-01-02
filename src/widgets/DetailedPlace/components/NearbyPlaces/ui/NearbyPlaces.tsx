@@ -8,12 +8,13 @@ import {
 import { useNearbyPlacesQuery } from 'shared/generated/graphql';
 import { useWidth } from 'shared/hooks';
 import { getDistance } from 'shared/lib/distance';
+import { useReturnToCard } from '../model/useReturnToCard';
 import cls from './NearbyPlaces.module.scss';
 
 /** As many as the server gives at most. */
 const MAX_PLACES = 4;
 
-/** From this width on two cards fit side by side; below, the Places are rows. */
+/** From this width on two cards fit side by side; below, the Places are rows. The styles of the list have it too. */
 const CARDS_MIN_WIDTH = 600;
 
 interface NearbyPlacesProps {
@@ -26,6 +27,7 @@ interface NearbyPlacesProps {
 /** Good Places near this one, as the server chose and ordered them; nothing when there are none. */
 export const NearbyPlaces = ({ placeId, coordinates, canLoad }: NearbyPlacesProps) => {
   const titleId = useId();
+  const { listRef, rememberCard } = useReturnToCard();
   const isWide = useWidth() >= CARDS_MIN_WIDTH;
   const { data, previousData, error } = useNearbyPlacesQuery({ variables: { placeId }, skip: !canLoad });
   // Cards that are on the page stay there when asking for them again fails.
@@ -54,10 +56,16 @@ export const NearbyPlaces = ({ placeId, coordinates, canLoad }: NearbyPlacesProp
       <h2 id={titleId} className={cls.title}>
         Nearby
       </h2>
-      <ul className={cls.list}>
-        {places.map((place) => (
+      <ul ref={listRef} className={cls.list}>
+        {places.map((place, index) => (
           <li key={place.id}>
-            <PlaceItem place={place} distance={getDistance(coordinates, place.geometry.coordinates)} />
+            <PlaceItem
+              place={place}
+              distance={getDistance(coordinates, place.geometry.coordinates)}
+              onOpen={() => {
+                rememberCard(index);
+              }}
+            />
           </li>
         ))}
       </ul>

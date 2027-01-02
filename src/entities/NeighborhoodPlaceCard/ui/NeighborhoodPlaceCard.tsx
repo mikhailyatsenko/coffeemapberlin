@@ -10,7 +10,7 @@ import { PlaceWhere } from '../components/PlaceWhere';
 import { type NeighborhoodPlaceCardProps } from '../types';
 import cls from './NeighborhoodPlaceCard.module.scss';
 
-/** A compact Place card for a Neighborhood shelf: photo, name, Average rating, Favorite, Amenity icons and street. */
+/** A compact Place card for a shelf: photo, name, Average rating, Favorite, Amenity icons, distance and street. */
 export const NeighborhoodPlaceCard = ({ place, distance, onOpen }: NeighborhoodPlaceCardProps) => {
   const { properties } = place;
   const placePath = getPlacePath(properties.id);
@@ -41,6 +41,8 @@ export const NeighborhoodPlaceCard = ({ place, distance, onOpen }: NeighborhoodP
             <AddToFavButton
               theme="circle"
               placeName={properties.name}
+              // Its own name is the same on every card.
+              aria-describedby={`place-card-${properties.id}`}
               placeId={properties.id}
               isFavorite={properties.isFavorite}
             />

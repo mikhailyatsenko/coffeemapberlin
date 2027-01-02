@@ -4,7 +4,7 @@
 
 **Blocked by:** 04; backend `.scratch/place-and-reviews/issues/04-nearby-places.md` (on the local backend already)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -22,13 +22,40 @@
 
 ## Acceptance criteria
 
-- [ ] Four cards in the server's order with right distances; fewer; none; a failed query
-- [ ] A closed Place shows them too
-- [ ] The links to Collections work as before and are in the page where there are no cards
-- [ ] No request for a card's photo before the section is near; no layout shift
-- [ ] Start editing a Review, go to a Place nearby: its form is clean
-- [ ] Favorite on a card, Guest and User, agrees with the map
-- [ ] 390, 768 and 1440; keyboard; names
-- [ ] Tests cover this
+- [x] Four cards in the server's order with right distances; fewer; none; a failed query
+- [x] A closed Place shows them too
+- [x] The links to Collections work as before and are in the page where there are no cards
+- [x] No request for a card's photo before the section is near; no layout shift
+- [x] Start editing a Review, go to a Place nearby: its form is clean
+- [x] Favorite on a card, Guest and User, agrees with the map
+- [x] 390, 768 and 1440; keyboard; names
+- [x] Tests cover this
 
 ## Comments
+
+Implemented. The block is `components/NearbyPlaces` of `widgets/DetailedPlace`; the cards are those of `entities/NeighborhoodPlaceCard`, which now take a `distance`.
+
+Small decisions:
+
+- **The cards are used as they are**, so they also show the Amenity icons and the street, which the ticket doesn't list. The distance stands before the street. From 600 px on they are cards, two in a row, four from 1024; below 600, rows.
+- **The query goes after the Reviews** have loaded or failed, so it competes with nothing above it. Until its answer the block has grey cards, and the links one row, of the height the real ones take. A name of one line therefore has a little space under it.
+- **Opening at the top** holds for every way to a Place page but Back, Forward and a reload, where the browser brings the scroll back. On Back from a card that card is also put where it was on the screen: with "Show all details" open before, the page is shorter now and the scroll alone would be wrong.
+- **`nearbyPlaces` is among the lists dropped after a Rating** (`shared/lib/placeLists`), since a Rating can bring a Place to 4.0 or under it.
+- **The hearts** keep their shared name and get the name of the Place as their description for a screen reader.
+- **No event** is sent for a press on a card: the ticket names none.
+- The placeholder photo of these cards had a relative path, which doesn't work under `/place/`; it is absolute now.
+
+Checked in the browser on the built site with the local backend:
+
+- 390, 768 and 1440, and 360 for the height of the rows; nothing is wider than the screen.
+- CLS from the block is 0, also with it on the screen and its answer 2.5-3 s late. A User's avatar in the Navbar adds 0.0003, as before.
+- At 390 the cards' photos weren't asked for until the block was scrolled to.
+- A Review being edited at Kuno15, then a card: the form is empty and the page at the top. Back: the same scroll, and the same card at the same height after the details were open.
+- A heart on a card, Guest and User: the next Place page shows "Saved". For the User the number of Favorites on the map was right too.
+
+Only in tests: no cards, fewer than four, a failed query, a closed Place. The keyboard was checked by the order and names of the controls, not with a real screen reader.
+
+Known limits:
+
+- With fewer than four Places, or none, the room kept is larger than needed, so what is below moves up when the answer comes.
+- The state kept apart per Place inside the widget is no longer needed: `.scratch/architecture-debt/issues/20-place-page-latches-per-place.md`.

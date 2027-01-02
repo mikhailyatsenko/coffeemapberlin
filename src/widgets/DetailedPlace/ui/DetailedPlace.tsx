@@ -60,7 +60,7 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
     skip: !placeId,
   });
 
-  const collections = usePlaceCollections(placeData?.place?.properties);
+  const { collections, isLoading: areCollectionsLoading } = usePlaceCollections(placeData?.place?.properties);
 
   const { data: placeReviewsData, error: placeReviewsError } = usePlaceReviews(
     placeData?.place?.properties ? placeId : null,
@@ -323,6 +323,7 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
         <NearbyPlaces placeId={placeId} coordinates={coordinates} canLoad={showsRateBlock} />
         <MoreLikeThis
           collections={collections}
+          isLoading={areCollectionsLoading}
           // The facts of a Place that closed for good lead there already.
           neighborhood={isPermanentlyClosed(businessStatus) ? null : neighborhood}
         />

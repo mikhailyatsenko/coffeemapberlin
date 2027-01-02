@@ -16,6 +16,12 @@
   padding: 0;
   list-style: none;
 
+  /* Where the longest Open status takes two lines: see OpenStatus. */
+  @media (width < 367px) {
+    grid-auto-rows: minmax(184px, auto);
+  }
+
+  /* CARDS_MIN_WIDTH */
   @media (width >= 600px) {
     --place-card-header-height: 42px;
 

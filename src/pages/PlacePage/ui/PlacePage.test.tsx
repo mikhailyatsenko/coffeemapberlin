@@ -358,6 +358,31 @@ describe('Places nearby on a Place page', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
+  it('put the card back where it was on the screen when the page above it is shorter on the way back', async () => {
+    const scrollBy = vi.fn();
+    vi.stubGlobal('scrollBy', scrollBy);
+    let top = 300;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, top, 100, 100));
+    await openPlace();
+    await userEvent.click(within((await findCards())[1]).getByRole('link', { name: 'Bonanza' }));
+    await screen.findByRole('heading', { level: 1, name: 'Place c' });
+
+    top = -50;
+    await userEvent.click(screen.getByRole('button', { name: 'Browser back' }));
+
+    await waitFor(() => {
+      expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, -350);
+    });
+    vi.restoreAllMocks();
+  });
+
+  it('say which Place each heart is for', async () => {
+    await openPlace();
+    const [card] = await findCards();
+
+    expect(within(card).getByRole('button')).toHaveAccessibleDescription('Five Elephant');
+  });
+
   it('can be saved by a Guest', async () => {
     await openPlace();
     const [card] = await findCards();

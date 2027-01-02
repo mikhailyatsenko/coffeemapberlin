@@ -37,7 +37,7 @@ export const useEditOnArrival = ({ isSettled, ownReview, onEditReview, onEditRat
       return;
     }
     onEditReview(ownReview.text ?? '');
-    // The page keeps the scroll of the one before, and the form's focus doesn't scroll to a field half in sight.
+    // The page opens at the top, and the form's focus doesn't scroll to a field half in sight.
     requestAnimationFrame(() => {
       document.querySelector(REVIEW_TEXT_SELECTOR)?.scrollIntoView({ block: 'center' });
     });

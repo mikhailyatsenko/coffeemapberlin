@@ -9,14 +9,16 @@ const LINK_STATE: CollectionLinkState = { source: 'place' };
 interface MoreLikeThisProps {
   /** Of the Place's Ortsteil; undefined while it isn't known which there are. */
   collections: LinkedCollection[] | undefined;
+  /** Whether that is still being asked; the room for the links is kept then. */
+  isLoading: boolean;
   /** Where to go when there are none. */
   neighborhood?: string | null;
 }
 
 /** Where to find more Places like this one, in one quiet row: its Collections or, without any, its Neighborhood. */
-export const MoreLikeThis = ({ collections, neighborhood }: MoreLikeThisProps) => {
+export const MoreLikeThis = ({ collections, isLoading, neighborhood }: MoreLikeThisProps) => {
   const titleId = useId();
-  if (!collections) return null;
+  if (!collections) return isLoading ? <div className={cls.pending} /> : null;
 
   if (collections.length > 0) {
     return (
