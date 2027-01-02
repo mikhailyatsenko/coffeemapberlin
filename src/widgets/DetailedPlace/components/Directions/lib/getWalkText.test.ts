@@ -11,9 +11,11 @@ describe('getWalkText', () => {
     [0, 'About 1 min on foot · 10 m'],
     [731, 'About 12 min on foot · 950 m'],
     [2010, 'About 33 min on foot · 2.6 km'],
-    [5470, 'About 89 min on foot · 7.1 km'],
-    [5540, '7.2 km'],
-    [254_000, '330 km'],
+    [3631, 'About 59 min on foot · 4.7 km'],
+    [3692, 'About 1 h on foot · 4.8 km'],
+    [5846, 'About 1 h 35 min on foot · 7.6 km'],
+    [7385, 'About 2 h on foot · 9.6 km'],
+    [254_100, 'About 68 h 49 min on foot · 330 km'],
   ])('says of %d m in a straight line "%s"', (metres, text) => {
     expect(getWalkText(metresAway(metres), PLACE)).toBe(text);
   });

@@ -1,0 +1,16 @@
+.map {
+  /* Chrome on Android can come here from another page with its bar hidden and still count `dvh` as if the bar were
+     there. So the map takes the largest height, and what the browser covers of it stays out of sight.
+     Fixed, for the page not to scroll. */
+  position: fixed;
+  top: 60px; /* below the navbar */
+  left: 0;
+  width: 100dvw;
+  height: calc(100lvh - 60px);
+  overflow: hidden;
+
+  /* The note about the map's data keeps to the bottom of the screen, as the list does, and so stays below its cards. */
+  :global(.maplibregl-ctrl-bottom-right) {
+    position: fixed;
+  }
+}

@@ -175,12 +175,12 @@ describe('Directions', () => {
     await open();
     await userEvent.click(walkButton()!);
     await answerWith([9.99, 53.55]);
-    expect(screen.getByText(/^\d+ km$/)).toBeInTheDocument();
+    expect(screen.getByText(/^About \d+ h( \d+ min)? on foot · \d+ km$/)).toBeInTheDocument();
 
     render(<Directions placeId="b" destination={DESTINATION} />);
     await userEvent.click(screen.getAllByRole('button', { name: 'Directions' })[1]);
 
-    expect(screen.getByText(/^\d+ km$/)).toBeInTheDocument();
+    expect(screen.getByText(/^About \d+ h( \d+ min)? on foot · \d+ km$/)).toBeInTheDocument();
     expect(getCurrentPosition).toHaveBeenCalledOnce();
   });
 
