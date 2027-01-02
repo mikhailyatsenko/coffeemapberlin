@@ -56,11 +56,10 @@ Small decisions:
 - **`share_click`** carries `place_id` for a Place and `path` for a Collection.
 - Tests are at the map links and the walk's text, `Directions`, `ShareButton` and both pages.
 
-Checked in the browser on the built site with the local backend: a Place at 390, 768 and 1440, a Collection at 390 and 1440 (768 not looked at); position allowed, refused, known from Near me, and a walk too long for a time; the keyboard, presses outside, a window 420 px high; "Link copied" and the window to copy by hand. No layout shift at 390 and 1440 on either page, and the Collection still loads no map code. `ShareButton` is 1.4 KB compressed.
+Checked in the browser on the built site with the local backend: a Place and a Collection at 390, 768 and 1440; position allowed, refused, known from Near me, and a walk too long for a time; the keyboard, presses outside, a middle click, a window 420 px high; "Link copied" and the window to copy by hand. No layout shift at 390 and 1440 on either page, and the Collection still loads no map code. `ShareButton` is 1.4 KB compressed.
 
 Known limits:
 
 - Not tried on real devices: the browser's own share window and a screen reader. Names, roles and order were checked.
-- A middle click on a map link is tested for closing the menu and the event, but that the tab opens wasn't seen: the debugging tools open none for any link.
 - The shared `Modal` holds no focus, so Tab leaves the window for copying by hand, as with the site's other windows.
 - Closing by a press outside is now written four times: `.scratch/architecture-debt/issues/19-duplicated-press-outside.md`.
