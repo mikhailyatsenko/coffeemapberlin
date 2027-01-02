@@ -3,7 +3,7 @@ import { getMainDefinition } from '@apollo/client/utilities';
 import { refreshPlaces } from 'shared/stores/places';
 
 /** The other lists of Places that the server puts in order; the map's own is `places`. */
-const PAGE_LISTS = ['filteredPlaces', 'neighborhoodShortlists', 'collection'];
+const PAGE_LISTS = ['filteredPlaces', 'neighborhoodShortlists', 'collection', 'nearbyPlaces'];
 
 /** The pages in front of the person whose lists must stay as they are. */
 const holds = new Set<symbol>();

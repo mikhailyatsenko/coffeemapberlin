@@ -1,0 +1,30 @@
+.title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: var(--font-weight-medium);
+  line-height: 27px;
+  color: var(--text-primary);
+}
+
+/* The heights are those of a name of two lines, so that nothing below moves when the Places come. */
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(169px, auto);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (width >= 600px) {
+    --place-card-header-height: 42px;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: 20px;
+  }
+
+  @media (width >= 1024px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

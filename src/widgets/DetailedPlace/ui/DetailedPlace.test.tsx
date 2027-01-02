@@ -9,6 +9,7 @@ import {
   BusinessStatus,
   type CharacteristicCounts,
   CollectionTotalsDocument,
+  NearbyPlacesDocument,
   PlaceDocument,
   type PlaceQuery,
   PlaceReviewsDocument,
@@ -167,6 +168,14 @@ const noCollectionsMock: MockedResponse = {
   result: { data: { collections: [] } },
 };
 
+/** Nor are there Places nearby: PlacePage.test.tsx is about those. */
+const noNearbyPlacesMock: MockedResponse = {
+  request: { query: NearbyPlacesDocument },
+  variableMatcher: () => true,
+  maxUsageCount: Number.POSITIVE_INFINITY,
+  result: { data: { nearbyPlaces: [] } },
+};
+
 /** A stand-in for the browser's viewport check: the test says when the block becomes visible. */
 let reportVisibility: (isIntersecting: boolean) => void = () => {};
 
@@ -215,7 +224,7 @@ const LocationProbe = () => {
 
 const renderPlacePage = (mocks: MockedResponse[], placeId: string) => {
   const page = (id: string) => (
-    <MockedProvider mocks={[...mocks, noCollectionsMock]}>
+    <MockedProvider mocks={[...mocks, noCollectionsMock, noNearbyPlacesMock]}>
       <MemoryRouter>
         <CaptureClient />
         <LocationProbe />

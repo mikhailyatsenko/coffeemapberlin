@@ -134,6 +134,8 @@ const answer = (name: string, variables: Record<string, unknown>): Record<string
       lastPhotoNumber += 1;
       own = { ...own, photos: [...own.photos, lastPhotoNumber] };
       return { uploadReviewImage: { __typename: 'UploadReviewImageResponse', photoNumbers: own.photos } };
+    case 'NearbyPlaces':
+      return { nearbyPlaces: [] };
     default:
       return { collections: [] };
   }

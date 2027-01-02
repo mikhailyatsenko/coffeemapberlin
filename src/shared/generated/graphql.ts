@@ -1229,6 +1229,13 @@ export type CollectionQueryVariables = Exact<{
 
 export interface CollectionQuery { __typename?: 'Query', collection: { __typename?: 'Collection', places: Array<{ __typename?: 'Place', id: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, averageRating?: number | null, ratingCount: number, isFavorite: boolean, openingHours?: Array<{ __typename?: 'OpeningHour', day: string, hours: string }> | null, features?: Array<{ __typename?: 'Feature', id: string, label: string }> | null } }> } }
 
+export type NearbyPlacesQueryVariables = Exact<{
+  placeId: Scalars['ID']['input'];
+}>;
+
+
+export interface NearbyPlacesQuery { __typename?: 'Query', nearbyPlaces: Array<{ __typename?: 'Place', id: string, type: string, geometry: { __typename?: 'Geometry', type: string, coordinates: number[] }, properties: { __typename?: 'PlaceProperties', id: string, name: string, description: string, address: string, image: string, instagram: string, averageRating?: number | null, ratingCount: number, favoriteCount: number, isFavorite: boolean, ownRating?: number | null, googleId?: string | null, neighborhood?: string | null, shortlistIds: ShortlistId[], openingHours?: Array<{ __typename?: 'OpeningHour', day: string, hours: string }> | null } }> }
+
 export type CollectionTotalsQueryVariables = Exact<Record<string, never>>;
 
 
@@ -2932,6 +2939,71 @@ export type CollectionQueryHookResult = ReturnType<typeof useCollectionQuery>;
 export type CollectionLazyQueryHookResult = ReturnType<typeof useCollectionLazyQuery>;
 export type CollectionSuspenseQueryHookResult = ReturnType<typeof useCollectionSuspenseQuery>;
 export type CollectionQueryResult = Apollo.QueryResult<CollectionQuery, CollectionQueryVariables>;
+export const NearbyPlacesDocument = gql`
+    query NearbyPlaces($placeId: ID!) {
+  nearbyPlaces(placeId: $placeId) {
+    id
+    type
+    geometry {
+      type
+      coordinates
+    }
+    properties {
+      id
+      name
+      description
+      address
+      image
+      instagram
+      averageRating
+      ratingCount
+      favoriteCount
+      isFavorite
+      ownRating
+      openingHours {
+        day
+        hours
+      }
+      googleId
+      neighborhood
+      shortlistIds
+    }
+  }
+}
+    `;
+
+/**
+ * __useNearbyPlacesQuery__
+ *
+ * To run a query within a React component, call `useNearbyPlacesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useNearbyPlacesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useNearbyPlacesQuery({
+ *   variables: {
+ *      placeId: // value for 'placeId'
+ *   },
+ * });
+ */
+export function useNearbyPlacesQuery(baseOptions: Apollo.QueryHookOptions<NearbyPlacesQuery, NearbyPlacesQueryVariables> & ({ variables: NearbyPlacesQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<NearbyPlacesQuery, NearbyPlacesQueryVariables>(NearbyPlacesDocument, options);
+      }
+export function useNearbyPlacesLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<NearbyPlacesQuery, NearbyPlacesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<NearbyPlacesQuery, NearbyPlacesQueryVariables>(NearbyPlacesDocument, options);
+        }
+export function useNearbyPlacesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<NearbyPlacesQuery, NearbyPlacesQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<NearbyPlacesQuery, NearbyPlacesQueryVariables>(NearbyPlacesDocument, options);
+        }
+export type NearbyPlacesQueryHookResult = ReturnType<typeof useNearbyPlacesQuery>;
+export type NearbyPlacesLazyQueryHookResult = ReturnType<typeof useNearbyPlacesLazyQuery>;
+export type NearbyPlacesSuspenseQueryHookResult = ReturnType<typeof useNearbyPlacesSuspenseQuery>;
+export type NearbyPlacesQueryResult = Apollo.QueryResult<NearbyPlacesQuery, NearbyPlacesQueryVariables>;
 export const CollectionTotalsDocument = gql`
     query CollectionTotals {
   collections {

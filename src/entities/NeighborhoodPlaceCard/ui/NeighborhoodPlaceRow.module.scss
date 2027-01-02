@@ -1,7 +1,9 @@
 .row {
   display: grid;
+  height: 100%; /* of a list with rows of one height */
   grid-template-columns: 80px minmax(0, 1fr) auto auto;
   grid-template-areas: 'photo info contribution favorite';
+  align-content: center;
   align-items: center;
   column-gap: 16px;
   row-gap: 8px;
@@ -71,20 +73,47 @@
   }
 }
 
-.address {
-  margin: 0;
-  font-size: 13px;
-  font-weight: var(--font-weight-medium);
-  color: #8c4c17;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .contribution {
   grid-area: contribution;
 }
 
 .favorite {
   grid-area: favorite;
+}
+
+/* The skeleton's blocks take the height of the lines they stand in for. */
+.titleSkeleton {
+  width: 65%;
+  height: 15px;
+  margin: 3px 0;
+}
+
+.ratingSkeleton {
+  width: 80%;
+  height: 16px;
+  margin: 7.5px 0;
+}
+
+.statusSkeleton {
+  width: 70%;
+  height: 11px;
+  margin: 2px 0;
+}
+
+.iconsSkeleton {
+  width: 54px;
+  height: 24px;
+  border-radius: 12px;
+}
+
+.whereSkeleton {
+  width: 60%;
+  height: 13px;
+  margin: 2px 0;
+}
+
+.favoriteSkeleton {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
 }

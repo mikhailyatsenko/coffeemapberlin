@@ -253,6 +253,40 @@ export const GET_COLLECTION = gql`
   }
 `;
 
+// Up to four Places near one, chosen and put in order by the server
+export const GET_NEARBY_PLACES = gql`
+  query NearbyPlaces($placeId: ID!) {
+    nearbyPlaces(placeId: $placeId) {
+      id
+      type
+      geometry {
+        type
+        coordinates
+      }
+      properties {
+        id
+        name
+        description
+        address
+        image
+        instagram
+        averageRating
+        ratingCount
+        favoriteCount
+        isFavorite
+        ownRating
+        openingHours {
+          day
+          hours
+        }
+        googleId
+        neighborhood
+        shortlistIds
+      }
+    }
+  }
+`;
+
 // How many Places each of the 28 Collections has, published or not
 export const GET_COLLECTION_TOTALS = gql`
   query CollectionTotals {

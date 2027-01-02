@@ -39,6 +39,8 @@
 
 .header {
   display: flex;
+  /* A list whose row must not change its height when the Places come sets it to that of two title lines. */
+  min-height: var(--place-card-header-height, 0);
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
@@ -69,14 +71,8 @@
   }
 }
 
-.address {
+.where {
   margin: auto 0 0;
-  font-size: 13px;
-  font-weight: var(--font-weight-medium);
-  color: #8c4c17;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* The skeleton's blocks take the height of the lines they stand in for. */

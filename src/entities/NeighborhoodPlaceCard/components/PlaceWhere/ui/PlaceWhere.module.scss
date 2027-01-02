@@ -1,0 +1,16 @@
+.where {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.address {
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  color: #8c4c17;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

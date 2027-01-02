@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { type CollectionLinkState, getCollectionLinkText, type LinkedCollection } from 'shared/lib/collections';
 import { getNeighborhoodPath } from 'shared/lib/paths';
-import blockCls from '../../../ui/DetailedPlace.module.scss';
 import cls from './MoreLikeThis.module.scss';
 
 const LINK_STATE: CollectionLinkState = { source: 'place' };
@@ -14,16 +13,17 @@ interface MoreLikeThisProps {
   neighborhood?: string | null;
 }
 
-/** Where to find more Places like this one: its Collections or, without any, its Neighborhood. */
+/** Where to find more Places like this one, in one quiet row: its Collections or, without any, its Neighborhood. */
 export const MoreLikeThis = ({ collections, neighborhood }: MoreLikeThisProps) => {
   const titleId = useId();
   if (!collections) return null;
 
   if (collections.length > 0) {
     return (
-      <section className={blockCls.block} aria-labelledby={titleId}>
-        <h3 id={titleId} className={blockCls.blockTitle}>
+      <section className={cls.row} aria-labelledby={titleId}>
+        <h3 id={titleId} className={cls.title}>
           More like this in {collections[0].ortsteil.name}
+          <span aria-hidden="true">:</span>
         </h3>
         <ul className={cls.links}>
           {collections.map(({ path, theme, total }) => (

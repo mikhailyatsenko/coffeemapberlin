@@ -17,6 +17,7 @@ import { usePlaceReviews } from '../api/usePlaceReviews';
 import { ErrorPlace } from '../components/ErrorPlace';
 import { ImageSlider } from '../components/ImageSlider';
 import { MoreLikeThis } from '../components/MoreLikeThis';
+import { NearbyPlaces } from '../components/NearbyPlaces';
 import { NewDetailedPlaceCardSkeleton } from '../components/NewDetailedPlaceCardSkeleton';
 import { PlaceActions } from '../components/PlaceActions';
 import { PlaceFacts } from '../components/PlaceFacts';
@@ -32,6 +33,7 @@ import { useFocusBeans } from '../model/useFocusBeans';
 import { useHoldsBlocksBelow } from '../model/useHoldsBlocksBelow';
 import { usePlaceCollections } from '../model/usePlaceCollections';
 import { useShowsRateBlock } from '../model/useShowsRateBlock';
+import { useStartAtTop } from '../model/useStartAtTop';
 import cls from './DetailedPlace.module.scss';
 import 'driver.js/dist/driver.css';
 
@@ -43,6 +45,7 @@ interface DetailedPlaceProps {
 
 const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFound }) => {
   const navigate = useNavigate();
+  useStartAtTop();
 
   const [isEditingReview, setIsEditingReview] = useState(false);
   const [editInitialText, setEditInitialText] = useState('');
@@ -176,10 +179,6 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
   //     driverObj.destroy();
   //   };
   // }, [isPlaceLoading, placeData?.place?.properties]);
-
-  // useEffect(() => {
-  //   window.scrollTo(0, 0);
-  // }, [placeData?.place.id]);
 
   if (placeError && isMissingPlace(placeError)) return notFound;
 
@@ -317,12 +316,16 @@ const DetailedPlaceComponent: React.FC<DetailedPlaceProps> = ({ placeId, notFoun
 
         <aside className={cls.more}>
           <PlaceFeatures key={placeId} features={features} amenityNames={getAmenityNames(additionalInfo)} />
-          <MoreLikeThis
-            collections={collections}
-            // The facts of a Place that closed for good lead there already.
-            neighborhood={isPermanentlyClosed(businessStatus) ? null : neighborhood}
-          />
         </aside>
+      </div>
+
+      <div className={clsx(cls.nearby, holdsBlocksBelow && cls.held)}>
+        <NearbyPlaces placeId={placeId} coordinates={coordinates} canLoad={showsRateBlock} />
+        <MoreLikeThis
+          collections={collections}
+          // The facts of a Place that closed for good lead there already.
+          neighborhood={isPermanentlyClosed(businessStatus) ? null : neighborhood}
+        />
       </div>
 
       <div className={cls.breadcrumbs}>

@@ -1,22 +1,22 @@
 import { Link } from 'react-router-dom';
 import { IMAGEKIT_CDN_URL } from 'shared/constants';
-import { shortAddress } from 'shared/lib/address';
 import { getPlacePath } from 'shared/lib/paths';
 import { AddToFavButton } from 'shared/ui/AddToFavButton';
 import { AmenityIcons } from 'shared/ui/AmenityIcons';
 import { ImgWithLoader } from 'shared/ui/ImgWithLoader';
 import { OpenStatus } from 'shared/ui/OpenStatus';
 import { RatingSummary } from 'shared/ui/RatingSummary';
+import { PlaceWhere } from '../components/PlaceWhere';
 import { type NeighborhoodPlaceCardProps } from '../types';
 import cls from './NeighborhoodPlaceCard.module.scss';
 
 /** A compact Place card for a Neighborhood shelf: photo, name, Average rating, Favorite, Amenity icons and street. */
-export const NeighborhoodPlaceCard = ({ place, onOpen }: NeighborhoodPlaceCardProps) => {
+export const NeighborhoodPlaceCard = ({ place, distance, onOpen }: NeighborhoodPlaceCardProps) => {
   const { properties } = place;
   const placePath = getPlacePath(properties.id);
   const imageSrc = properties.image
     ? `${IMAGEKIT_CDN_URL}/places-main-img/${properties.id}/main.jpg?tr=if-ar_gt_1,w-600,if-else,h-400,if-end`
-    : 'places-images/default-place.jpg';
+    : '/places-images/default-place.jpg';
 
   return (
     // Only the title and the photo open the Place page, so Favorite stays on the card.
@@ -49,7 +49,7 @@ export const NeighborhoodPlaceCard = ({ place, onOpen }: NeighborhoodPlaceCardPr
         <RatingSummary averageRating={properties.averageRating} ratingCount={properties.ratingCount} size="small" />
         <OpenStatus openingHours={properties.openingHours} />
         <AmenityIcons shortlistIds={properties.shortlistIds} />
-        {properties.address && <p className={cls.address}>{shortAddress(properties.address)}</p>}
+        <PlaceWhere address={properties.address} distance={distance} className={cls.where} />
       </div>
     </article>
   );

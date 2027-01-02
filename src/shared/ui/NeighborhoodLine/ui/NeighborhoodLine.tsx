@@ -4,12 +4,14 @@ import cls from './NeighborhoodLine.module.scss';
 
 interface NeighborhoodLineProps {
   neighborhood?: string | null;
-  /** From the person to the Place, in metres; left out unless the nearest Places are asked for. */
+  /** To the Place, in metres; left out unless the nearest Places are asked for. */
   distance?: number;
+  /** What the distance is from: the person, or the Place whose page this is. */
+  distanceFrom?: 'person' | 'place';
 }
 
 /** Where a Place is, in one line of a card: its Neighborhood, which gives way, and how far that is. */
-export const NeighborhoodLine = ({ neighborhood, distance }: NeighborhoodLineProps) => {
+export const NeighborhoodLine = ({ neighborhood, distance, distanceFrom = 'person' }: NeighborhoodLineProps) => {
   if (!neighborhood && distance === undefined) return null;
 
   return (
@@ -18,7 +20,7 @@ export const NeighborhoodLine = ({ neighborhood, distance }: NeighborhoodLinePro
       {distance !== undefined && (
         <p className={cls.distance}>
           {formatDistance(distance)}
-          <span className="sr-only"> away</span>
+          <span className="sr-only">{distanceFrom === 'place' ? ' from here' : ' away'}</span>
         </p>
       )}
     </div>
