@@ -139,6 +139,19 @@ describe('Directions', () => {
     expect(vi.mocked(trackEvent).mock.calls).toEqual([['directions_click', { place_id: 'a', service }]]);
   });
 
+  it('take a middle click for a choice too, and a right one for none', async () => {
+    await open();
+    const link = screen.getByRole('link', { name: 'Google Maps' });
+
+    await userEvent.pointer({ keys: '[MouseRight]', target: link });
+    expect(links()).toHaveLength(2);
+    expect(trackEvent).not.toHaveBeenCalled();
+
+    await userEvent.pointer({ keys: '[MouseMiddle]', target: link });
+    expectClosed();
+    expect(vi.mocked(trackEvent).mock.calls).toEqual([['directions_click', { place_id: 'a', service: 'google' }]]);
+  });
+
   it('say how long the walk is once the person asks and is found', async () => {
     await open();
 
@@ -196,5 +209,17 @@ describe('Directions', () => {
     expect(screen.queryByText(message)).not.toBeInTheDocument();
     await answerWith(NEAR);
     expect(screen.getByText(NEAR_TEXT)).toBeInTheDocument();
+  });
+
+  it('say nothing of an old failure when opened again', async () => {
+    await open();
+    await userEvent.click(walkButton()!);
+    await failWith(3);
+
+    await userEvent.click(button());
+    await userEvent.click(button());
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(walkButton()).toHaveTextContent('Show walking time');
   });
 });

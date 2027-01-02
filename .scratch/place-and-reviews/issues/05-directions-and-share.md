@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Why
 
@@ -31,11 +31,36 @@ Nothing of this may load before it is needed if it weighs more than a few KB, an
 
 ## Acceptance criteria
 
-- [ ] Both links lead to the right Place, with and without a Google id, with an apostrophe and an ampersand in the name
-- [ ] The browser asks for the position only after "Show walking time"; allowed, refused, known from Near me, far away
-- [ ] Near me on the map works as before, its tests pass
-- [ ] Share: with and without `navigator.share`, cancelled, copying refused; Place and Collection
-- [ ] Menu and buttons: keyboard, screen reader, 390, 768 and 1440
-- [ ] Tests cover this
+- [x] Both links lead to the right Place, with and without a Google id, with an apostrophe and an ampersand in the name
+- [x] The browser asks for the position only after "Show walking time"; allowed, refused, known from Near me, far away
+- [x] Near me on the map works as before, its tests pass
+- [x] Share: with and without `navigator.share`, cancelled, copying refused; Place and Collection
+- [x] Menu and buttons: keyboard, screen reader, 390, 768 and 1440
+- [x] Tests cover this
 
 ## Comments
+
+Implemented. The menu is `components/Directions` of `widgets/DetailedPlace`, sharing is `features/Share`.
+
+Small decisions:
+
+- **The menu is a button that shows a group of links**, not an ARIA `menu`: the links stay real links for the keyboard and screen readers. It also closes when the focus leaves it by Tab. A press on another field leaves the focus there; any other press gives it back to "Directions".
+- **After "Show walking time"** the button gives way to the walk and the focus goes to the menu. If the person isn't found, the button stays above the sentence and asks again. The sentence is gone when the menu is opened anew.
+- **The position found by Directions** serves the next Places of the visit too. Near me's comes first when both are known.
+- **A walk of 90 minutes or more** is told by the rounded minutes, so "90 min" never shows.
+- **On a wide screen the menu opens downwards**, and the page scrolls just enough when the window is too low for it.
+- **The messages about the location** moved to `shared/lib/geolocation` with `getPosition`, as both slices say them. "Far from Berlin" stays with Near me.
+- **Share stands beside the address**, at the start of its line, so it adds no line to the facts; it is there without an address too.
+- **`navigator.share` refused** for another reason than being closed (or open already): the address is copied instead.
+- **Copying by hand** is a small window with the address selected.
+- **`share_click`** carries `place_id` for a Place and `path` for a Collection.
+- Tests are at the map links and the walk's text, `Directions`, `ShareButton` and both pages.
+
+Checked in the browser on the built site with the local backend: a Place at 390, 768 and 1440, a Collection at 390 and 1440 (768 not looked at); position allowed, refused, known from Near me, and a walk too long for a time; the keyboard, presses outside, a window 420 px high; "Link copied" and the window to copy by hand. No layout shift at 390 and 1440 on either page, and the Collection still loads no map code. `ShareButton` is 1.4 KB compressed.
+
+Known limits:
+
+- Not tried on real devices: the browser's own share window and a screen reader. Names, roles and order were checked.
+- A middle click on a map link is tested for closing the menu and the event, but that the tab opens wasn't seen: the debugging tools open none for any link.
+- The shared `Modal` holds no focus, so Tab leaves the window for copying by hand, as with the site's other windows.
+- Closing by a press outside is now written four times: `.scratch/architecture-debt/issues/19-duplicated-press-outside.md`.

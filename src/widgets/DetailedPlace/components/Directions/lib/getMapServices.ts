@@ -1,4 +1,4 @@
-import { type Destination, getAppleMapsUrl, getGoogleMapsUrl } from './getDirectionsUrl';
+import { type Destination, getAppleMapsUrl, getGoogleMapsUrl } from './mapUrls';
 
 /** An iPad says it is a Mac. */
 const isAppleDevice = () => /Macintosh|iPhone|iPad|iPod/.test(navigator.userAgent);

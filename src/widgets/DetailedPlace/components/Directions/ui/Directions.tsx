@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef } from 'react';
 import DirectionsIcon from 'shared/assets/directions-icon.svg?react';
 import { trackEvent } from 'shared/lib/analytics';
-import { type Destination } from '../lib/getDirectionsUrl';
 import { getMapServices } from '../lib/getMapServices';
+import { type Destination } from '../lib/mapUrls';
 import { useMenu } from '../model/useMenu';
 import { useWalk } from '../model/useWalk';
 import cls from './Directions.module.scss';
@@ -17,7 +17,7 @@ interface DirectionsProps {
 /** The way to a Place on foot: a button with a menu of map services and, when asked for, how long the walk is. */
 export const Directions = ({ placeId, destination, className }: DirectionsProps) => {
   const { isOpen, rootRef, buttonRef, close, toggle, handleBlur } = useMenu();
-  const { walkText, isLocating, failure, locate } = useWalk(destination.coordinates);
+  const { walkText, isLocating, failure, locate, forgetFailure } = useWalk(destination.coordinates);
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -28,6 +28,11 @@ export const Directions = ({ placeId, destination, className }: DirectionsProps)
     if (walkText && document.activeElement === document.body) menuRef.current?.focus({ preventScroll: true });
   }, [isOpen, walkText, failure]);
 
+  const choose = (service: string) => {
+    trackEvent('directions_click', { place_id: placeId, service });
+    close();
+  };
+
   return (
     <div ref={rootRef} className={cls.directions} onBlur={handleBlur}>
       <button
@@ -36,7 +41,10 @@ export const Directions = ({ placeId, destination, className }: DirectionsProps)
         className={className}
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
-        onClick={toggle}
+        onClick={() => {
+          forgetFailure();
+          toggle();
+        }}
       >
         <DirectionsIcon width={20} height={20} fill="#787878" aria-hidden />
         Directions
@@ -52,8 +60,11 @@ export const Directions = ({ placeId, destination, className }: DirectionsProps)
               rel="noopener noreferrer"
               title="Opens in a new tab"
               onClick={() => {
-                trackEvent('directions_click', { place_id: placeId, service: id });
-                close();
+                choose(id);
+              }}
+              // The middle button opens the link as well.
+              onAuxClick={({ button }) => {
+                if (button === 1) choose(id);
               }}
             >
               {name}

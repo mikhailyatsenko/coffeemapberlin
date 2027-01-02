@@ -86,7 +86,7 @@ export const PlaceFacts = ({
             )}
           </p>
         )}
-        <ShareButton className={cls.share} title={name} page={{ kind: 'place', placeId }} />
+        <ShareButton key={placeId} className={cls.share} title={name} page={{ kind: 'place', placeId }} />
       </div>
 
       {actions}

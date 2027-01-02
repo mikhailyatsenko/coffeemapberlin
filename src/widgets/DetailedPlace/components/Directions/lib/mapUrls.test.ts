@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAppleMapsUrl, getGoogleMapsUrl } from './getDirectionsUrl';
+import { getAppleMapsUrl, getGoogleMapsUrl } from './mapUrls';
 
 const PLACE = { name: "Q & A's", address: 'Teststr. 1, 10999', coordinates: [13.4, 52.5] };
 

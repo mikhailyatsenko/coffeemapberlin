@@ -653,6 +653,24 @@ describe('DetailedPlace facts and actions', () => {
     expect(screen.queryByRole('link', { name: 'Google Maps' })).not.toBeInTheDocument();
   });
 
+  it('offer no address of another Place to copy by hand', async () => {
+    const { navigateTo } = renderPlacePage(
+      [placeMock('a', 'Bonanza', FULL), reviewsMock('a'), placeMock('b', 'Five Elephant', FULL), reviewsMock('b')],
+      'b',
+    );
+    await findBeansHeading();
+    navigateTo('a');
+    await screen.findByRole('heading', { level: 1, name: 'Bonanza' });
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    await user.click(screen.getByRole('button', { name: 'Share' }));
+    expect(await screen.findByRole('textbox', { name: 'Link' })).toHaveValue('https://3welle.com/place/a');
+
+    // From the cache, so the page goes straight from one Place to the other.
+    navigateTo('b');
+    expect(screen.queryByRole('textbox', { name: 'Link' })).not.toBeInTheDocument();
+  });
+
   it('share the Place', async () => {
     const share = vi.fn<Navigator['share']>().mockResolvedValue();
     Object.defineProperty(navigator, 'share', { configurable: true, value: share });

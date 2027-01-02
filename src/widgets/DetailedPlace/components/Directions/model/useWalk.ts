@@ -29,5 +29,8 @@ export const useWalk = (coordinates: number[]) => {
     isLocating,
     failure,
     locate,
+    forgetFailure: () => {
+      setFailure(null);
+    },
   };
 };
